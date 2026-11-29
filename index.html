@@ -483,6 +483,7 @@ main{padding-bottom:130px}
 
 
   <main>
+    <div class="banner" id="offBar" hidden><span id="offBarTxt"></span><button class="btn sm" id="offBarBtn" hidden>Retry</button></div>
     <div class="banner" id="subBar" hidden><span id="subBarTxt"></span><button class="btn sm" id="subBarBtn">Pay now</button></div>
     <div class="banner" id="catBanner" hidden><span id="catBannerTxt"></span><button class="btn sm" id="catBtn">Dekho</button></div>
     <div class="banner" id="demoBanner" hidden>
@@ -805,7 +806,7 @@ main{padding-bottom:130px}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-11-28.4';
+const APP_V='2026-11-29.2';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
 const S = {products:[],sales:[],purchases:[],adjustments:[],expenses:[],payments:[],opening:[],returns:[],fin:{}};
@@ -842,7 +843,7 @@ function confirmTap(btn, label, fn){
 /* ---------- sync status ---------- */
 let syncTimer;
 function setSync(kind,text){ const s=$('#sync'); s.className='sync '+kind; $('span',s).textContent=text; }
-function markLive(snap){ if(!snap.metadata.fromCache){ clearTimeout(syncTimer); setSync('ok','Live'); } }
+function markLive(snap){ if(!snap.metadata.fromCache){ clearTimeout(syncTimer); if(NETST.pending||NETST.failed||!navigator.onLine) syncUI(); else setSync('ok','Live'); } }
 
 /* ---------- stock maths ---------- */
 function stockCalc(endDs){
@@ -1326,7 +1327,41 @@ function openCount(p){
 
 /* ---------- saving bills ---------- */
 /* ---------- sale totals, saving and bill ---------- */
-const billLabel=n=>'INV-'+String(n).padStart(4,'0');
+const billLabel=n=>typeof n==='string'?n:'INV-'+String(n).padStart(4,'0');
+/* ---------- offline mode: entries are saved on the phone and sent when the internet is back ---------- */
+const isNetErr=e=>{ if(!navigator.onLine) return true; const m=String((e&&(e.message||e.details))||e||'');
+  return /failed to fetch|networkerror|network error|load failed|fetch failed|timeout|timed out|offline|internet|aborted|network request/i.test(m); };
+const withTimeout=(p,ms)=>Promise.race([p,new Promise(res=>setTimeout(()=>res({error:{message:'timeout'}}),ms))]);
+let NETST={pending:0,failed:0};
+const DEVID=(()=>{ try{ let d=localStorage.getItem('khata_dev'); if(!d){ d=Math.random().toString(36).slice(2,10); localStorage.setItem('khata_dev',d); } return d; }catch(e){ return 'x'; } })();
+function syncUI(){
+  if(!ROLE) return;
+  const on=navigator.onLine, p=NETST.pending, f=NETST.failed, bar=$('#offBar');
+  if(!on) setSync('bad','Offline'+(p?' · '+p+' saved':'')); else if(p) setSync('','Syncing '+p+'…'); else setSync('ok','Live');
+  if(!on){ $('#offBarTxt').textContent='Internet nahi hai. Aap bill aur entries kar sakte ho. Sab phone mein save hoga aur internet aate hi apne aap sync ho jayega.'; $('#offBarBtn').hidden=true; bar.hidden=false; }
+  else if(f){ $('#offBarTxt').textContent=f+' entry sync nahi ho payi. Dobara koshish karo, na ho to Support mein batao.'; $('#offBarBtn').hidden=false; bar.hidden=false; }
+  else bar.hidden=true;
+}
+window.addEventListener('online',()=>{ syncUI(); if(db&&db.flush) db.flush(); setTimeout(fixOffline,4000); });
+window.addEventListener('offline',syncUI);
+$('#offBarBtn').onclick=()=>{ if(db&&db.retryFailed) db.retryFailed(); };
+function offNo(){ try{ const k='khata_off_'+(CTX&&CTX.member?CTX.member.business_id:''); const n=(+localStorage.getItem(k)||0)+1; localStorage.setItem(k,String(n)); return 'OFF-'+n; }catch(e){ return 'OFF-'+Date.now().toString(36); } }
+async function nextBillNo(){
+  if(navigator.onLine){ try{ const r=await withTimeout(sb.rpc('next_bill_no'),8000); if(!r.error) return r.data; if(!isNetErr(r.error)) throw r.error; }catch(e){ if(!isNetErr(e)) throw e; } }
+  return offNo();
+}
+let fixing=false;
+async function fixOffline(){
+  if(fixing||!db||!navigator.onLine||ROLE==null||db.state().pending) return;
+  const list=S.sales.filter(s=>s.offline&&s.offDev===DEVID); if(!list.length) return; fixing=true;
+  try{ for(const s of list){
+    const {id,...d}=s; let nd={...d};
+    if(typeof d.billNo==='string'){ const r=await withTimeout(sb.rpc('next_bill_no'),8000); if(r.error) break; nd.billNo=r.data; }
+    delete nd.offline; delete nd.offDev;
+    try{ if(window.jspdf&&nd.billPath){ const blob=makeBillPdf({id,...nd}); await sb.storage.from('bills').upload(nd.billPath,blob,{contentType:'application/pdf',upsert:true}); } }catch(e){}
+    await db.doc('sales/'+id).set(nd);
+  } }catch(e){ console.error(e); } finally{ fixing=false; }
+}
 const asciiPdf=s=>String(s==null?'':s).replace(/[^\x20-\x7E]/g,'');
 function saleCalc(){
   const sub=saleCart.total();
@@ -1492,8 +1527,7 @@ $('#saveSale').onclick=async function(){
   const c=saleCalc(); if(c.total<=0){ toast('Total zero hai. Discount check karo.'); return; }
   this.disabled=true;
   try{
-    const r=await sb.rpc('next_bill_no'); if(r.error) throw r.error;
-    const billNo=r.data;
+    const billNo=await nextBillNo();
     const tok=Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString(16).padStart(2,'0')).join('');
     const path=CTX.member.business_id+'/'+billNo+'-'+tok+'.pdf';
     const billUrl=sb.storage.from('bills').getPublicUrl(path).data.publicUrl;
@@ -2530,8 +2564,14 @@ saleCart.render(); purCart.render(); renderStock(); renderLow(); renderDue(); re
 
 /* ---------- data ---------- */
 /* ---------- database layer: one table of documents per business ---------- */
-function makeStore(client,bid,role){
-  const cols={};
+function makeStore(client,bid,role,hooks){
+  hooks=hooks||{};
+  const cols={}, QK='khata_q_'+bid, FK='khata_qf_'+bid;
+  const rd=k=>{ try{ const a=JSON.parse(localStorage.getItem(k)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
+  let q=rd(QK), fq=rd(FK), flushing=false;
+  const wr=()=>{ try{ localStorage.setItem(QK,JSON.stringify(q)); localStorage.setItem(FK,JSON.stringify(fq)); }catch(e){ if(hooks.full) hooks.full(); } };
+  const note=()=>{ if(hooks.state) hooks.state({pending:q.length,failed:fq.length}); };
+  const pend=(n,id)=>q.find(x=>x.n===n&&x.id===id);
   const C=n=>cols[n]||(cols[n]={map:new Map(),ls:new Set(),loaded:false});
   const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,16);
   const snap=c=>{
@@ -2547,30 +2587,62 @@ function makeStore(client,bid,role){
       if(r.error) throw bad(r.error);
       rows.push(...r.data); if(r.data.length<1000) break; from+=1000;
     }
-    const c=C(n); c.map=new Map(rows.map(r=>[r.id,r.data])); c.loaded=true; emit(n);
+    const c=C(n); c.map=new Map(rows.map(r=>[r.id,r.data]));
+    for(const op of q) if(op.n===n){ if(op.k==='del') c.map.delete(op.id); else c.map.set(op.id,op.data); }
+    c.loaded=true; emit(n);
   }
   let channel=null, poll=null;
   function watch(){
     if(channel) return;
     try{
       channel=client.channel('docs-'+bid).on('postgres_changes',{event:'*',schema:'public',table:'docs',filter:'business_id=eq.'+bid},p=>{
-        const r=p.eventType==='DELETE'?p.old:p.new; if(!r||!cols[r.col]) return;
+        const r=p.eventType==='DELETE'?p.old:p.new; if(!r||!cols[r.col]||pend(r.col,r.id)) return;
         if(p.eventType==='DELETE') cols[r.col].map.delete(r.id); else cols[r.col].map.set(r.id,r.data);
         emit(r.col);
       }).subscribe(st=>{ if(st==='SUBSCRIBED') Object.keys(cols).forEach(n=>load(n).catch(()=>{})); });
     }catch(e){ console.error(e); }
     poll=setInterval(()=>{ if(document.visibilityState==='visible') Object.keys(cols).forEach(n=>load(n).catch(()=>{})); },30000);
   }
+  const qadd=op=>{ const i=q.findIndex(x=>x.n===op.n&&x.id===op.id); if(i>=0) q.splice(i,1); q.push(op); wr(); note(); };
+  const unq=(n,id)=>{ const i=q.findIndex(x=>x.n===n&&x.id===id); if(i>=0){ q.splice(i,1); wr(); note(); } };
+  function localSet(n,id,data){ if(hooks.tag) data=hooks.tag(n,data); qadd({k:'set',n,id,data,ts:Date.now()}); C(n).map.set(id,data); emit(n); }
+  function localDel(n,id){ qadd({k:'del',n,id,ts:Date.now()}); C(n).map.delete(id); emit(n); }
   async function put(n,id,data){
+    if(!navigator.onLine){ localSet(n,id,data); return; }
     const row={business_id:bid,col:n,id,data,updated_at:new Date().toISOString()};
-    const r=await client.from('docs').upsert(row,{onConflict:'business_id,col,id'});
-    if(r.error) throw bad(r.error);
-    C(n).map.set(id,data); emit(n);
+    let r; try{ r=await withTimeout(client.from('docs').upsert(row,{onConflict:'business_id,col,id'}),12000); }catch(e){ r={error:{message:String(e)}}; }
+    if(r.error){ if(isNetErr(r.error)){ localSet(n,id,data); return; } throw bad(r.error); }
+    unq(n,id); C(n).map.set(id,data); emit(n);
   }
+  async function flush(){
+    if(flushing||!q.length||!navigator.onLine) return; flushing=true; let done=0;
+    try{
+      while(q.length){
+        const op=q[0]; let r;
+        try{
+          r=op.k==='del'?await withTimeout(client.from('docs').delete().eq('business_id',bid).eq('col',op.n).eq('id',op.id),15000)
+            :await withTimeout(client.from('docs').upsert({business_id:bid,col:op.n,id:op.id,data:op.data,updated_at:new Date(op.ts||Date.now()).toISOString()},{onConflict:'business_id,col,id'}),15000);
+        }catch(e){ r={error:{message:String(e)}}; }
+        if(r.error){
+          if(isNetErr(r.error)) break;
+          op.tries=(op.tries||0)+1;
+          if(op.tries>=3){ q.shift(); fq.push(op); wr(); note(); continue; }
+          wr(); break;
+        }
+        q.shift(); done++; wr(); note();
+      }
+    } finally{ flushing=false; }
+    if(done){ if(hooks.flushed) hooks.flushed(done); Object.keys(cols).forEach(n=>load(n).catch(()=>{})); }
+  }
+  const ftimer=setInterval(flush,15000); setTimeout(flush,1500); note();
   const ref=(n,id)=>({id,
     set:d=>put(n,id,d),
     update:async p=>{ const cur=C(n).map.get(id); if(!cur) throw {code:'invalid_argument',message:'not found'}; await put(n,id,{...cur,...p}); },
-    delete:async()=>{ const r=await client.from('docs').delete().eq('business_id',bid).eq('col',n).eq('id',id); if(r.error) throw bad(r.error); C(n).map.delete(id); emit(n); }});
+    delete:async()=>{
+      if(!navigator.onLine){ localDel(n,id); return; }
+      let r; try{ r=await withTimeout(client.from('docs').delete().eq('business_id',bid).eq('col',n).eq('id',id),12000); }catch(e){ r={error:{message:String(e)}}; }
+      if(r.error){ if(isNetErr(r.error)){ localDel(n,id); return; } throw bad(r.error); }
+      unq(n,id); C(n).map.delete(id); emit(n); }});
   return {
     collection:n=>({
       onSnapshot(next,err){
@@ -2581,7 +2653,9 @@ function makeStore(client,bid,role){
       doc:id=>ref(n,id||rid())
     }),
     doc:path=>{ const i=path.indexOf('/'); return ref(path.slice(0,i),path.slice(i+1)); },
-    stop(){ if(poll) clearInterval(poll); if(channel){ try{ client.removeChannel(channel); }catch(e){} } }
+    flush,state:()=>({pending:q.length,failed:fq.length}),
+    retryFailed(){ q.push(...fq.splice(0).map(o=>({...o,tries:0}))); wr(); note(); flush(); },
+    stop(){ clearInterval(ftimer); if(poll) clearInterval(poll); if(channel){ try{ client.removeChannel(channel); }catch(e){} } }
   };
 }
 
@@ -3270,7 +3344,9 @@ function payHtml(s,opts){
   const head=`<div class="tile"><small>Payable amount · ${esc(period)}</small><b class="num" style="font-size:30px">${inr(due.amount)}</b>${due.days<28&&!due.full&&+due.amount<+s.price?`<small>Part of the month only (full month is ${inr(s.price)})</small>`:''}</div>`;
   const qrBox=`<div class="payqr"><div class="payqrhead">Stock Khata</div>${qr}<div class="payqrfoot nt">Scan with any UPI app</div></div>
     <div class="payid"><div><small>Pay to</small><b class="nt">${esc(s.upi_name)}</b></div><div><small>UPI ID</small><b class="nt" id="payUpi">${esc(s.upi_id)}</b> <button type="button" class="btn sm line" id="payCopy">Copy</button></div></div>
-    <a class="btn ghost" href="${esc(upiText(s,due))}" id="payOpen">Open UPI app</a>`;
+    <a class="btn ghost" href="${esc(upiText(s,due))}" id="payOpen">Open UPI app</a>
+    <div class="hint" style="background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px">Agar aapka UPI app (jaise Paytm) "payment may fail / UPI Risk Policy" jaisi warning dikhaye, to ye unki apni suraksha policy hai, payment galat nahi hai. Aise mein <b>Pay via Mobile Number</b> chuno${(s.upi_id.match(/^\d{10}(?=@)/)||[''])[0]?`: <b class="nt" id="payPh">${esc(s.upi_id.match(/^\d{10}(?=@)/)[0])}</b> <button type="button" class="btn sm line" id="payPhCopy">Copy</button>`:''} aur amount <b>${inr(due.amount)}</b> likho. Ya neeche wala bina-amount QR scan karo.
+      <div style="margin-top:6px"><button type="button" class="btn sm line" id="payQr2">Bina amount wala QR dikhao</button></div></div>`;
   if(s.pending) return head+`<div class="banner" style="background:var(--good-tint);color:var(--good)">Payment screenshot submitted successfully. Your account is active while the admin reviews your payment.</div>`;
   return head+qrBox+`<div class="hint">Pehle upar diye amount ka payment karo, phir screenshot upload karo.</div>
     <label class="f">Payment screenshot<input id="payFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
@@ -3281,6 +3357,10 @@ function payHtml(s,opts){
 }
 function bindPay(root,after){
   const cp=$('#payCopy',root); if(cp) cp.onclick=async()=>{ try{ await navigator.clipboard.writeText($('#payUpi',root).textContent); toast('UPI ID copied'); }catch(e){ toast('Copy nahi hua. ID khud likh lo.'); } };
+  const pc=$('#payPhCopy',root); if(pc) pc.onclick=async()=>{ try{ await navigator.clipboard.writeText($('#payPh',root).textContent); toast('Number copied'); }catch(e){ toast('Copy nahi hua. Number khud likh lo.'); } };
+  const q2=$('#payQr2',root); if(q2) q2.onclick=()=>{ const s=CTX.sub, due=s.due, box=$('.payqr svg',root); if(!box) return; const plain=q2.dataset.p!=='1';
+    box.outerHTML=QR.svg(plain?'upi://pay?pa='+s.upi_id+'&pn='+encodeURIComponent(s.upi_name)+'&cu=INR':upiText(s,due)); q2.dataset.p=plain?'1':'0';
+    q2.textContent=plain?'Amount wala QR wapas dikhao':'Bina amount wala QR dikhao'; if(plain) toast('Ab scan karke amount '+inr(due.amount)+' khud likho'); };
   const sd=$('#paySend',root); if(sd) sd.onclick=()=>subSubmit(root,after);
 }
 async function fileKind(f){
@@ -3476,7 +3556,11 @@ function startApp(){
   setSync('','Connecting');
   syncTimer=setTimeout(()=>setSync('bad','Cannot reach data yet'),10000);
   if(!m){ clearTimeout(syncTimer); setSync('ok','Admin'); renderSetup(); return; }
-  db=makeStore(sb,m.business_id,ROLE);
+  db=makeStore(sb,m.business_id,ROLE,{state:st=>{ NETST=st; syncUI(); },
+    flushed:n=>{ toast(n+' offline entry sync ho gayi'); setTimeout(fixOffline,2500); },
+    full:()=>toast('Phone ki memory bhar gayi. Jaldi internet chalu karo.'),
+    tag:(n,d)=>(n==='sales'&&d&&d.billPath&&!d.offline)?{...d,offline:true,offDev:DEVID}:d});
+  setTimeout(fixOffline,7000);
   DKEY='khata_draft_'+m.business_id+'_'+ROLE; draftLoad();
   const fail=()=>{ clearTimeout(syncTimer); setSync('bad','Sync problem'); };
   const names=ROLE==='owner'?['products','sales','purchases','adjustments','returns','expenses','payments','opening']:['products','sales','purchases','adjustments','returns'];
