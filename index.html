@@ -377,6 +377,7 @@ main{padding-bottom:130px}
 <div class="gate" id="gate">
   <div class="gatebox">
     <div class="langsw" id="langSw"><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button><button type="button" data-lang="en" aria-pressed="false">English</button><button type="button" data-lang="hl" aria-pressed="false">Hinglish</button></div>
+    <div class="subseg" id="btSeg" role="group" aria-label="Business type" hidden><button type="button" data-bt="retailer" aria-pressed="true">Retailer</button><button type="button" data-bt="manufacturer" aria-pressed="false">Manufacturer</button></div>
     <div class="gbrand"><div class="logotile"><img src="logo.png" alt="" width="52" height="40"></div><div><div class="gname">Stock Khata</div><div class="gtag">Stock, bills and khata for your shop</div></div></div>
     <div id="gLoading" class="hint">Loading...</div>
 
@@ -387,6 +388,14 @@ main{padding-bottom:130px}
       <button class="btn" type="submit">Login</button>
       <button type="button" class="linkbtn" id="toSignup">Naya account banana hai (code ke saath)</button>
       <button type="button" class="linkbtn" id="toForgot">Password bhool gaye?</button>
+    </form>
+
+    <form id="gMfa" hidden>
+      <h2>Two-step check</h2>
+      <div class="hint">Enter the 6-digit code from your authenticator app.</div>
+      <label class="f">Code<input id="mfaCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <button class="btn" type="submit">Verify</button>
+      <button type="button" class="linkbtn" id="mfaOut">Logout</button>
     </form>
 
     <form id="gSignup" hidden>
@@ -475,6 +484,7 @@ main{padding-bottom:130px}
     <button role="tab" data-tab="stock" aria-selected="false"><b>Stock</b><span>Maal</span></button>
     <button role="tab" data-tab="baaki" aria-selected="false" class="owner-only"><b>Ledger</b><span>Khata</span></button>
     <button role="tab" data-tab="saathi" aria-selected="false" class="owner-only"><b>Saathi</b><span>Salah</span></button>
+    <button role="tab" data-tab="make" aria-selected="false" class="owner-only mf-tab" hidden><b>Make</b><span>Banao</span></button>
     <button role="tab" data-tab="today" aria-selected="false" class="owner-only"><b>Reports</b><span>Hisaab</span></button>
     <button role="tab" data-tab="support" aria-selected="false" class="support-tab"><b>Support</b><span>Madad</span></button>
     <button role="tab" data-tab="inbox" aria-selected="false" class="inbox-tab" hidden><b>Inbox</b><span>Chats</span></button>
@@ -709,6 +719,7 @@ main{padding-bottom:130px}
     </section>
 
     <!-- SAATHI -->
+    <section class="tab" id="tab-make" hidden><div id="mfBody"></div></section>
     <section class="tab" id="tab-saathi" hidden><div id="saathiBody"></div></section>
 
     <!-- SUPPORT -->
@@ -762,6 +773,7 @@ main{padding-bottom:130px}
       <div class="panel admin-only">
         <h2>Naya vendor (sirf aapke liye)</h2>
         <label class="f">Vendor ka naam (apni yaad ke liye)<input id="admLabel" type="text" autocomplete="off"></label>
+        <label class="f">Account type<select id="admType"><option value="retailer">Retailer</option><option value="manufacturer">Manufacturer</option></select></label>
         <button class="btn" id="admInvite">Vendor ka code banao</button>
         <div id="admCode"></div>
       </div>
@@ -785,9 +797,13 @@ main{padding-bottom:130px}
         <h2 style="margin-top:10px">Trial / subscription vendors</h2>
         <div id="admSubs"></div>
         <h2 style="margin-top:10px">Price and UPI settings</h2>
-        <div class="row"><label class="f">Monthly price (₹)<input id="admSetPrice" type="number" inputmode="numeric" min="1"></label><label class="f">Admin contact (phone)<input id="admSetContact" type="tel"></label></div>
+        <div class="row"><label class="f">Retailer monthly price (₹)<input id="admSetPriceR" type="number" inputmode="numeric" min="1"></label><label class="f">Manufacturer monthly price (₹)<input id="admSetPriceM" type="number" inputmode="numeric" min="1"></label></div>
+        <div class="row"><label class="f">Admin contact (phone)<input id="admSetContact" type="tel"></label></div>
         <div class="row"><label class="f">UPI ID<input id="admSetUpi" type="text" autocomplete="off"></label><label class="f">UPI name<input id="admSetName" type="text" autocomplete="off"></label></div>
         <button class="btn" id="admSetSave">Save settings</button>
+        <h2 style="margin-top:14px">Two-step login for admin</h2>
+        <div class="hint">Use an authenticator app (Google Authenticator, Microsoft Authenticator). First set it up and test it, then turn the requirement on. The server refuses to turn it on unless you have just signed in with a code.</div>
+        <div class="row"><button class="btn line" id="admMfaSet" type="button">Set up authenticator</button><label class="f">Require at admin login<select id="admMfaReq"><option value="off">Off</option><option value="on">On</option></select></label></div>
       </div>
       <div class="panel admin-only">
         <h2>Saare vendors</h2>
@@ -807,6 +823,7 @@ main{padding-bottom:130px}
 (function(){
 'use strict';
 const APP_V='2026-11-29.2';
+let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
 const S = {products:[],sales:[],purchases:[],adjustments:[],expenses:[],payments:[],opening:[],returns:[],fin:{}};
@@ -1017,6 +1034,7 @@ function onCamCode(ctx,code,force){
   code=String(code||'').trim(); if(!code||!eanOk(code)) return;
   if(!force&&!camVoteOk(code)) return;
   const now=Date.now(); if(camSeen[code]&&now-camSeen[code]<2500) return; camSeen[code]=now;
+  if(String(ctx).indexOf('mf')===0){ beep(true); stopCam(); closeModal(); if(typeof MF!=='undefined') MF.onScan(ctx,code); return; }
   const p=findByCode(code);
   if(p){
     beep(true);
@@ -1037,7 +1055,7 @@ async function openScanner(ctx){
       <label class="btn ghost camphoto">Photo se scan<input id="camPhoto" type="file" accept="image/*" capture="environment"></label></div>
     ${ctx==='stock'?'':'<div class="hint">Ek ke baad ek scan karte jao. Ho jaye to Band karo.</div>'}`);
   const msg=t=>{ const m=$('#camMsg'); if(m) m.textContent=t; };
-  $('#camClose').onclick=()=>{ closeModal(); if(ctx==='ret'&&RETST) openReturn(RETST.kind,true); };
+  $('#camClose').onclick=()=>{ closeModal(); if(ctx==='ret'&&RETST) openReturn(RETST.kind,true); if(String(ctx).indexOf('mf')===0&&typeof MF!=='undefined') MF.afterScanClosed(ctx); };
   $('#camPhoto').addEventListener('change',async e=>{
     const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return;
     msg('Photo padh rahe hain...');
@@ -2537,11 +2555,14 @@ function showTab(name){
   if(ROLE==='cashier' && !['sale','purchase','stock','support'].includes(name)) name='sale';
   if(name==='inbox' && !(CTX&&CTX.is_admin)) name=ROLE?'sale':'setup';
   if(name==='support' && !ROLE) name='setup';
+  if(name==='make' && !(ROLE==='owner' && BTYPE==='manufacturer')) name=ROLE?'sale':'setup';
+  if(curTab==='make' && name!=='make' && typeof MF!=='undefined') MF.hide();
   if(ROLE==='owner' && name==='setup') { /* reached from the menu */ }
   curTab=name;
   $$('.nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===name)));
   $$('.tab').forEach(t=>t.hidden = t.id!=='tab-'+name);
   scrollTo(0,0); if(name==='today') setRep(repView); if(name==='setup' && typeof renderSetup==='function') renderSetup(); if(name==='saathi') renderSaathi();
+  if(name==='make' && typeof MF!=='undefined') MF.show();
   if(name==='support' && typeof renderSupport==='function') renderSupport(); if(name==='inbox' && typeof renderInbox==='function') renderInbox();
   if(matchMedia('(pointer:fine)').matches){ const f={sale:'#saleScan',purchase:'#purScan',stock:'#stockScan'}[name]; if(f) $(f).focus(); }
 }
@@ -3192,12 +3213,17 @@ function pushSentinel(){ try{ history.pushState({k:'khata'},'',location.href); }
 const SESS_STORE={getItem:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},setItem:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},removeItem:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
 try{ Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=>localStorage.removeItem(k)); }catch(e){}
 let sb=null, recovering=false;
-const gateViews={loading:'gLoading',login:'gLogin',signup:'gSignup',forgot:'gForgot',recover:'gRecover',claim:'gClaim',blocked:'gBlocked',otp:'gOtp'};
+let BT=(()=>{ try{ return localStorage.getItem('khata_bt')==='manufacturer'?'manufacturer':'retailer'; }catch(e){ return 'retailer'; } })();
+function setBT(t){ BT=t==='manufacturer'?'manufacturer':'retailer'; try{ localStorage.setItem('khata_bt',BT); }catch(e){}
+  $$('#btSeg [data-bt]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bt===BT))); }
+document.addEventListener('click',e=>{ const b=e.target.closest('#btSeg [data-bt]'); if(b) setBT(b.dataset.bt); });
+const gateViews={loading:'gLoading',login:'gLogin',mfa:'gMfa',signup:'gSignup',forgot:'gForgot',recover:'gRecover',claim:'gClaim',blocked:'gBlocked',otp:'gOtp'};
 function gateMsg(t,ok){ const m=$('#gMsg'); m.textContent=t||''; m.className='gmsg'+(ok?' ok':''); }
 function showGate(view,msg,ok){
   $('#appRoot').hidden=true; $('#gate').hidden=false;
   for(const k in gateViews) $('#'+gateViews[k]).hidden=(k!==view);
   $('#gFeat').hidden=(view!=='login');
+  $('#btSeg').hidden=!(view==='login'||view==='signup');
   gateMsg(msg||'',ok);
 }
 const niceErr=m=>{
@@ -3210,6 +3236,7 @@ const niceErr=m=>{
   if(/otp.*(expired|invalid)|token.*(expired|invalid)|expired or is invalid/i.test(m)) return 'Code galat hai ya purana ho gaya. Naya code mangwao.';
   if(/bad_code/.test(m)) return 'Code galat hai ya pehle use ho chuka hai.';
   if(/name_required/.test(m)) return 'Business ka naam daalo.';
+  if(/mfa_needed_first/.test(m)) return 'First set up the authenticator and sign in with its code, then turn this on.';
   if(/already_member/.test(m)) return 'Ye account pehle se kisi business se juda hai.';
   return m||'Kuch gadbad hui. Dobara try karo.';
 };
@@ -3344,9 +3371,7 @@ function payHtml(s,opts){
   const head=`<div class="tile"><small>Payable amount · ${esc(period)}</small><b class="num" style="font-size:30px">${inr(due.amount)}</b>${due.days<28&&!due.full&&+due.amount<+s.price?`<small>Part of the month only (full month is ${inr(s.price)})</small>`:''}</div>`;
   const qrBox=`<div class="payqr"><div class="payqrhead">Stock Khata</div>${qr}<div class="payqrfoot nt">Scan with any UPI app</div></div>
     <div class="payid"><div><small>Pay to</small><b class="nt">${esc(s.upi_name)}</b></div><div><small>UPI ID</small><b class="nt" id="payUpi">${esc(s.upi_id)}</b> <button type="button" class="btn sm line" id="payCopy">Copy</button></div></div>
-    <a class="btn ghost" href="${esc(upiText(s,due))}" id="payOpen">Open UPI app</a>
-    <div class="hint" style="background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px">Agar aapka UPI app (jaise Paytm) "payment may fail / UPI Risk Policy" jaisi warning dikhaye, to ye unki apni suraksha policy hai, payment galat nahi hai. Aise mein <b>Pay via Mobile Number</b> chuno${(s.upi_id.match(/^\d{10}(?=@)/)||[''])[0]?`: <b class="nt" id="payPh">${esc(s.upi_id.match(/^\d{10}(?=@)/)[0])}</b> <button type="button" class="btn sm line" id="payPhCopy">Copy</button>`:''} aur amount <b>${inr(due.amount)}</b> likho. Ya neeche wala bina-amount QR scan karo.
-      <div style="margin-top:6px"><button type="button" class="btn sm line" id="payQr2">Bina amount wala QR dikhao</button></div></div>`;
+    <a class="btn ghost" href="${esc(upiText(s,due))}" id="payOpen">Open UPI app</a>`;
   if(s.pending) return head+`<div class="banner" style="background:var(--good-tint);color:var(--good)">Payment screenshot submitted successfully. Your account is active while the admin reviews your payment.</div>`;
   return head+qrBox+`<div class="hint">Pehle upar diye amount ka payment karo, phir screenshot upload karo.</div>
     <label class="f">Payment screenshot<input id="payFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
@@ -3357,10 +3382,6 @@ function payHtml(s,opts){
 }
 function bindPay(root,after){
   const cp=$('#payCopy',root); if(cp) cp.onclick=async()=>{ try{ await navigator.clipboard.writeText($('#payUpi',root).textContent); toast('UPI ID copied'); }catch(e){ toast('Copy nahi hua. ID khud likh lo.'); } };
-  const pc=$('#payPhCopy',root); if(pc) pc.onclick=async()=>{ try{ await navigator.clipboard.writeText($('#payPh',root).textContent); toast('Number copied'); }catch(e){ toast('Copy nahi hua. Number khud likh lo.'); } };
-  const q2=$('#payQr2',root); if(q2) q2.onclick=()=>{ const s=CTX.sub, due=s.due, box=$('.payqr svg',root); if(!box) return; const plain=q2.dataset.p!=='1';
-    box.outerHTML=QR.svg(plain?'upi://pay?pa='+s.upi_id+'&pn='+encodeURIComponent(s.upi_name)+'&cu=INR':upiText(s,due)); q2.dataset.p=plain?'1':'0';
-    q2.textContent=plain?'Amount wala QR wapas dikhao':'Bina amount wala QR dikhao'; if(plain) toast('Ab scan karke amount '+inr(due.amount)+' khud likho'); };
   const sd=$('#paySend',root); if(sd) sd.onclick=()=>subSubmit(root,after);
 }
 async function fileKind(f){
@@ -3484,7 +3505,7 @@ async function loadAdminPay(){
   const [p,l,st]=await Promise.all([sb.rpc('admin_sub_payments'),sb.rpc('admin_sub_list'),sb.rpc('admin_get_settings')]);
   if(p.error){ box.innerHTML='<div class="empty">Payment list nahi khuli. update5.sql chalaya?</div>'; return; }
   admPayData=p.data||[];
-  const set=st.data||{}; if($('#admSetPrice')&&!$('#admSetPrice').dataset.t){ $('#admSetPrice').value=set.sub_price||''; $('#admSetUpi').value=set.upi_id||''; $('#admSetName').value=set.upi_name||''; $('#admSetContact').value=set.admin_contact||''; $('#admSetPrice').dataset.t='1'; }
+  const set=st.data||{}; if($('#admSetPriceR')&&!$('#admSetPriceR').dataset.t){ $('#admSetPriceR').value=set.sub_price_retailer||set.sub_price||''; $('#admSetPriceM').value=set.sub_price_manufacturer||set.sub_price||''; $('#admSetUpi').value=set.upi_id||''; $('#admSetName').value=set.upi_name||''; $('#admSetContact').value=set.admin_contact||''; $('#admSetPriceR').dataset.t='1'; if($('#admMfaReq')) $('#admMfaReq').value=set.admin_mfa_required==='on'?'on':'off'; }
   const rows=admPayAll?admPayData:admPayData.filter(x=>x.status==='pending');
   const paths=rows.slice(0,30).map(x=>x.file_path), urls={};
   if(paths.length){ const su=await sb.storage.from('paypics').createSignedUrls(paths,900); (su.data||[]).forEach(u=>{ if(u.signedUrl) urls[u.path]=u.signedUrl; }); }
@@ -3507,9 +3528,11 @@ async function loadAdminPay(){
     <button class="btn sm line" data-ap="${x.paused?'restore':'pause'}">${x.paused?'Restore':'Pause'}</button></div>`).join(''):'<div class="empty">Abhi koi naya (trial wala) vendor nahi.</div>';
 }
 document.addEventListener('click',async e=>{
+  if(e.target.closest('#admMfaSet')){ adminEnroll(); return; }
   const sv=e.target.closest('#admSetSave'); if(sv){
-    const kv={sub_price:$('#admSetPrice').value.trim(),upi_id:$('#admSetUpi').value.trim(),upi_name:$('#admSetName').value.trim(),admin_contact:$('#admSetContact').value.trim()};
-    for(const [k,v] of Object.entries(kv)){ const r=await sb.rpc('admin_set_setting',{p_key:k,p_val:v}); if(r.error){ toast(niceErr(r.error.message)); return; } }
+    const kv={sub_price_retailer:$('#admSetPriceR').value.trim(),sub_price_manufacturer:$('#admSetPriceM').value.trim(),upi_id:$('#admSetUpi').value.trim(),upi_name:$('#admSetName').value.trim(),admin_contact:$('#admSetContact').value.trim()};
+    kv.admin_mfa_required=$('#admMfaReq').value;
+    for(const [k,v] of Object.entries(kv)){ if(k.indexOf('sub_price')===0&&!v) continue; const r=await sb.rpc('admin_set_setting',{p_key:k,p_val:v}); if(r.error){ toast(niceErr(r.error.message)); return; } }
     toast('Settings saved'); return; }
   const pa=e.target.closest('#admPayAll button'); if(pa){ admPayAll=pa.dataset.v==='all'; loadAdminPay(); return; }
   const b=e.target.closest('#admPay [data-ap],#admSubs [data-ap]'); if(!b) return;
@@ -3531,21 +3554,35 @@ async function enter(){
   CTX=r.data;
   if(!CTX||(!CTX.member&&!CTX.is_admin)){ showGate('claim'); return; }
   if(CTX.member&&(!CTX.member.member_active||!CTX.member.business_active)&&!CTX.is_admin){ showGate('blocked'); return; }
+  if(CTX.is_admin&&CTX.admin_aal2===false){
+    const a=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if(a.data&&a.data.nextLevel==='aal2'&&a.data.currentLevel!=='aal2'){ showGate('mfa'); return; }
+  }
+  if(CTX.member&&CTX.member.btype&&CTX.member.btype!==BT) setBT(CTX.member.btype);
   if(CTX.member&&CTX.sub&&CTX.sub.blocked&&!CTX.is_admin){ showPayWall(); return; }
   startApp();
 }
 
+let mfLoading=null;
+function loadMfModule(){
+  if(typeof MF!=='undefined'||mfLoading) return;
+  window.SK={esc,money,toast,openModal,closeModal,openScanner,sb:()=>sb,stock:()=>STOCK,tab:()=>curTab};
+  mfLoading=new Promise(res=>{ const sc=document.createElement('script'); sc.src='manufacturing.js?v='+encodeURIComponent(APP_V); sc.onload=res; sc.onerror=()=>{ mfLoading=null; toast('Could not load the Manufacturing section'); res(); }; document.head.appendChild(sc); });
+}
 function startApp(){
   const m=CTX.member&&CTX.member.member_active&&CTX.member.business_active?CTX.member:null;
   ROLE=m?m.role:'';
   BIZ=m?{name:m.name,address:m.address,phone:m.phone,gstin:m.gstin}:{name:'',address:'',phone:'',gstin:''};
-  document.body.dataset.role=ROLE||'none'; document.body.dataset.admin=CTX.is_admin?'1':'0';
+  BTYPE=(m&&m.btype)||'retailer';
+  document.body.dataset.role=ROLE||'none'; document.body.dataset.admin=CTX.is_admin?'1':'0'; document.body.dataset.btype=BTYPE;
   $('#gate').hidden=true; $('#appRoot').hidden=false;
   $('#brandName').textContent=BIZ.name||'Stock Khata'; document.title=(BIZ.name?BIZ.name+' · ':'')+'Stock Khata';
   $('#roleChip').textContent=ROLE==='owner'?'Owner':ROLE==='cashier'?'Staff':'Admin';
   $('#navBar').hidden=false;
   ['sale','purchase','stock'].forEach(t=>{ $('#navBar [data-tab='+t+']').hidden=!ROLE; });
   $('#navBar .setup-tab').hidden=!!ROLE;
+  $('#navBar .mf-tab').hidden=!(ROLE==='owner'&&BTYPE==='manufacturer');
+  if(ROLE==='owner'&&BTYPE==='manufacturer') loadMfModule();
   $('#navBar .support-tab').hidden=!ROLE; $('#navBar .inbox-tab').hidden=!(CTX&&CTX.is_admin);
   $('#helpBtn').hidden=!ROLE;
   $('#fabChat').hidden=!ROLE;
@@ -3589,9 +3626,12 @@ $('#gSignup').addEventListener('submit',async e=>{
   e.preventDefault(); gateMsg('');
   const code=val('suCode').toUpperCase(), name=val('suName'), email=val('suEmail').toLowerCase(), password=$('#suPw').value;
   if(!code||!email||!password){ gateMsg('Code, email aur password daalo.'); return; }
-  const ck=await sb.rpc('check_invite',{p_code:code});
+  let ck=await sb.rpc('check_invite2',{p_code:code}), role, bt='retailer';
+  if(ck.error){ const o=await sb.rpc('check_invite',{p_code:code}); ck={data:o.data?{role:o.data,btype:'retailer'}:null,error:o.error}; }
   if(ck.error||!ck.data){ gateMsg('Code galat hai ya pehle use ho chuka hai.'); return; }
-  if(ck.data==='owner'&&!name){ gateMsg('Naye vendor ke liye business ka naam daalo.'); return; }
+  role=ck.data.role; bt=ck.data.btype||'retailer';
+  if(bt!==BT){ gateMsg(bt==='manufacturer'?'This code is for a Manufacturer account. Choose Manufacturer above.':'This code is for a Retailer account. Choose Retailer above.'); return; }
+  if(role==='owner'&&!name){ gateMsg('Naye vendor ke liye business ka naam daalo.'); return; }
   const r=await sb.auth.signUp({email,password});
   if(r.error){ gateMsg(niceErr(r.error.message)); return; }
   if(!r.data.session){
@@ -3609,6 +3649,16 @@ function showOtp(){
   $('#otpHint').textContent=T('A code has been emailed to '+pending.email+'. Type it here. Check Spam too.','कोड '+pending.email+' पर ईमेल किया गया है। यहाँ लिखें। Spam भी देखें।',pending.email+' par code email kiya gaya hai. Yahan daalo. Spam bhi dekho.');
   $('#otpCode').value=''; setTimeout(()=>{ try{ $('#otpCode').focus(); }catch(e){} },50);
 }
+$('#gMfa').addEventListener('submit',async e=>{
+  e.preventDefault(); gateMsg('');
+  const code=$('#mfaCode').value.replace(/\D/g,''); if(code.length!==6){ gateMsg('Enter the 6-digit code.'); return; }
+  const f=await sb.auth.mfa.listFactors(); const fac=f.data&&(f.data.totp||[]).find(x=>x.status==='verified');
+  if(!fac){ gateMsg('No authenticator found for this account.'); return; }
+  const r=await sb.auth.mfa.challengeAndVerify({factorId:fac.id,code});
+  if(r.error){ gateMsg('Wrong code. Try again.'); return; }
+  $('#mfaCode').value=''; enter();
+});
+$('#mfaOut').onclick=async()=>{ try{ await sb.auth.signOut(); }catch(e){} location.reload(); };
 $('#gOtp').addEventListener('submit',async e=>{
   e.preventDefault(); gateMsg('');
   const token=$('#otpCode').value.replace(/\D/g,''); if(token.length<6){ gateMsg('Email ka poora code daalo.'); return; }
@@ -3717,10 +3767,10 @@ $('#staffInvite').onclick=async()=>{
 async function loadAdmin(){
   const [b,i]=await Promise.all([sb.rpc('admin_list_businesses'),sb.rpc('admin_list_invites')]);
   if(!b.error) $('#admBiz').innerHTML=(b.data||[]).length?b.data.map(x=>`<div class="bill"><div><b>${esc(x.name)}</b> <span class="chip ${x.active?'ok':'late'}">${x.active?'Chalu':'Band'}</span>
-    <div class="hint">${esc(x.owner_login||'')} · staff: ${x.staff}</div></div>
+    <div class="hint">${esc(x.owner_login||'')} · ${esc(x.btype==='manufacturer'?'Manufacturer':'Retailer')} · staff: ${x.staff}</div></div>
     <button type="button" class="btn sm line" data-biz="${esc(x.id)}" data-on="${x.active?'0':'1'}">${x.active?'Band karo':'Chalu karo'}</button></div>`).join(''):'<div class="empty">Abhi koi vendor nahi.</div>';
   loadCatReports(); loadAdminPay();
-  if(!i.error) $('#admInvites').innerHTML=(i.data||[]).length?i.data.map(x=>`<div class="bill"><div><b class="code">${esc(x.code)}</b><div class="hint">${esc(x.label||'')}</div></div></div>`).join(''):'<div class="empty">Koi pending code nahi.</div>';
+  if(!i.error) $('#admInvites').innerHTML=(i.data||[]).length?i.data.map(x=>`<div class="bill"><div><b class="code">${esc(x.code)}</b><div class="hint">${esc(x.label||'')} · ${esc(x.btype==='manufacturer'?'Manufacturer':'Retailer')}</div></div></div>`).join(''):'<div class="empty">Koi pending code nahi.</div>';
 }
 $('#admBiz').addEventListener('click',async e=>{
   const b=e.target.closest('[data-biz]'); if(!b) return;
@@ -3728,9 +3778,24 @@ $('#admBiz').addEventListener('click',async e=>{
   loadAdmin();
 });
 $('#admInvite').onclick=async()=>{
-  const r=await sb.rpc('admin_create_vendor_invite',{p_label:val('admLabel')}); if(r.error){ toast(niceErr(r.error.message)); return; }
+  const r=await sb.rpc('admin_create_vendor_invite',{p_label:val('admLabel'),p_type:$('#admType').value}); if(r.error){ toast(niceErr(r.error.message)); return; }
   codeBox($('#admCode'),r.data,'Aapka Stock Khata account taiyar hai.'); $('#admLabel').value=''; loadAdmin();
 };
+
+async function adminEnroll(){
+  const r=await sb.auth.mfa.enroll({factorType:'totp'});
+  if(r.error){ toast(niceErr(r.error.message)); return; }
+  const f=r.data;
+  openModal(`<h3>Set up authenticator</h3><div class="hint">Scan this code with your authenticator app, or type the key by hand. Then enter the 6-digit code it shows.</div>
+    <img src="${esc(f.totp.qr_code)}" alt="Authenticator QR code" width="200" height="200" style="background:#fff;border-radius:8px;padding:6px;align-self:center">
+    <div class="hint">Key: <b class="code">${esc(f.totp.secret)}</b></div>
+    <label class="f">6-digit code<input id="mfaEnr" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+    <div class="row"><button class="btn" id="mfaEnrOk" type="button">Verify and save</button><button class="btn line" id="mfaEnrNo" type="button">Back</button></div>`);
+  $('#mfaEnrNo').onclick=closeModal;
+  $('#mfaEnrOk').onclick=async()=>{ const c=$('#mfaEnr').value.replace(/\D/g,''); if(c.length!==6){ toast('Enter the 6-digit code'); return; }
+    const v=await sb.auth.mfa.challengeAndVerify({factorId:f.id,code:c}); if(v.error){ toast('Wrong code. Try again.'); return; }
+    closeModal(); toast('Authenticator saved'); };
+}
 
 /* ---------- customer support chat ---------- */
 const SUP_MAX=25*1024*1024;
