@@ -256,6 +256,19 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .ledtbl td.num,.ledtbl th:nth-child(n+3){text-align:right}
 .btn.dis{opacity:.45;pointer-events:none}
 #updWall{position:fixed;inset:0;z-index:99999;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+#payWall{position:fixed;inset:0;z-index:99998;background:var(--bg);overflow:auto;padding:22px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+.paybox{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.paybox .brand{font-family:var(--f-head);font-size:22px;font-weight:700}
+.payqr{background:#fff;border-radius:18px;padding:10px 10px 8px;max-width:270px;width:100%;margin:0 auto;border:1px solid var(--line);box-shadow:0 10px 30px -14px var(--accent)}
+.payqr svg{display:block;width:100%;height:auto}
+.payqrhead{background:linear-gradient(135deg,var(--btn-a,#6d4ae8),var(--btn-b,#3b2aa8));color:#fff;border-radius:10px;text-align:center;font-weight:700;padding:6px;margin-bottom:6px;font-family:var(--f-head)}
+.payqrfoot{text-align:center;font-size:12px;color:#555;padding-top:4px}
+.payid{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.payid small{display:block;color:var(--muted);font-size:12px}
+.warnbox{background:var(--warn-tint);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px}
+.apc{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.apc img{max-width:100%;max-height:280px;border-radius:8px;object-fit:contain;background:var(--bg)}
+.ocrtxt{white-space:pre-wrap;font-size:12px;max-height:160px;overflow:auto;background:var(--bg);border-radius:8px;padding:8px;margin:6px 0 0}
 .wallbox{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px;display:flex;flex-direction:column;gap:14px;text-align:center}
 .wallbox h2{margin:0;font-family:var(--f-head)}.wallbox p{margin:0;color:var(--muted);line-height:1.5}
 /* show-password eye + otp */
@@ -351,6 +364,7 @@ main{padding-bottom:130px}
 </style>
 </head>
 <body>
+<div id="payWall" hidden><div class="paybox" id="payWallBody"></div></div>
 <div id="updWall" hidden>
   <div class="wallbox">
     <div class="brand">Stock Khata</div>
@@ -469,6 +483,7 @@ main{padding-bottom:130px}
 
 
   <main>
+    <div class="banner" id="subBar" hidden><span id="subBarTxt"></span><button class="btn sm" id="subBarBtn">Pay now</button></div>
     <div class="banner" id="catBanner" hidden><span id="catBannerTxt"></span><button class="btn sm" id="catBtn">Dekho</button></div>
     <div class="banner" id="demoBanner" hidden>
       <span>Example data is loaded so you can try everything. Remove it before real use.</span>
@@ -731,6 +746,11 @@ main{padding-bottom:130px}
         </div>
         <button class="btn" id="bizSave">Save</button>
       </div>
+      <div class="panel owner-only" id="subPanel" hidden>
+        <h2>Subscription</h2>
+        <div id="subStatus"></div><div class="hint" id="subNext"></div>
+        <button class="btn" id="subPayBtn" hidden>Pay now</button>
+      </div>
       <div class="panel owner-only">
         <h2>Staff</h2>
         <div class="hint">Staff bill bana sakta hai, kharidi (purchase) likh sakta hai, naya item jod sakta hai aur stock gin sakta hai. Use kharid rate, stock ki keemat, profit aur reports nahi dikhte.</div>
@@ -757,6 +777,18 @@ main{padding-bottom:130px}
         <div id="admInvites"></div>
       </div>
       <div class="panel admin-only">
+        <h2>Payment verification</h2>
+        <div class="hint">OCR sirf screenshot padhta hai. Ye paisa aane ka saboot nahi hai: bank/UPI app mein check karke hi Approve karo.</div>
+        <div class="subseg" id="admPayAll"><button type="button" data-v="pending" aria-pressed="true">Pending</button><button type="button" data-v="all" aria-pressed="false">All</button></div>
+        <div id="admPay"></div>
+        <h2 style="margin-top:10px">Trial / subscription vendors</h2>
+        <div id="admSubs"></div>
+        <h2 style="margin-top:10px">Price and UPI settings</h2>
+        <div class="row"><label class="f">Monthly price (₹)<input id="admSetPrice" type="number" inputmode="numeric" min="1"></label><label class="f">Admin contact (phone)<input id="admSetContact" type="tel"></label></div>
+        <div class="row"><label class="f">UPI ID<input id="admSetUpi" type="text" autocomplete="off"></label><label class="f">UPI name<input id="admSetName" type="text" autocomplete="off"></label></div>
+        <button class="btn" id="admSetSave">Save settings</button>
+      </div>
+      <div class="panel admin-only">
         <h2>Saare vendors</h2>
         <div id="admBiz"></div>
       </div>
@@ -773,7 +805,7 @@ main{padding-bottom:130px}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-11-28.2';
+const APP_V='2026-11-28.4';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
 const S = {products:[],sales:[],purchases:[],adjustments:[],expenses:[],payments:[],opening:[],returns:[],fin:{}};
@@ -987,9 +1019,10 @@ function onCamCode(ctx,code,force){
   const p=findByCode(code);
   if(p){
     beep(true);
-    if(ctx==='stock'){ stopCam(); closeModal(); openProduct(p); } else pick(ctx,p);
+    if(ctx==='stock'){ stopCam(); closeModal(); openProduct(p); } else if(ctx==='ret') retScan(p); else pick(ctx,p);
     return;
   }
+  if(ctx==='ret'){ toast('Ye item list mein nahi hai'); return; }
   stopCam(); closeModal(); handleCode(ctx,code);
 }
 async function openScanner(ctx){
@@ -1003,7 +1036,7 @@ async function openScanner(ctx){
       <label class="btn ghost camphoto">Photo se scan<input id="camPhoto" type="file" accept="image/*" capture="environment"></label></div>
     ${ctx==='stock'?'':'<div class="hint">Ek ke baad ek scan karte jao. Ho jaye to Band karo.</div>'}`);
   const msg=t=>{ const m=$('#camMsg'); if(m) m.textContent=t; };
-  $('#camClose').onclick=closeModal;
+  $('#camClose').onclick=()=>{ closeModal(); if(ctx==='ret'&&RETST) openReturn(RETST.kind,true); };
   $('#camPhoto').addEventListener('change',async e=>{
     const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return;
     msg('Photo padh rahe hain...');
@@ -1155,14 +1188,22 @@ function retAmounts(lines,bill){
   return {amount,taxable,gstAmt:r2(amount-taxable),ratio:Math.round(ratio*1e6)/1e6};
 }
 function returnedQty(billId,pid){ let q=0; for(const x of S.returns) if(x.ref===billId) for(const it of (x.items||[])) if(it.pid===pid) q+=+it.qty||0; return q; }
-function openReturn(kind){
-  const isS=kind==='sale'; let lines=[], bill=null;
+let RETST=null;
+function retScan(p){
+  if(!RETST) return; const ex=RETST.lines.find(l=>l.pid===p.id), isS=RETST.kind==='sale';
+  if(ex){ if(ex.cap!=null&&ex.qty+1>ex.cap+1e-9){ toast('Bill mein itna hi bacha hai'); return; } ex.qty=r3(ex.qty+1); }
+  else RETST.lines.push({pid:p.id,name:p.name,unit:p.unit||'pcs',qty:1,rate:isS?(+p.mrp||0):(ROLE==='cashier'?0:(+p.buyRate||0)),cap:null});
+  toast('Added: '+p.name);
+}
+function openReturn(kind,restore){
+  const prev=restore?RETST:null, isS=kind==='sale'; let lines=prev?prev.lines:[], bill=prev?prev.bill:null;
+  RETST={kind,lines,bill,v:{}};
   const recent=S.returns.filter(x=>x.kind===kind).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,6).map(x=>`<div class="bill"><div><b>${esc(x.party||(isS?'Walk-in':'Supplier'))}</b><div class="hint">${shortDate(x.date)} · ${esc(itemsText(x))}</div></div><div style="display:flex;gap:6px;align-items:center"><b class="num">${money(x.amount)}</b>${ROLE==='owner'?`<button type="button" class="btn sm line" data-rdel="${esc(x.id)}">Delete</button>`:''}</div></div>`).join('');
   openModal(`<h3>${isS?'Sales return':'Purchase return'}</h3>
     <div class="hint">${isS?'Customer ne maal wapas kiya: stock wapas badhega aur hisaab apne aap theek hoga.':'Supplier ko maal wapas bheja: stock ghatega aur hisaab apne aap theek hoga.'}</div>
     <div class="row"><label class="f">${isS?'Bill no. (optional, jaise 12)':'Supplier bill no. (optional)'}<input id="rt_bill" type="text" autocomplete="off"></label><button type="button" class="btn sm" id="rt_load" style="flex:0 0 auto;align-self:flex-end">Load bill</button></div>
     <label class="f">${isS?'Customer':'Supplier'}<input id="rt_party" type="text" autocomplete="off" list="${isS?'dlCust':'dlSupp'}"></label>
-    <div class="scanbar"><input id="rt_find" type="text" autocomplete="off" placeholder="Scan barcode ya item ka naam" aria-label="Item"><div class="sug" id="rt_sug" hidden></div></div>
+    <div class="scanbar"><input id="rt_find" type="text" autocomplete="off" placeholder="Scan barcode ya item ka naam" aria-label="Item"><button type="button" class="btn ghost cam" id="rt_cam">Camera</button><div class="sug" id="rt_sug" hidden></div></div>
     <div id="rt_lines"></div>
     <div class="totalbar"><span class="hint">Return amount</span><span class="big num" id="rt_tot">₹0</span></div>
     <label class="f">${isS?'Paisa kaise wapas diya?':'Hisaab kaise hoga?'}<select id="rt_ref">${isS?'<option value="cash">Cash wapas diya</option><option value="upi">UPI se wapas kiya</option><option value="udhaar">Customer ke udhaar se kam karo</option>':'<option value="adjust">Supplier ke khate mein kam karo</option><option value="cash">Supplier ne cash/UPI wapas diya</option>'}</select></label>
@@ -1176,6 +1217,8 @@ function openReturn(kind){
     tot();
   };
   draw();
+  if(prev&&prev.v){ for(const [id,val] of Object.entries(prev.v)){ const el=$('#'+id); if(el) el.value=val; } }
+  $('#rt_cam').onclick=()=>{ RETST.bill=bill; RETST.lines=lines; RETST.v={}; ['rt_bill','rt_party','rt_ref','rt_note'].forEach(id=>{ RETST.v[id]=$('#'+id).value; }); openScanner('ret'); };
   const addLine=p=>{ if(lines.find(l=>l.pid===p.id)){ toast('Item pehle se list mein hai'); return; }
     lines.push({pid:p.id,name:p.name,unit:p.unit||'pcs',qty:1,rate:isS?(+p.mrp||0):(ROLE==='cashier'?0:(+p.buyRate||0)),cap:null}); draw(); };
   $('#rt_lines').addEventListener('input',e=>{ const f=e.target.dataset.f; if(!f) return; const l=lines[+e.target.closest('.line').dataset.i]; const v=parseFloat(e.target.value); l[f]=isNaN(v)?0:v; tot(); });
@@ -1190,9 +1233,9 @@ function openReturn(kind){
     const q=$('#rt_bill').value.trim().replace(/^INV-?0*/i,''); if(!q){ toast('Bill number likho'); return; }
     const b=isS?S.sales.find(s=>String(s.billNo)===q):S.purchases.find(p=>String(p.bill||'').trim().toLowerCase()===q.toLowerCase());
     if(!b){ toast('Bill nahi mila'); return; }
-    bill=b; $('#rt_party').value=isS?(b.party||''):(b.supplier||'');
+    bill=b; RETST.bill=b; $('#rt_party').value=isS?(b.party||''):(b.supplier||'');
     lines=(b.items||[]).map(it=>{ const cap=r3((+it.qty||0)-returnedQty(b.id,it.pid)); return {pid:it.pid,name:it.name,unit:it.unit||'pcs',qty:0,rate:+it.rate||0,cap}; }).filter(l=>l.cap>0);
-    toast(lines.length?'Bill load hua. Wapas hue maal ki qty likho.':'Is bill ka saara maal pehle hi wapas ho chuka hai'); draw();
+    RETST.lines=lines; toast(lines.length?'Bill load hua. Wapas hue maal ki qty likho.':'Is bill ka saara maal pehle hi wapas ho chuka hai'); draw();
   };
   $('#rt_cancel').onclick=closeModal;
   $('#sheet').querySelectorAll('[data-rdel]').forEach(b=>b.onclick=function(){ confirmTap(this,'Tap again to delete',async()=>{ try{ await db.doc('returns/'+this.dataset.rdel).delete(); closeModal(); toast('Return delete hua'); }catch(e){ toast('Could not delete'); } }); });
@@ -3096,13 +3139,319 @@ const niceErr=m=>{
   if(/already_member/.test(m)) return 'Ye account pehle se kisi business se juda hai.';
   return m||'Kuch gadbad hui. Dobara try karo.';
 };
+
+/* ---------- tiny QR code maker (byte mode, error level M, versions 1-10) for the UPI payment QR ---------- */
+const QR=(function(){
+  const ECC=[0,10,16,26,18,24,16,18,22,22,26], BLK=[0,1,1,1,2,2,4,4,4,5,5];
+  const rawModules=v=>{ let r=(16*v+128)*v+64; if(v>=2){ const a=Math.floor(v/7)+2; r-=(25*a-10)*a-55; if(v>=7) r-=36; } return r; };
+  const mul=(x,y)=>{ let z=0; for(let i=7;i>=0;i--){ z=(z<<1)^((z>>>7)*0x11D); z^=((y>>>i)&1)*x; } return z&255; };
+  const divisor=d=>{ const r=[]; for(let i=0;i<d-1;i++) r.push(0); r.push(1); let root=1;
+    for(let i=0;i<d;i++){ for(let j=0;j<r.length;j++){ r[j]=mul(r[j],root); if(j+1<r.length) r[j]^=r[j+1]; } root=mul(root,2); } return r; };
+  const remainder=(data,div)=>{ const r=div.map(()=>0); for(const b of data){ const f=b^r.shift(); r.push(0); div.forEach((c,i)=>{ r[i]^=mul(c,f); }); } return r; };
+  const bit=(x,i)=>((x>>>i)&1)!==0;
+  function make(text){
+    const bytes=Array.from(new TextEncoder().encode(text));
+    let ver=0; for(let v=1;v<=10;v++){ const cap=Math.floor(rawModules(v)/8)-ECC[v]*BLK[v]; if(bytes.length+(v<10?2:3)<=cap){ ver=v; break; } }
+    if(!ver) throw new Error('too long');
+    const size=ver*4+17, mod=[], fn=[]; for(let i=0;i<size;i++){ mod.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+    const setFn=(x,y,b)=>{ mod[y][x]=b; fn[y][x]=true; };
+    for(let i=0;i<size;i++){ setFn(6,i,i%2===0); setFn(i,6,i%2===0); }
+    const finder=(cx,cy)=>{ for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const d=Math.max(Math.abs(dx),Math.abs(dy)), x=cx+dx, y=cy+dy; if(x>=0&&x<size&&y>=0&&y<size) setFn(x,y,d!==2&&d!==4); } };
+    finder(3,3); finder(size-4,3); finder(3,size-4);
+    let pos=[]; if(ver>1){ const n=Math.floor(ver/7)+2, step=Math.ceil((ver*4+4)/(n*2-2))*2; pos=[6]; for(let p=size-7;pos.length<n;p-=step) pos.splice(1,0,p); }
+    for(let i=0;i<pos.length;i++) for(let j=0;j<pos.length;j++){ if((i===0&&j===0)||(i===0&&j===pos.length-1)||(i===pos.length-1&&j===0)) continue;
+      for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) setFn(pos[i]+dx,pos[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1); }
+    const fmt=m=>{ const d=(0<<3)|m; let r=d; for(let i=0;i<10;i++) r=(r<<1)^((r>>>9)*0x537); const b=((d<<10)|r)^0x5412;
+      for(let i=0;i<=5;i++) setFn(8,i,bit(b,i)); setFn(8,7,bit(b,6)); setFn(8,8,bit(b,7)); setFn(7,8,bit(b,8)); for(let i=9;i<15;i++) setFn(14-i,8,bit(b,i));
+      for(let i=0;i<8;i++) setFn(size-1-i,8,bit(b,i)); for(let i=8;i<15;i++) setFn(8,size-15+i,bit(b,i)); setFn(8,size-8,true); };
+    fmt(0);
+    if(ver>=7){ let r=ver; for(let i=0;i<12;i++) r=(r<<1)^((r>>>11)*0x1F25); const b=(ver<<12)|r;
+      for(let i=0;i<18;i++){ const c=bit(b,i), a=size-11+i%3, k=Math.floor(i/3); setFn(a,k,c); setFn(k,a,c); } }
+    // data + error correction
+    const cap=Math.floor(rawModules(ver)/8)-ECC[ver]*BLK[ver], bits=[];
+    const put=(v,n)=>{ for(let i=n-1;i>=0;i--) bits.push((v>>>i)&1); };
+    put(4,4); put(bytes.length,ver<10?8:16); bytes.forEach(b=>put(b,8));
+    for(let i=0;i<4&&bits.length<cap*8;i++) bits.push(0); while(bits.length%8) bits.push(0);
+    const data=[]; for(let i=0;i<bits.length;i+=8){ let b=0; for(let j=0;j<8;j++) b=(b<<1)|bits[i+j]; data.push(b); }
+    for(let pad=0xEC;data.length<cap;pad^=0xEC^0x11) data.push(pad);
+    const nb=BLK[ver], el=ECC[ver], raw=Math.floor(rawModules(ver)/8), ns=nb-raw%nb, sl=Math.floor(raw/nb), div=divisor(el), blocks=[]; let k=0;
+    for(let i=0;i<nb;i++){ const d=data.slice(k,k+sl-el+(i<ns?0:1)); k+=d.length; const e=remainder(d,div); if(i<ns) d.push(0); blocks.push(d.concat(e)); }
+    const all=[]; for(let i=0;i<blocks[0].length;i++) blocks.forEach((b,j)=>{ if(i!==sl-el||j>=ns) all.push(b[i]); });
+    let n=0; for(let right=size-1;right>=1;right-=2){ if(right===6) right=5;
+      for(let v=0;v<size;v++) for(let j=0;j<2;j++){ const x=right-j, up=((right+1)&2)===0, y=up?size-1-v:v; if(!fn[y][x]&&n<all.length*8){ mod[y][x]=bit(all[n>>>3],7-(n&7)); n++; } } }
+    const maskFn=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+    const apply=m=>{ for(let y=0;y<size;y++) for(let x=0;x<size;x++) if(!fn[y][x]&&maskFn[m](x,y)) mod[y][x]=!mod[y][x]; };
+    const penalty=()=>{ let p=0; for(let a=0;a<2;a++){ for(let i=0;i<size;i++){ let run=1; for(let j=1;j<size;j++){ const c=a?mod[j][i]:mod[i][j], q=a?mod[j-1][i]:mod[i][j-1]; if(c===q){ run++; if(run===5) p+=3; else if(run>5) p++; } else run=1; } } }
+      for(let y=0;y<size-1;y++) for(let x=0;x<size-1;x++){ const c=mod[y][x]; if(c===mod[y][x+1]&&c===mod[y+1][x]&&c===mod[y+1][x+1]) p+=3; }
+      let dark=0; for(const r of mod) for(const c of r) if(c) dark++; p+=Math.floor(Math.abs(dark*20-size*size*10)/(size*size))*10; return p; };
+    let best=0, bp=1e9; for(let m=0;m<8;m++){ apply(m); fmt(m); const p=penalty(); if(p<bp){ bp=p; best=m; } apply(m); }
+    apply(best); fmt(best);
+    return {size,mod,fn};
+  }
+  /* draws the code as a styled SVG: round dark-indigo dots, rounded finder squares, white card */
+  function svg(text,opt){
+    opt=opt||{}; const q=make(text), n=q.size, quiet=2, W=n+quiet*2, c=opt.color||'#2a1f6b';
+    let d=''; const isFinder=(x,y)=>(x<8&&y<8)||(x>=n-8&&y<8)||(x<8&&y>=n-8);
+    for(let y=0;y<n;y++) for(let x=0;x<n;x++) if(q.mod[y][x]&&!isFinder(x,y)){ const cx=x+quiet+.5, cy=y+quiet+.5; d+=`<rect x="${cx-.5}" y="${cy-.5}" width="1" height="1" rx=".14" fill="${c}"/>`; }
+    const fd=(x,y)=>{ const ox=x+quiet, oy=y+quiet; return `<rect x="${ox+.5}" y="${oy+.5}" width="6" height="6" rx=".5" fill="none" stroke="${c}" stroke-width="1"/><rect x="${ox+2}" y="${oy+2}" width="3" height="3" rx=".3" fill="${c}"/>`; };
+    d+=fd(0,0)+fd(n-7,0)+fd(0,n-7);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W}" shape-rendering="geometricPrecision" role="img" aria-label="UPI payment QR"><rect width="${W}" height="${W}" rx="1.2" fill="#fff"/>${d}</svg>`;
+  }
+  return {make,svg};
+})();
+
+/* ---------- reading a UPI payment screenshot (free OCR text -> details). OCR only reads the picture: it never proves money arrived. ---------- */
+const OCR_MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let p=[...Array(n+1).keys()];
+  for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
+function ocrDate(text){
+  const t=String(text||''); let y,mo,d,m;
+  if((m=t.match(/(\d{1,2})(?:st|nd|rd|th)?\s*[,\-]?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s*['’]?(\d{4}|\d{2})\b/i))){ d=+m[1]; mo=OCR_MONTHS.indexOf(m[2].toLowerCase())+1; y=+m[3]; }
+  else if((m=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})\b/i))){ mo=OCR_MONTHS.indexOf(m[1].toLowerCase())+1; d=+m[2]; y=+m[3]; }
+  else if((m=t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))){ y=+m[1]; mo=+m[2]; d=+m[3]; }
+  else if((m=t.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})\b/))){ d=+m[1]; mo=+m[2]; y=+m[3]; }
+  if(!y||!mo||!d) return null; if(y<100) y+=2000; if(mo<1||mo>12||d<1||d>31) return null;
+  let hh=0, mm=0; const tm=t.match(/\b(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?\s*([ap])\.?m\b/i)||t.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  if(tm){ hh=+tm[1]; mm=+tm[2]; if(tm[3]){ const pm=tm[3].toLowerCase()==='p'; if(hh===12) hh=0; if(pm) hh+=12; } }
+  const p=n=>String(n).padStart(2,'0'); const iso=`${y}-${p(mo)}-${p(d)}T${p(hh)}:${p(mm)}:00+05:30`; const dt=new Date(iso); return isNaN(dt)?null:{iso,date:`${y}-${p(mo)}-${p(d)}`,hasTime:!!tm};
+}
+function parseUpi(text,exp){
+  const raw=String(text||''), t=raw.replace(/[​ ]/g,' '), low=t.toLowerCase(), flat=low.replace(/\s+/g,'');
+  const want=+exp.amount, wantS=String(Math.round(want));
+  // amount: a number on the page equal to the amount due (₹ is often misread as 2, %, ? ...)
+  const nums=[...t.matchAll(/(\d[\d,]*(?:\.\d{1,2})?)/g)].map(m=>({s:m[1].replace(/,/g,''),i:m.index}));
+  let amountOk=false, amountFound=null;
+  for(const n of nums){ const v=parseFloat(n.s); if(isNaN(v)) continue;
+    if(Math.abs(v-want)<0.005){ amountOk=true; amountFound=v; break; }
+    if(/^[27]$/.test(n.s[0])&&n.s.length===wantS.length+1&&Math.abs(parseFloat(n.s.slice(1))-want)<0.005&&/[^\d]/.test((t[n.i-1]||' '))){ amountOk=true; amountFound=want; break; } }
+  let shown=null; const cm=t.match(/(?:₹|\brs\.?|\binr\b|[%?€])\s*([\d,]+(?:\.\d{1,2})?)/i); if(cm){ shown=parseFloat(cm[1].replace(/,/g,'')); if(isNaN(shown)) shown=null; }
+  if(amountFound==null) amountFound=shown;
+  // UTR / reference
+  const fix=s=>s.replace(/[OoQ]/g,'0').replace(/[Il|]/g,'1');
+  let utr='', how='';
+  let m=t.match(/(?:utr|upi\s*ref(?:erence)?(?:\s*(?:no|number|id))?|upi\s*transaction\s*id|ref(?:erence)?\s*(?:no|number|id)|bank\s*ref(?:erence)?(?:\s*(?:no|number|id))?)\s*[:.\-#]*\s*([0-9OIl]{12})\b/i);
+  if(m){ utr=fix(m[1]); how='label'; }
+  if(!utr){ const all=[...t.matchAll(/(?<![\d])(\d{12})(?![\d])/g)].map(x=>x[1]); if(all.length){ utr=all[0]; how='number'; } }
+  if(!utr){ m=t.match(/(?:transaction\s*id|txn\s*id|order\s*id)\s*[:.\-#]*\s*([A-Z0-9]{10,30})\b/i); if(m){ utr=m[1].toUpperCase(); how='txnid'; } }
+  // receiver: UPI id, phone, or the name
+  const id=String(exp.upiId||'').toLowerCase(), idDigits=(id.match(/^\d+/)||[''])[0], nameTok=String(exp.name||'').toLowerCase().split(/\s+/).filter(Boolean);
+  const words=low.split(/[^a-z0-9@._-]+/).filter(Boolean);
+  const nameHit=nameTok.length>0&&nameTok.every(tk=>words.some(w=>w===tk||(tk.length>=4&&lev(w,tk)<=1)));
+  const idHit=!!id&&(flat.includes(id)||(idDigits.length>=8&&flat.includes(idDigits))||words.some(w=>w.includes('@')&&lev(w,id)<=2));
+  const receiverOk=nameHit||idHit;
+  // status
+  const failed=/\b(failed|failure|declined|reversed|cancell?ed|unsuccessful|timed?\s*out|rejected)\b/i.test(t), pendingWord=/\b(pending|processing|in\s*progress)\b/i.test(t);
+  const succ=/\b(successful(?:ly)?|success|completed|paid\s+to|payment\s+done|money\s+sent|sent\s+to)\b/i.test(t);
+  const success=succ&&!failed&&!pendingWord;
+  const dt=ocrDate(t); let dateOk=null;
+  if(dt&&exp.today){ const d0=new Date(exp.today+'T00:00:00+05:30'), dd=new Date(dt.date+'T00:00:00+05:30'), diff=Math.round((d0-dd)/86400000); dateOk=diff>=0&&diff<=10; }
+  const utrOk=/^\d{12}$/.test(utr);
+  const enough=raw.replace(/\s+/g,'').length>=25;
+  const otherId=words.some(w=>/^[a-z0-9._-]{3,}@[a-z]{2,}$/.test(w))&&!receiverOk;
+  let verdict='review';
+  if(amountOk&&receiverOk&&success&&dateOk===true&&utrOk) verdict='passed';
+  else if(enough&&(failed||dateOk===false||otherId||(shown!=null&&!amountOk&&!pendingWord&&receiverOk))) verdict='failed';
+  return {amount:amountFound!=null?String(amountFound):'',amount_ok:amountOk,utr,utr_how:how,receiver_ok:receiverOk,success,status_failed:failed,status_pending:pendingWord,
+          date:dt?dt.iso:'',date_ok:dateOk,verdict,chars:raw.length};
+}
+
+/* ---------- free trial, monthly subscription and payment screenshot ---------- */
+const PAYWARN='By uploading this screenshot, you confirm that the payment is genuine. If a false, edited or incorrect payment screenshot is submitted, your account may be paused or revoked by the admin.';
+const MSG_PAUSED='Your account has been paused due to payment verification failure. Please contact the Stock Khata admin.';
+const inr=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const subDate=d=>{ const x=new Date(d+'T00:00:00+05:30'); return x.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}); };
+const istStamp=t=>t?new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}):'';
+function upiText(s,due){ return 'upi://pay?pa='+s.upi_id+'&pn='+encodeURIComponent(s.upi_name)+'&am='+Number(due.amount).toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Stock Khata'); }
+function payHtml(s,opts){
+  opts=opts||{}; const due=s.due;
+  if(!due) return '';
+  const qr=QR.svg(upiText(s,due));
+  const period=subDate(due.start)+' to '+subDate(due.end)+' ('+due.days+' day'+(due.days===1?'':'s')+')';
+  const head=`<div class="tile"><small>Payable amount · ${esc(period)}</small><b class="num" style="font-size:30px">${inr(due.amount)}</b>${due.days<28&&!due.full&&+due.amount<+s.price?`<small>Part of the month only (full month is ${inr(s.price)})</small>`:''}</div>`;
+  const qrBox=`<div class="payqr"><div class="payqrhead">Stock Khata</div>${qr}<div class="payqrfoot nt">Scan with any UPI app</div></div>
+    <div class="payid"><div><small>Pay to</small><b class="nt">${esc(s.upi_name)}</b></div><div><small>UPI ID</small><b class="nt" id="payUpi">${esc(s.upi_id)}</b> <button type="button" class="btn sm line" id="payCopy">Copy</button></div></div>
+    <a class="btn ghost" href="${esc(upiText(s,due))}" id="payOpen">Open UPI app</a>`;
+  if(s.pending) return head+`<div class="banner" style="background:var(--good-tint);color:var(--good)">Payment screenshot submitted successfully. Your account is active while the admin reviews your payment.</div>`;
+  return head+qrBox+`<div class="hint">Pehle upar diye amount ka payment karo, phir screenshot upload karo.</div>
+    <label class="f">Payment screenshot<input id="payFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+    <label class="f">UTR / UPI reference number (12 digit)<input id="payUtr" type="text" inputmode="numeric" autocomplete="off" placeholder="Agar screenshot se padha na jaye to yahan likho"></label>
+    <div class="warnbox">${esc(PAYWARN)}</div>
+    <button type="button" class="btn" id="paySend">Upload screenshot</button>
+    <div class="hint" id="payMsg" role="status"></div>`;
+}
+function bindPay(root,after){
+  const cp=$('#payCopy',root); if(cp) cp.onclick=async()=>{ try{ await navigator.clipboard.writeText($('#payUpi',root).textContent); toast('UPI ID copied'); }catch(e){ toast('Copy nahi hua. ID khud likh lo.'); } };
+  const sd=$('#paySend',root); if(sd) sd.onclick=()=>subSubmit(root,after);
+}
+async function fileKind(f){
+  const b=new Uint8Array(await f.slice(0,12).arrayBuffer());
+  if(b[0]===0x89&&b[1]===0x50&&b[2]===0x4E&&b[3]===0x47) return 'png';
+  if(b[0]===0xFF&&b[1]===0xD8&&b[2]===0xFF) return 'jpg';
+  if(b[0]===0x52&&b[1]===0x49&&b[2]===0x46&&b[3]===0x46&&b[8]===0x57&&b[9]===0x45&&b[10]===0x42&&b[11]===0x50) return 'webp';
+  return '';
+}
+async function shotCanvases(f){
+  let bmp; try{ bmp=await createImageBitmap(f); }catch(e){ bmp=await new Promise((ok,no)=>{ const u=URL.createObjectURL(f), im=new Image(); im.onload=()=>ok(im); im.onerror=no; im.src=u; }); }
+  const w0=bmp.width||bmp.naturalWidth, h0=bmp.height||bmp.naturalHeight, sc=Math.min(1,1600/w0), w=Math.round(w0*sc), h=Math.round(h0*sc);
+  const up=document.createElement('canvas'); up.width=w; up.height=h; up.getContext('2d').drawImage(bmp,0,0,w,h);
+  const oc=document.createElement('canvas'), ow=Math.round(w0*Math.min(2,Math.max(0.6,1600/w0))), oh=Math.round(h0*ow/w0); oc.width=ow; oc.height=oh;
+  const cx=oc.getContext('2d'); cx.drawImage(bmp,0,0,ow,oh); const im=cx.getImageData(0,0,ow,oh), d=im.data; let sum=0;
+  for(let i=0;i<d.length;i+=4){ const g=d[i]*.3+d[i+1]*.59+d[i+2]*.11; d[i]=d[i+1]=d[i+2]=g; sum+=g; }
+  const dark=sum/(d.length/4)<110; if(dark) for(let i=0;i<d.length;i+=4){ d[i]=d[i+1]=d[i+2]=255-d[i]; }
+  cx.putImageData(im,0,0); return {up,oc};
+}
+function loadScript(src){ return new Promise((ok,no)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=()=>no(new Error('load')); document.head.appendChild(s); }); }
+async function runOcr(canvas){
+  if(!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const w=await Tesseract.createWorker('eng'); try{ const r=await w.recognize(canvas); return (r&&r.data&&r.data.text)||''; } finally{ try{ await w.terminate(); }catch(e){} }
+}
+const PAYERR={utr_used:'Ye UTR pehle hi submit ho chuka hai. Sahi UTR likho.',bad_utr:'UTR sahi nahi lag raha. 12 akshar ka reference number likho.',already_pending:'Aapka payment pehle se review mein hai.',nothing_due:'Abhi koi payment due nahi hai.',bad_path:'File upload mein dikkat aayi. Dobara try karo.',not_allowed:'Sirf owner payment submit kar sakta hai.'};
+async function subSubmit(root,after){
+  const s=CTX&&CTX.sub, due=s&&s.due, msg=$('#payMsg',root), btn=$('#paySend',root), file=$('#payFile',root).files[0];
+  const say=t=>{ msg.textContent=t; };
+  if(!file){ say('Pehle screenshot chuno.'); return; }
+  if(file.size>5*1024*1024*2){ say('File bahut badi hai. Screenshot chuno (5 MB se chhoti).'); return; }
+  const kind=await fileKind(file); if(!kind){ say('Sirf PNG, JPG ya WEBP screenshot chalega.'); return; }
+  btn.disabled=true;
+  try{
+    say('Screenshot padh raha hoon… (pehli baar thoda time lag sakta hai)');
+    const {up,oc}=await shotCanvases(file);
+    let text=''; try{ text=await Promise.race([runOcr(oc),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),70000))]); }catch(e){ text=''; }
+    const res=parseUpi(text,{amount:due.amount,upiId:s.upi_id,name:s.upi_name,today:s.today});
+    const typed=($('#payUtr',root).value||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase(), ocrU=(res.utr||'').toUpperCase();
+    const utr=typed||ocrU;
+    if(!utr){ say('Screenshot se UTR nahi padha gaya. Upar UTR / reference number khud likho aur dobara dabao.'); btn.disabled=false; return; }
+    say('Upload ho raha hai…');
+    let blob=file, ext=kind, ct={png:'image/png',jpg:'image/jpeg',webp:'image/webp'}[kind];
+    const jp=await new Promise(r=>up.toBlob(r,'image/jpeg',.85)); if(jp&&(jp.size<file.size||file.size>5*1024*1024)){ blob=jp; ext='jpg'; ct='image/jpeg'; }
+    if(blob.size>5*1024*1024){ say('File bahut badi hai. Chhota screenshot lo.'); btn.disabled=false; return; }
+    const bid=CTX.member.business_id, tok=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+    const path=bid+'/'+Date.now().toString(36)+'_'+tok+'.'+ext;
+    const up1=await sb.storage.from('paypics').upload(path,blob,{contentType:ct,upsert:false}); if(up1.error) throw up1.error;
+    const r=await sb.rpc('submit_sub_payment',{p_path:path,p_utr:utr,p_utr_ocr:ocrU,p_txn_at:res.date||null,p_ocr_text:text.slice(0,20000),p_ocr:res});
+    if(r.error){ try{ await sb.storage.from('paypics').remove([path]); }catch(e){} throw r.error; }
+    toast('Payment screenshot submitted successfully. Your account is active while the admin reviews your payment.');
+    closeModal(); $('#payWall').hidden=true; if(after) after(); else await subRefresh(true);
+  }catch(e){
+    const code=String((e&&e.message)||'').replace(/^.*?(utr_used|bad_utr|already_pending|nothing_due|bad_path|not_allowed).*$/s,'$1');
+    say(PAYERR[code]||('Upload nahi hua ('+niceErr(e&&e.message)+'). Dobara try karo.')); btn.disabled=false;
+  }
+}
+function showPayWall(){
+  const s=CTX.sub, owner=CTX.member&&CTX.member.role==='owner', box=$('#payWallBody'); $('#gate').hidden=true; $('#appRoot').hidden=true;
+  let h=`<div class="brand">Stock Khata</div>`;
+  if(s.paused){
+    const manual=s.pause_reason&&s.pause_reason!=='Payment verification failed';
+    h+=`<h2>Account paused</h2><div class="banner">${esc(manual?'Your account has been paused by the admin. Please contact the Stock Khata admin.':MSG_PAUSED)}</div>${manual?`<div class="hint">${esc(s.pause_reason)}</div>`:''}`;
+    if(s.contact) h+=`<div class="hint">Admin: <b class="nt">${esc(s.contact)}</b></div>`;
+  } else if(owner){
+    h+=`<h2>${s.in_trial===false&&!s.last_status?'Free trial ended':'Subscription ended'}</h2><div class="hint">App dobara chalu karne ke liye payment karo. Aapka sara data safe hai.</div>${payHtml(s)}`;
+  } else {
+    h+=`<h2>Subscription pending</h2><div class="banner">Owner ka subscription abhi pending hai. Owner se payment karne ko kaho.</div>`;
+  }
+  h+=`<div class="row"><button type="button" class="btn line" id="pwAgain">Check again</button><button type="button" class="btn line" data-logout>Logout</button></div>`;
+  box.innerHTML=h; $('#payWall').hidden=false; bindPay(box,()=>enter());
+  $('#pwAgain').onclick=()=>enter(); $('#payWall [data-logout]').onclick=logout;
+}
+function openPay(){
+  const s=CTX&&CTX.sub; if(!s||!s.due){ return; }
+  openModal(`<h3>Subscription</h3>${payHtml(s)}<button type="button" class="btn line" id="payClose">Band karo</button>`); bindPay($('#sheet')); $('#payClose').onclick=closeModal;
+}
+async function subRefresh(force){
+  if(!sb||!CTX||!CTX.member) return;
+  const r=await sb.rpc('my_context'); if(r.error||!r.data) return;
+  const was=CTX.sub&&CTX.sub.blocked; CTX=r.data; if(CTX.sub&&CTX.sub.blocked&&!was&&!CTX.is_admin){ location.reload(); return; }
+  subUI();
+}
+function subUI(){
+  const s=CTX&&CTX.sub, bar=$('#subBar'), pan=$('#subPanel'); bar.hidden=true; pan.hidden=true;
+  if(!s||ROLE!=='owner') return;
+  const d=s.due, open=!!(d&&d.open&&!s.pending);
+  let t='', status='';
+  if(s.pending){ t='Payment screenshot admin review mein hai. Tab tak app chalu hai.'; status='Payment under review'; }
+  else if(s.in_trial&&!s.skip){ status='Free trial · day '+s.trial_day+' of 7 (ends '+subDate(s.trial_end)+')'; if(open) t='Your free trial expires today. Subscribe now to continue using Stock Khata.'; }
+  else if(s.in_trial&&s.skip){ status='Free until '+subDate(s.covered); if(open) t='Free period ends '+subDate(s.covered)+'. Renew for '+inr(d.amount)+'.'; }
+  else { status='Active until '+subDate(s.covered); if(open) t='Subscription ends '+subDate(s.covered)+'. Renew for '+inr(d.amount)+'.'; }
+  if(t){ $('#subBarTxt').textContent=t; $('#subBarBtn').hidden=!open; bar.hidden=false; }
+  pan.hidden=false; $('#subStatus').textContent=status;
+  $('#subNext').textContent=d?('Next payment: '+inr(d.amount)+' for '+subDate(d.start)+' to '+subDate(d.end)):'';
+  $('#subPayBtn').hidden=!open;
+  subRemind();
+}
+const REM_HOURS=[9,12,15,18,21];
+function subRemind(){
+  const s=CTX&&CTX.sub; if(!s||ROLE!=='owner'||!s.in_trial||s.skip||s.pending||!s.due||!s.due.open||s.today!==s.trial_end) return;
+  const hr=+new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata',hour:'numeric',hour12:false})%24;
+  let idx=-1; REM_HOURS.forEach((h,i)=>{ if(hr>=h) idx=i; }); if(idx<0) return;
+  const key='khata_rem_'+CTX.member.business_id+'_'+s.trial_end; let last=-1; try{ last=+(localStorage.getItem(key)||-1); }catch(e){}
+  if(idx<=last||!$('#modal').hidden) return;
+  try{ localStorage.setItem(key,String(idx)); }catch(e){}
+  const text='Your free trial expires today. Subscribe now to continue using Stock Khata.';
+  try{ if(window.Notification&&Notification.permission==='granted') new Notification('Stock Khata',{body:text}); }catch(e){}
+  openModal(`<h3>Free trial ends today</h3><div class="hint">${esc(text)}</div><div class="row"><button class="btn" id="remPay">Subscribe now</button><button class="btn line" id="remLater">Baad mein</button></div>`);
+  $('#remLater').onclick=closeModal; $('#remPay').onclick=()=>{ closeModal(); openPay(); };
+}
+$('#subBarBtn').onclick=openPay; $('#subPayBtn').onclick=openPay;
+setInterval(()=>{ if(!document.hidden) subRefresh(); },120000);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) subRefresh(); });
+
+/* ----- admin: payment verification ----- */
+const ADM_STATUS=p=>p.status==='approved'?['Approved','ok']:p.status==='rejected'?['Rejected','late']:p.ocr_status==='passed'?['OCR Checks Passed','ok']:p.ocr_status==='failed'?['OCR Checks Failed','late']:['Pending Review',''];
+const FLAGTXT={amount_not_matched:'Amount not matched',date_not_read:'Date not read',date_in_future:'Date in future',date_too_old:'Date too old',utr_mismatch:'Typed UTR differs from screenshot',utr_not_read:'UTR not read from screenshot',receiver_not_matched:'Receiver not matched',success_not_seen:'Success status not seen'};
+let admPayAll=false, admPayData=[];
+async function loadAdminPay(){
+  const box=$('#admPay'); if(!box) return;
+  const [p,l,st]=await Promise.all([sb.rpc('admin_sub_payments'),sb.rpc('admin_sub_list'),sb.rpc('admin_get_settings')]);
+  if(p.error){ box.innerHTML='<div class="empty">Payment list nahi khuli. update5.sql chalaya?</div>'; return; }
+  admPayData=p.data||[];
+  const set=st.data||{}; if($('#admSetPrice')&&!$('#admSetPrice').dataset.t){ $('#admSetPrice').value=set.sub_price||''; $('#admSetUpi').value=set.upi_id||''; $('#admSetName').value=set.upi_name||''; $('#admSetContact').value=set.admin_contact||''; $('#admSetPrice').dataset.t='1'; }
+  const rows=admPayAll?admPayData:admPayData.filter(x=>x.status==='pending');
+  const paths=rows.slice(0,30).map(x=>x.file_path), urls={};
+  if(paths.length){ const su=await sb.storage.from('paypics').createSignedUrls(paths,900); (su.data||[]).forEach(u=>{ if(u.signedUrl) urls[u.path]=u.signedUrl; }); }
+  $$('#admPayAll button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='all')===admPayAll)));
+  box.innerHTML=rows.length?rows.map(x=>{
+    const [lab,cls]=ADM_STATUS(x), o=x.ocr||{};
+    const fl=(x.flags||[]).map(f=>`<span class="chip late">${esc(FLAGTXT[f]||f)}</span>`).join(' ');
+    return `<div class="apc" data-pid="${esc(x.id)}" data-biz="${esc(x.business_id)}">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(x.store)}</b><div class="hint">${esc(x.email)}</div></div><div><span class="chip ${cls}">${lab}</span>${x.paused?' <span class="chip late">Account Paused</span>':''}</div></div>
+      <div class="tiles"><div class="tile"><small>Amount</small><b class="num">${inr(x.amount)}</b></div><div class="tile"><small>UTR</small><b class="num nt" style="font-size:15px">${esc(x.utr)}</b></div></div>
+      <div class="hint">Period ${esc(subDate(x.period_start))} to ${esc(subDate(x.period_end))} · Paid on ${esc(x.txn_at?istStamp(x.txn_at):'not read')} · Submitted ${esc(istStamp(x.submitted_at))}</div>
+      ${urls[x.file_path]?`<a href="${esc(urls[x.file_path])}" target="_blank" rel="noopener"><img src="${esc(urls[x.file_path])}" alt="Payment screenshot" loading="lazy"></a>`:'<div class="hint">Screenshot preview not available</div>'}
+      <div class="chips">${fl||'<span class="chip ok">No mismatch found by OCR (still not proof of payment)</span>'}</div>
+      <details><summary class="hint">OCR details</summary><div class="hint">Amount read: ${esc(o.amount||'-')} · Receiver ${o.receiver_ok?'matched':'not matched'} · Status ${o.success?'success seen':'not seen'} · UTR from screenshot: ${esc(x.utr_ocr||'-')}</div><pre class="ocrtxt nt">${esc(x.ocr_text||'')}</pre></details>
+      <div class="hint">${x.reviewed_at?'Reviewed by '+esc(x.reviewed_by||'admin')+' on '+esc(istStamp(x.reviewed_at)):x.checked_at?'Checked by '+esc(x.checked_by||'admin')+' on '+esc(istStamp(x.checked_at)):'Not reviewed yet'}${x.note?' · '+esc(x.note):''}</div>
+      <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-ap="approve">Approve Payment</button><button class="btn sm danger" data-ap="reject">Reject Payment</button><button class="btn sm line" data-ap="check">Mark checked</button>
+      <button class="btn sm line" data-ap="${x.paused?'restore':'pause'}">${x.paused?'Restore Account':'Pause Account'}</button></div></div>`; }).join(''):'<div class="empty">Koi payment submission nahi.</div>';
+  const subs=l.data||[];
+  $('#admSubs').innerHTML=subs.length?subs.map(x=>`<div class="bill" data-biz="${esc(x.business_id)}"><div><b>${esc(x.store)}</b> ${x.paused?'<span class="chip late">Paused</span>':x.blocked?'<span class="chip late">Expired</span>':'<span class="chip ok">Active</span>'}${x.pending?' <span class="chip">Review pending</span>':''}<div class="hint">${esc(x.email)} · trial ends ${esc(subDate(x.trial_end))} · access till ${esc(subDate(x.covered))}</div></div>
+    <button class="btn sm line" data-ap="${x.paused?'restore':'pause'}">${x.paused?'Restore':'Pause'}</button></div>`).join(''):'<div class="empty">Abhi koi naya (trial wala) vendor nahi.</div>';
+}
+document.addEventListener('click',async e=>{
+  const sv=e.target.closest('#admSetSave'); if(sv){
+    const kv={sub_price:$('#admSetPrice').value.trim(),upi_id:$('#admSetUpi').value.trim(),upi_name:$('#admSetName').value.trim(),admin_contact:$('#admSetContact').value.trim()};
+    for(const [k,v] of Object.entries(kv)){ const r=await sb.rpc('admin_set_setting',{p_key:k,p_val:v}); if(r.error){ toast(niceErr(r.error.message)); return; } }
+    toast('Settings saved'); return; }
+  const pa=e.target.closest('#admPayAll button'); if(pa){ admPayAll=pa.dataset.v==='all'; loadAdminPay(); return; }
+  const b=e.target.closest('#admPay [data-ap],#admSubs [data-ap]'); if(!b) return;
+  const card=b.closest('[data-pid],[data-biz]'), pid=card.dataset.pid, biz=card.dataset.biz, a=b.dataset.ap;
+  const go=async()=>{
+    let r;
+    if(a==='approve'||a==='reject') r=await sb.rpc('admin_pay_decide',{p_id:pid,p_action:a,p_note:''});
+    else if(a==='check') r=await sb.rpc('admin_pay_check',{p_id:pid});
+    else r=await sb.rpc('admin_sub_pause',{p_business:biz,p_pause:a==='pause',p_note:''});
+    if(r.error){ toast(niceErr(r.error.message)); return; } toast('Done'); loadAdminPay();
+  };
+  if(a==='reject'||a==='pause') confirmTap(b,'Tap again to confirm',go); else go();
+});
+
 async function enter(){
-  showGate('loading');
+  $('#payWall').hidden=true; showGate('loading');
   const r=await sb.rpc('my_context');
   if(r.error){ showGate('login','Connect nahi ho paya: '+niceErr(r.error.message)); return; }
   CTX=r.data;
   if(!CTX||(!CTX.member&&!CTX.is_admin)){ showGate('claim'); return; }
   if(CTX.member&&(!CTX.member.member_active||!CTX.member.business_active)&&!CTX.is_admin){ showGate('blocked'); return; }
+  if(CTX.member&&CTX.sub&&CTX.sub.blocked&&!CTX.is_admin){ showPayWall(); return; }
   startApp();
 }
 
@@ -3121,7 +3470,7 @@ function startApp(){
   $('#helpBtn').hidden=!ROLE;
   $('#fabChat').hidden=!ROLE;
   if(ROLE) bcIdle();
-  showTab(ROLE?'sale':'setup');
+  showTab(ROLE?'sale':'setup'); subUI();
   supInit();
   if(started) return; started=true;
   setSync('','Connecting');
@@ -3286,7 +3635,7 @@ async function loadAdmin(){
   if(!b.error) $('#admBiz').innerHTML=(b.data||[]).length?b.data.map(x=>`<div class="bill"><div><b>${esc(x.name)}</b> <span class="chip ${x.active?'ok':'late'}">${x.active?'Chalu':'Band'}</span>
     <div class="hint">${esc(x.owner_login||'')} · staff: ${x.staff}</div></div>
     <button type="button" class="btn sm line" data-biz="${esc(x.id)}" data-on="${x.active?'0':'1'}">${x.active?'Band karo':'Chalu karo'}</button></div>`).join(''):'<div class="empty">Abhi koi vendor nahi.</div>';
-  loadCatReports();
+  loadCatReports(); loadAdminPay();
   if(!i.error) $('#admInvites').innerHTML=(i.data||[]).length?i.data.map(x=>`<div class="bill"><div><b class="code">${esc(x.code)}</b><div class="hint">${esc(x.label||'')}</div></div></div>`).join(''):'<div class="empty">Koi pending code nahi.</div>';
 }
 $('#admBiz').addEventListener('click',async e=>{
