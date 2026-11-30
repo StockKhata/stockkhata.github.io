@@ -73,7 +73,7 @@ const MF=(()=>{
     overview:{t:['Overview','ओवरव्यू','Overview'],p:[
       ['The top boxes show batches being made, batches waiting for your confirmation, and how many raw materials you have.','ऊपर के बॉक्स में बन रहे बैच, आपकी पुष्टि का इंतज़ार करते बैच और कच्चे माल की गिनती दिखती है।','Upar ke boxes mein ban rahe batch, aapki confirmation ka wait karte batch aur raw material ki ginti dikhti hai.'],
       ['Raw material stock lists each private code with what is available, what is inside running batches and the average buying cost.','कच्चे माल का स्टॉक: हर प्राइवेट कोड की उपलब्ध मात्रा, चालू बैच में लगी मात्रा और औसत ख़रीद लागत।','Raw material stock: har private code ki available quantity, chal rahe batch mein lagi quantity aur average kharid cost.'],
-      ['Buy raw material in the Buy tab. Scan its barcode, then enter quantity and price.','कच्चा माल Buy टैब में ख़रीदें। बारकोड स्कैन करें, फिर मात्रा और कीमत डालें।','Raw material Buy tab mein kharido. Barcode scan karo, phir quantity aur price daalo.'],
+      ['Buy raw material in the Buy tab, on the same bill as other items. Scan its barcode or type its private code, then enter quantity and cost. Paid, Not paid, Cash and UPI work as usual.','कच्चा माल Buy टैब में, बाक़ी आइटम वाले उसी बिल में ख़रीदें। बारकोड स्कैन करें या प्राइवेट कोड लिखें, फिर मात्रा और लागत डालें। Paid, Not paid, Cash और UPI सामान्य की तरह चलते हैं।','Raw material Buy tab mein, baaki items wale usi bill mein kharido. Barcode scan karo ya private code likho, phir quantity aur cost daalo. Paid, Not paid, Cash aur UPI normal ki tarah chalte hain.'],
       ['Use Wastage when material is spilled, damaged or expired. Its cost is shown separately and is not added to unit cost.','माल गिरे, ख़राब या एक्सपायर हो तो Wastage दर्ज करें। इसकी लागत अलग दिखती है, यूनिट लागत में नहीं जुड़ती।','Maal gire, kharab ya expire ho to Wastage likho. Iska cost alag dikhta hai, unit cost mein nahi judta.'],
       ['Finished goods stock is the ready quantity of your products. Sell them from the Sale tab.','तैयार माल का स्टॉक आपके प्रोडक्ट की तैयार मात्रा है। इन्हें Sale टैब से बेचें।','Taiyar maal ka stock aapke products ki ready quantity hai. Inhe Sale tab se becho.']]},
     formulas:{t:['Formulas','फ़ॉर्मूला','Formulas'],p:[
@@ -81,13 +81,13 @@ const MF=(()=>{
       ['Tap New formula. Type the product name, barcode, selling price (MRP) and unit. The product is added to Items by itself. If the barcode is already in your Items, that item is used.','New formula दबाएँ। प्रोडक्ट का नाम, बारकोड, बिक्री कीमत (MRP) और यूनिट डालें। प्रोडक्ट अपने-आप Items में जुड़ जाता है। बारकोड पहले से Items में हो तो वही आइटम लिया जाता है।','New formula dabao. Product ka naam, barcode, selling price (MRP) aur unit daalo. Product apne aap Items mein jud jata hai. Barcode pehle se Items mein ho to wahi item liya jata hai.'],
       ['Scan each raw material, give it your own private code and unit, then type the quantity. Names of ingredients are never typed.','हर कच्चे माल को स्कैन करें, अपना प्राइवेट कोड और यूनिट दें, फिर मात्रा लिखें। सामग्री का नाम कभी नहीं लिखा जाता।','Har raw material scan karo, apna private code aur unit do, phir quantity likho. Samagri ka naam kabhi nahi likha jata.'],
       ['Enter the output of one set and the time. Choose if production starts by itself and if the output is added automatically or after you confirm.','एक सेट का तैयार माल और समय डालें। चुनें कि उत्पादन अपने-आप शुरू हो और माल अपने-आप जुड़े या आपकी पुष्टि के बाद।','Ek set ka output aur time daalo. Chuno ki production apne aap shuru ho aur maal apne aap jude ya aapki confirmation ke baad.'],
-      ['Changing raw materials, output or time saves a new version. Old batches keep the version they used.','कच्चा माल, तैयार माल या समय बदलने पर नया वर्शन बनता है। पुराने बैच अपना पुराना वर्शन ही रखते हैं।','Raw material, output ya time badalne par naya version banta hai. Purane batch apna purana version hi rakhte hain.']]},
+      ['Changing raw materials, output or time saves a new version. If you press back by mistake your entries are kept. Use Clear the form to start again.','कच्चा माल, तैयार माल या समय बदलने पर नया वर्शन बनता है। ग़लती से back दब जाए तो भरी हुई जानकारी बची रहती है। फिर से शुरू करने के लिए Clear the form दबाएँ।','Raw material, output ya time badalne par naya version banta hai. Galti se back dab jaye to bhari hui jaankari bachi rehti hai. Dobara shuru karne ke liye Clear the form dabao.']]},
     wip:{t:['Work in progress','चालू काम','Work in progress'],p:[
       ['Being made now lists batches that are running or finished but not yet confirmed.','Being made now में चालू बैच और बने हुए पर पुष्टि बाक़ी बैच दिखते हैं।','Being made now mein chalu batch aur bane hue par confirmation baaki batch dikhte hain.'],
       ['Running batches show the time left. They finish on their own, even when the app is closed.','चालू बैच में बचा समय दिखता है। ऐप बंद हो तब भी वे अपने-आप पूरे होते हैं।','Chalu batch mein bacha time dikhta hai. App band ho tab bhi wo apne aap poore hote hain.'],
       ['Confirm output: enter the quantity you really got. It is then added to your stock.','Confirm output: जितना असल में बना वह डालें। फिर वह आपके स्टॉक में जुड़ जाता है।','Confirm output: jitna asal mein bana wo daalo. Phir wo aapke stock mein jud jata hai.'],
       ['Cancel puts the raw material back in stock and adds nothing to finished goods.','Cancel से कच्चा माल वापस स्टॉक में जाता है और तैयार माल में कुछ नहीं जुड़ता।','Cancel se raw material wapas stock mein jata hai aur taiyar maal mein kuch nahi judta.'],
-      ['Raw material check shows how many sets each formula can make now and which code is short.','Raw material check में दिखता है कि हर फ़ॉर्मूला अभी कितने सेट बना सकता है और कौन सा कोड कम है।','Raw material check mein dikhta hai ki har formula abhi kitne set bana sakta hai aur kaun sa code kam hai.']]},
+      ['Raw material check: tap Show details on a formula. It lists every raw material with what is needed, what is in stock, and how much is short. Change Sets to make to check for more sets.','Raw material check: फ़ॉर्मूले पर Show details दबाएँ। हर कच्चे माल की ज़रूरत, स्टॉक और कितनी कमी है, दिखता है। ज़्यादा सेट के लिए Sets to make बदलें।','Raw material check: formula par Show details dabao. Har raw material ki zaroorat, stock aur kitni kami hai, dikhta hai. Zyada set ke liye Sets to make badlo.']]},
     batches:{t:['Production','उत्पादन','Production'],p:[
       ['Start production lists the formulas you start yourself. Choose the number of sets and tap Start.','Start production में वे फ़ॉर्मूले दिखते हैं जिन्हें आप ख़ुद शुरू करते हैं। सेट की संख्या चुनकर Start दबाएँ।','Start production mein wo formula dikhte hain jo aap khud shuru karte ho. Set ki ginti chuno aur Start dabao.'],
       ['Starting takes the raw material out of stock at once, at your average buying price.','शुरू करते ही कच्चा माल आपकी औसत ख़रीद कीमत पर स्टॉक से निकल जाता है।','Shuru karte hi raw material aapki average kharid price par stock se nikal jata hai.'],
@@ -122,12 +122,25 @@ const MF=(()=>{
     const open=ov.batches.filter(b=>b.status==='processing'||b.status==='awaiting_confirm');
     const fs=ov.formulas.filter(f=>f.active);
     v.insertAdjacentHTML('beforeend','<div class="panel"><h2>Being made now</h2>'+(open.length?open.map(batchCard).join(''):empty('Nothing is being made right now.'))+'</div>'
-      +'<div class="panel"><h2>Raw material check</h2><div class="hint">How many sets each formula can make with the raw material you have.</div>'+(fs.length?fs.map(f=>{
-        const ready=f.potential.n>=1, lim=codeOf(f.potential.limit);
-        return '<div class="bill"><div class="mfrow"><div><b>'+esc(f.title)+'</b><div class="hint">'+fq(f.out_qty)+' per set · '+Math.floor(f.minutes/60)+' h '+(f.minutes%60)+' min</div></div>'
+      +'<div class="panel"><h2>Raw material check</h2><div class="hint">Tap a formula to see which raw material is enough and which is short.</div>'+(fs.length?fs.map(f=>{
+        const rows=need(f,1), ok=rows.filter(r=>r.short<=0).length, ready=f.potential.n>=1;
+        return '<div class="bill" data-fid="'+esc(f.id)+'"><div class="mfrow"><div><b>'+esc(f.title)+'</b><div class="hint">'+fq(f.out_qty)+' per set · '+Math.floor(f.minutes/60)+' h '+(f.minutes%60)+' min</div></div>'
           +'<div style="text-align:right">'+(ready?'<span class="chip ok">'+fq(f.potential.n*f.out_qty)+' units possible</span>':'<span class="chip late">Raw material short</span>')+'</div></div>'
-          +(!ready&&lim?'<div class="hint">Buy more of <b class="code">'+esc(lim.code)+'</b> to make one set.</div>':'')+'</div>'; }).join(''):empty('No formula yet. Create one in Formulas.'))+'</div>');
-    v.onclick=batchActions;
+          +'<div class="hint">'+ok+' of '+rows.length+' raw materials are enough for one set</div><button class="btn sm line" data-detail type="button">Show details</button></div>'; }).join(''):empty('No formula yet. Create one in Formulas.'))+'</div>');
+    v.onclick=e=>{ batchActions(e); const d=e.target.closest('[data-detail]'); if(d) checkDetail(ov.formulas.find(f=>f.id===d.closest('[data-fid]').dataset.fid)); };
+  }
+  // what one set of this formula needs against what is in stock
+  const need=(f,sets)=>f.inputs.map(i=>{ const c=codeOf(i.c)||{code:'?',unit:'',on_hand:0}, req=i.q*sets, have=+c.on_hand||0; return {code:c.code,unit:c.unit,req,have,short:Math.max(0,Math.round((req-have)*1e6)/1e6)}; });
+  function checkDetail(f){
+    if(!f) return;
+    const draw=()=>{
+      const sets=Math.max(1,Math.floor(num(document.getElementById('cdN').value)||1)), rows=need(f,sets), miss=rows.filter(r=>r.short>0);
+      document.getElementById('cdList').innerHTML=(miss.length?'<div class="banner"><span>'+miss.length+' raw material(s) are short for '+sets+' set(s).</span></div>':'<div class="banner"><span>All raw material is enough for '+sets+' set(s) = '+fq(sets*f.out_qty)+' units.</span></div>')
+        +'<table class="mftbl"><tr><th>Raw material</th><th>Needed</th><th>In stock</th><th>Status</th></tr>'+rows.map(r=>'<tr><td><span class="code">'+esc(r.code)+'</span></td><td>'+fq(r.req)+' '+esc(r.unit)+'</td><td>'+fq(r.have)+' '+esc(r.unit)+'</td><td>'+(r.short>0?'<span class="chip late">Short '+fq(r.short)+' '+esc(r.unit)+'</span>':'<span class="chip ok">Enough</span>')+'</td></tr>').join('')+'</table>';
+    };
+    openModal('<h3>'+esc(f.title)+'</h3><div class="hint">One set gives '+fq(f.out_qty)+' units and takes '+Math.floor(f.minutes/60)+' h '+(f.minutes%60)+' min. In stock means raw material that is free now. Material already inside a running batch is not counted.</div>'
+      +'<label class="f">Sets to make<input id="cdN" type="number" inputmode="numeric" min="1" value="1"></label><div id="cdList"></div><button class="btn line" id="cdClose" type="button">Close</button>');
+    document.getElementById('cdN').oninput=draw; document.getElementById('cdClose').onclick=closeModal; draw();
   }
   function batchCard(b){
     const st={processing:['Processing','chip'],awaiting_confirm:['Confirm output','chip late'],completed:['Completed','chip ok'],cancelled:['Cancelled','chip late']}[b.status]||[b.status,'chip'];
@@ -163,15 +176,20 @@ const MF=(()=>{
         +'<div class="hint">'+f.inputs.map(i=>{ const c=codeOf(i.c); return '<span class="code">'+esc(c?c.code:'?')+'</span> '+fq(i.q)+' '+esc(c?c.unit:''); }).join(' · ')+'</div>'
         +'<div class="hint">Start: '+(f.start_mode==='auto'?'automatic':'by me')+' · Output: '+(f.complete_mode==='auto'?'added automatically':'I confirm')+'</div></div>'
         +'<button class="btn sm line" data-edit type="button">Edit</button></div></div>').join(''):empty('No formulas yet.'))+'</div>';
-    document.getElementById('mfNew').onclick=()=>{ fd=null; editor(null); };
+    document.getElementById('mfNew').onclick=()=>{ if(!fd||fd.id){ fd=loadDraft(); if(fd) toast('Your unfinished formula was restored'); } editor(null); };
     v.onclick=e=>{ const b=e.target.closest('[data-edit]'); if(b){ fd=null; editor(ov.formulas.find(f=>f.id===b.closest('[data-f]').dataset.f)); } };
   }
+  const DRAFT='mf_draft';
+  const saveDraft=()=>{ try{ if(fd&&!fd.id){ const {src,...d}=fd; localStorage.setItem(DRAFT,JSON.stringify(d)); } }catch(e){} };
+  const clearDraft=()=>{ try{ localStorage.removeItem(DRAFT); }catch(e){} };
+  const loadDraft=()=>{ try{ const d=JSON.parse(localStorage.getItem(DRAFT)||'null'); if(d&&Array.isArray(d.inputs)&&(d.pname||d.inputs.length||d.barcode)) return {...d,src:null,id:null}; }catch(e){} return null; };
   function editor(f){
     if(!fd||f!==undefined&&f!==fd.src){
       const t=f||{}, pr=(f&&ov.products.find(x=>x.id===f.product_id))||{};
       fd={link:null,src:f,id:t.id||null,pname:pr.name||t.title||'',barcode:pr.barcode||'',mrp:pr.mrp!=null?pr.mrp:'',punit:pr.unit||'pcs',out:t.out_qty||'',hr:t.minutes!=null?Math.floor(t.minutes/60):4,mn:t.minutes!=null?t.minutes%60:0,start:t.start_mode||'auto',comp:t.complete_mode||'auto',active:t.active!==false,
         inputs:(t.inputs||[]).map(i=>{ const c=codeOf(i.c); return {code_id:i.c,qty:i.q,unit:c?c.unit:'kg'}; })};
     }
+    saveDraft();
     const units=(SK.units&&SK.units())||['pcs','kg','g','l','ml'];
     openModal('<h3>'+(fd.id?'Edit formula':'New formula')+'</h3>'
       +'<div class="hint"><b>1. What you make</b> (it is added to your Items, so you can sell and scan it)</div>'
@@ -189,16 +207,18 @@ const MF=(()=>{
       +'<label class="f">When all raw material is bought<select id="fdStart"><option value="auto"'+(fd.start==='auto'?' selected':'')+'>Start production automatically</option><option value="manual"'+(fd.start==='manual'?' selected':'')+'>I will start it myself</option></select></label>'
       +'<label class="f">When the time is over<select id="fdComp"><option value="auto"'+(fd.comp==='auto'?' selected':'')+'>Add the full output to stock automatically</option><option value="confirm"'+(fd.comp==='confirm'?' selected':'')+'>Ask me to confirm the actual output</option></select></label>'
       +(fd.id?'<label class="f"><span><input id="fdAct" type="checkbox"'+(fd.active?' checked':'')+'> Formula is active</span></label><div class="hint">Changing raw materials, output or time saves a new version. Old batches keep the version they used.</div>':'')
-      +'<div class="row"><button class="btn" id="fdSave" type="button">Save formula</button><button class="btn line" id="fdBack" type="button">Close</button></div>');
+      +'<div class="row"><button class="btn" id="fdSave" type="button">Save formula</button><button class="btn line" id="fdBack" type="button">Close</button></div>'
+      +(fd.id?'':'<div class="hint">Your entries are kept if you close this by mistake.</div><button class="linkbtn" id="fdClear" type="button">Clear the form and start again</button>'));
     drawInputs();
     const sync=()=>{ fd.pname=document.getElementById('fdName').value; fd.barcode=document.getElementById('fdBc').value; fd.mrp=document.getElementById('fdMrp').value; fd.punit=document.getElementById('fdPU').value;
       fd.out=document.getElementById('fdOut').value; fd.hr=document.getElementById('fdHr').value; fd.mn=document.getElementById('fdMn').value;
-      fd.start=document.getElementById('fdStart').value; fd.comp=document.getElementById('fdComp').value; const a=document.getElementById('fdAct'); if(a) fd.active=a.checked; };
+      fd.start=document.getElementById('fdStart').value; fd.comp=document.getElementById('fdComp').value; const a=document.getElementById('fdAct'); if(a) fd.active=a.checked; saveDraft(); };
     ['fdName','fdBc','fdMrp','fdPU','fdOut','fdHr','fdMn','fdStart','fdComp'].forEach(id=>{ const el=document.getElementById(id); el.addEventListener('input',sync); el.addEventListener('change',sync); });
     document.getElementById('fdPick').onchange=function(){ sync(); if(this.value){ const c=codeOf(this.value); fd.inputs.push({code_id:c.id,qty:'',unit:c.unit}); editor(); } };
     document.getElementById('fdScan').onclick=()=>{ sync(); openScanner('mfform'); };
     document.getElementById('fdBcScan').onclick=()=>{ sync(); openScanner('mfout'); };
-    document.getElementById('fdBack').onclick=()=>{ fd=null; closeModal(); };
+    document.getElementById('fdBack').onclick=()=>{ closeModal(); };
+    const clr=document.getElementById('fdClear'); if(clr) clr.onclick=()=>{ fd=null; clearDraft(); closeModal(); toast('Form cleared'); };
     const un=document.getElementById('fdUnlink'); if(un) un.onclick=()=>{ fd.link=null; fd.pname=''; fd.barcode=''; fd.mrp=''; editor(); };
     document.getElementById('fdBc').addEventListener('change',()=>{ sync(); if(!fd.link) checkBarcode(fd.barcode); });
     document.getElementById('fdBc').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); e.target.blur(); } });
@@ -213,7 +233,7 @@ const MF=(()=>{
       this.disabled=true;
       try{
         const r=await call('formula_save',{id:fd.id,product:{name:fd.pname.trim(),barcode:fd.barcode.trim(),mrp:num(fd.mrp),unit:fd.punit,id:!fd.id&&fd.link?fd.link.id:undefined},inputs:fd.inputs.map(i=>({code_id:i.code_id,qty:num(i.qty),unit:i.unit})),out_qty:num(fd.out),minutes,start_mode:fd.start,complete_mode:fd.comp,active:fd.active});
-        fd=null; closeModal(); toast('Formula saved'+(r.started&&r.started.length?' · production started':'')); await refresh();
+        fd=null; clearDraft(); closeModal(); toast('Formula saved'+(r.started&&r.started.length?' · production started':'')); await refresh();
       }catch(x){ toast(msg(x)); this.disabled=false; }
     };
   }
@@ -255,7 +275,7 @@ const MF=(()=>{
         +'<label class="f"><small>Quantity</small><input data-q type="number" inputmode="decimal" min="0" step="any" value="'+esc(i.qty)+'"></label>'
         +'<label class="f"><small>Unit</small><select data-u>'+(FAM[c?c.unit:'kg']||['kg']).map(u=>'<option'+(u===i.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></label>'
         +'<button class="btn sm line" data-x type="button" aria-label="Remove">&times;</button></div>'; }).join(''):'<div class="hint">No raw material yet. Scan its barcode or pick a saved one.</div>';
-    el.oninput=e=>{ const row=e.target.closest('[data-k]'); if(!row) return; const i=fd.inputs[+row.dataset.k]; if(e.target.matches('[data-q]')) i.qty=e.target.value; if(e.target.matches('[data-u]')) i.unit=e.target.value; };
+    el.oninput=e=>{ const row=e.target.closest('[data-k]'); if(!row) return; const i=fd.inputs[+row.dataset.k]; if(e.target.matches('[data-q]')) i.qty=e.target.value; if(e.target.matches('[data-u]')) i.unit=e.target.value; saveDraft(); };
     el.onclick=e=>{ const x=e.target.closest('[data-x]'); if(!x) return; fd.inputs.splice(+x.closest('[data-k]').dataset.k,1); editor(); };
   }
 
@@ -304,28 +324,11 @@ const MF=(()=>{
   async function probe(code){
     try{ const r=await call('lookup',{barcode:code}); return r.status==='mapped'?{code_id:r.code_id,code:r.code,unit:r.unit}:null; }catch(e){ return null; }
   }
-  function rawForm(r){
-    const idem=uid();
-    openModal('<h3>Raw material</h3><div class="hint">Private code</div><div class="code" style="font-size:24px"><b>'+esc(r.code)+'</b></div>'
-      +'<div class="row"><label class="f">Quantity bought<input id="byQ" type="number" inputmode="decimal" min="0" step="any"></label><label class="f">Unit<select id="byU">'+(FAM[r.unit]||[r.unit]).map(u=>'<option'+(u===r.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></label></div>'
-      +'<label class="f">Price paid, total (₹)<input id="byP" type="number" inputmode="decimal" min="0" step="any"></label><div class="hint" id="byRate"></div>'
-      +'<div class="row"><button class="btn" id="bySave" type="button">Save purchase</button><button class="btn line" id="byNo" type="button">Cancel</button></div>');
-    const rate=()=>{ const q=num(document.getElementById('byQ').value), p=num(document.getElementById('byP').value); document.getElementById('byRate').textContent=q>0&&p>=0?'Cost: '+money(p/q)+' per '+document.getElementById('byU').value:''; };
-    ['byQ','byP','byU'].forEach(id=>document.getElementById(id).oninput=rate);
-    document.getElementById('byNo').onclick=closeModal;
-    document.getElementById('bySave').onclick=async function(){
-      const q=num(document.getElementById('byQ').value), p=document.getElementById('byP').value;
-      if(!(q>0)){ toast('Enter the quantity'); return; } if(p===''||num(p)<0){ toast('Enter the price paid'); return; }
-      this.disabled=true;
-      try{
-        const d=await call('buy',{code_id:r.code_id,qty:q,unit:document.getElementById('byU').value,total:num(p),idem});
-        closeModal(); load(true);
-        if(d.started&&d.started.length){
-          openModal('<h3>Production started</h3>'+d.started.map(s=>'<div class="bill"><b>'+esc(s.formula)+'</b><div>'+fq(s.out_qty)+' units · ready '+esc(ist(s.ready_at))+'</div></div>').join('')+'<button class="btn" id="stOk" type="button">OK</button>');
-          document.getElementById('stOk').onclick=closeModal;
-        } else toast(d.duplicate?'Already saved':'Raw material purchase saved');
-      }catch(x){ toast(msg(x)); this.disabled=false; }
-    };
+  // used by the normal Buy bill: records one raw material line (safe to repeat with the same idem)
+  async function buyRaw(o){ const d=await call('buy',o); load(true); return d; }
+  function showStarted(list){
+    openModal('<h3>Production started</h3>'+list.map(s=>'<div class="bill"><b>'+esc(s.formula)+'</b><div>'+fq(s.out_qty)+' units · ready '+esc(ist(s.ready_at))+'</div></div>').join('')+'<button class="btn" id="stOk" type="button">OK</button>');
+    document.getElementById('stOk').onclick=closeModal;
   }
 
   /* ---------- production ---------- */
@@ -414,5 +417,5 @@ const MF=(()=>{
   // raw materials whose private code matches what was typed in the Buy tab
   const matchCodes=q=>{ q=String(q||'').trim().toLowerCase(); return q.length<1||!ov?[]:ov.codes.filter(c=>String(c.code).toLowerCase().includes(q)).slice(0,5).map(c=>({code_id:c.id,code:c.code,unit:c.unit})); };
   const preload=()=>{ if(!ov) load(true).catch(()=>{}); };
-  return {show,hide,onScan,afterScanClosed,probe,rawForm,costReport,matchCodes,preload,_set:o=>{ ov=o; }};
+  return {show,hide,onScan,afterScanClosed,probe,buyRaw,showStarted,errText:e=>msg(e),costReport,matchCodes,preload,_set:o=>{ ov=o; }};
 })();

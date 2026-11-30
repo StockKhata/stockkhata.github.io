@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#0D0A22">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -367,6 +367,14 @@ main{padding-bottom:130px}
 .pickbt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);margin:10px 0;cursor:pointer}
 .pickbt .ic{font-size:30px}.pickbt b{display:block;font-size:18px}.pickbt span{color:var(--muted);font-size:14px}
 .btbadge{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+
+html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
+.refbtn{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);padding:0 2px;cursor:pointer}
+.refbtn i{display:block;width:20px;height:20px;background:currentColor;-webkit-mask:url(refresh.png) center/contain no-repeat;mask:url(refresh.png) center/contain no-repeat}
+.refbtn span{font-size:10px;line-height:1;color:var(--muted)}
+@media(max-width:430px){.top .sync span{display:none}.topr{gap:8px}}
+.helpinline{margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.helpinline ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -485,6 +493,7 @@ main{padding-bottom:130px}
     <div class="topr">
       <span class="rolechip" id="roleChip"></span>
       <span class="sync" id="sync"><i></i><span>Connecting</span></span>
+      <button type="button" class="refbtn" id="refreshBtn" aria-label="Refresh"><i></i><span>Refresh</span></button>
       <button type="button" class="iconbtn" id="menuBtn" aria-label="Account">&#8942;</button>
     </div>
   </header>
@@ -582,6 +591,10 @@ main{padding-bottom:130px}
         <div class="seg" role="group" aria-label="Payment">
           <label><input type="radio" name="purpay" value="paid"><span>Paid</span></label>
           <label><input type="radio" name="purpay" value="unpaid" checked><span>Not paid yet</span></label>
+        </div>
+        <div class="seg" id="purModeSeg" role="group" aria-label="Paid by" hidden>
+          <label><input type="radio" name="purmode" value="cash" checked><span>Cash</span></label>
+          <label><input type="radio" name="purmode" value="upi"><span>UPI</span></label>
         </div>
         <button class="btn" id="savePur">Save purchase</button>
         <button class="btn line" id="purRet" type="button">Purchase return (supplier ko maal wapas)</button>
@@ -834,7 +847,7 @@ main{padding-bottom:130px}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-11-30.1';
+const APP_V='2026-11-30.2';
 let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
@@ -915,7 +928,7 @@ function bindScan(ctx,input,sug,onPickCtx){
   });
   if(sug) sug.addEventListener('click',e=>{
     const b=e.target.closest('button'); if(!b) return;
-    if(b.dataset.raw){ const r=MF.matchCodes(input.value).find(x=>x.code_id===b.dataset.raw); input.value=''; hide(); if(r) MF.rawForm(r); return; }
+    if(b.dataset.raw){ const r=MF.matchCodes(input.value).find(x=>x.code_id===b.dataset.raw); input.value=''; hide(); if(r) purCart.addRaw(r); return; }
     const p=S.products.find(x=>x.id===b.dataset.id); input.value=''; hide(); if(p) pick(ctx,p); input.focus();
   });
   input.addEventListener('keydown',e=>{
@@ -931,7 +944,7 @@ function bindScan(ctx,input,sug,onPickCtx){
     };
     // a manufacturer's raw material barcode is recognised before the normal item search
     if(ctx==='purchase'&&mfrOwner()&&/^[0-9A-Za-z]{4,}$/.test(v)){
-      MF.probe(v).then(r=>{ if(r){ input.value=''; hide(); beep(true); MF.rawForm(r); } else normal(); });
+      MF.probe(v).then(r=>{ if(r){ input.value=''; hide(); beep(true); purCart.addRaw(r); } else normal(); });
       return;
     }
     normal();
@@ -1071,7 +1084,7 @@ function onCamCode(ctx,code,force){
   stopCam(); closeModal(); handleCode(ctx,code);
   };
   if(ctx==='purchase'&&mfrOwner()){
-    MF.probe(code).then(r=>{ if(r){ beep(true); stopCam(); closeModal(); MF.rawForm(r); } else normal(); });
+    MF.probe(code).then(r=>{ if(r){ beep(true); stopCam(); closeModal(); purCart.addRaw(r); } else normal(); });
     return;
   }
   normal();
@@ -1166,9 +1179,23 @@ $$('[data-cam]').forEach(b=>b.addEventListener('click',()=>openScanner(b.dataset
 
 
 /* ---------- carts ---------- */
+const RAWUNITS={kg:['kg','g'],g:['g','kg'],l:['l','ml'],ml:['ml','l'],pcs:['pcs']}, RAWSIZE={kg:1000,g:1,l:1000,ml:1,pcs:1};
+const newIdem=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 function Cart(kind,listEl,totalEl){
   const c={kind,items:[]};
   const lineHtml=(it,i)=>{
+    if(it.raw){ const ru=it.ru||it.unit;
+      return `<div class="line" data-i="${i}">
+      <div><div class="line-name">${esc(it.name)}</div><div class="line-sub" data-sub>${T('Raw material','कच्चा माल','Raw material')} · ${T('cost per','लागत प्रति','cost per')} ${esc(ru)}</div></div>
+      <button class="x" data-act="del" aria-label="Remove ${esc(it.name)}">×</button>
+      <div class="line-ctl">
+        <div class="step"><button type="button" data-act="dec" aria-label="Less">−</button>
+          <input data-f="qty" type="number" inputmode="decimal" min="0" step="any" value="${it.qty}" aria-label="Quantity">
+          <button type="button" data-act="inc" aria-label="More">+</button></div>
+        <label class="rate">Cost ₹<input data-f="rate" type="number" inputmode="decimal" min="0" step="any" value="${it.rate}" aria-label="Rate"></label>
+        <div class="amt num" data-amt>${money(it.qty*it.rate)}</div>
+        <select data-f="ru" aria-label="Unit" style="width:auto">${(RAWUNITS[it.unit]||[it.unit]).map(u=>`<option${u===ru?' selected':''}>${esc(u)}</option>`).join('')}</select>
+      </div></div>`; }
     const uf=+it.uf||1, uq=it.un||it.unit, pr=S.products.find(p=>p.id===it.pid), us=(pr&&pr.units)||[];
     let sub = `MRP ${money(it.mrp*uf)} · ${esc(uq)}`, warn=false;
     if(kind==='sale'){ const st=STOCK.get(it.pid); if(st && it.qty*uf>st.qty){ sub=`Only ${qtyFmt(st.qty)} ${esc(it.unit)} in stock`; warn=true; } }
@@ -1196,8 +1223,18 @@ function Cart(kind,listEl,totalEl){
     else c.items.push({pid:p.id,name:p.name,unit:p.unit||'pcs',qty:1,mrp:+p.mrp||0,rate: kind==='sale' ? (+p.mrp||0) : (ROLE==='cashier'?0:(+p.buyRate||0))});
     c.render(); toast('Added: '+p.name);
   };
+  // a manufacturer's raw material joins the bill as a line named by its private code
+  c.addRaw=r=>{
+    const ex=c.items.find(i=>i.raw&&i.code_id===r.code_id);
+    if(ex) ex.qty=r3(ex.qty+1);
+    else c.items.push({raw:true,code_id:r.code_id,pid:'raw:'+r.code_id,name:r.code,unit:r.unit,ru:r.unit,qty:1,rate:0,mrp:0,idem:newIdem()});
+    c.render(); toast('Added: '+r.code);
+  };
   c.clear=()=>{ c.items=[]; c.render(); };
   listEl.addEventListener('change',e=>{
+    if(e.target.dataset.f==='ru'){
+      const it=c.items[+e.target.closest('.line').dataset.i]; if(!it) return; const nu=e.target.value, ou=it.ru||it.unit;
+      it.rate=Math.round((+it.rate||0)*(RAWSIZE[nu]||1)/(RAWSIZE[ou]||1)*1e6)/1e6; it.ru=nu; c.render(); return; }
     if(e.target.dataset.f!=='un') return;
     const it=c.items[+e.target.closest('.line').dataset.i]; if(!it) return;
     const pr=S.products.find(p=>p.id===it.pid), u=((pr&&pr.units)||[]).find(x=>x.n===e.target.value), of=+it.uf||1, nf=u?+u.f:1;
@@ -1212,14 +1249,14 @@ function Cart(kind,listEl,totalEl){
     c.render();
   });
   listEl.addEventListener('input',e=>{
-    const f=e.target.dataset.f; if(!f||f==='un') return;
+    const f=e.target.dataset.f; if(!f||f==='un'||f==='ru') return;
     const line=e.target.closest('.line'), it=c.items[+line.dataset.i]; if(!it) return;
     const v=parseFloat(e.target.value); it[f]=isNaN(v)?0:v;
     $('[data-amt]',line).textContent=money(it.qty*it.rate);
     if(kind==='sale'){
       const uf=+it.uf||1, st=STOCK.get(it.pid), sub=$('[data-sub]',line); const warn=st&&it.qty*uf>st.qty;
       sub.className='line-sub'+(warn?' warn':''); sub.textContent = warn?`Only ${qtyFmt(st.qty)} ${it.unit} in stock`:`MRP ${money(it.mrp*uf)} · ${it.un||it.unit}`;
-    } else {
+    } else if(!it.raw){
       const sub=$('[data-sub]',line), h=buyHint(it); sub.className='line-sub'+(h&&h.up?' warn':''); sub.textContent=`MRP ${money(it.mrp*(+it.uf||1))} · ${it.un||it.unit}`+(h?' · '+h.txt:'');
     }
     totalEl.textContent=money(c.total()); if(c.onChange) c.onChange();
@@ -1315,7 +1352,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('#modal').hid
 
 function openProduct(p,opts){
   opts=opts||{}; const edit=!!p; const v=p||{barcode:opts.barcode||'',name:opts.name||'',unit:opts.unit||'pcs',reorder:5};
-  openModal(`<h3>${edit?'Edit item':'New item'}</h3>${opts.hint?`<div class="hint">${esc(opts.hint)}</div>`:''}
+  openModal(`<h3 class="hh">${edit?'Edit item':'New item'}${helpChip('newitem')}</h3>${opts.hint?`<div class="hint">${esc(opts.hint)}</div>`:''}
     <label class="f">Item name<input id="pm_name" type="text" autocomplete="off" value="${esc(v.name||'')}"></label>
     <label class="f">Barcode<input id="pm_code" type="text" autocomplete="off" inputmode="numeric" value="${esc(v.barcode||'')}" placeholder="Scan or type. Leave empty for loose items"></label>
     <div class="row">
@@ -1443,7 +1480,8 @@ function draftState(){
   const f={}; [...DF.sale,...DF.pur].forEach(id=>{ const e=$('#'+id); if(e) f[id]=e.value; });
   const rs=$('input[name=salepay]:checked'), rp=$('input[name=purpay]:checked');
   const rm=$('input[name=salemode]:checked');
-  return {sale:saleCart.items,pur:purCart.items,f,sp:rs?rs.value:'paid',pp:rp?rp.value:'unpaid',sm:rm?rm.value:'cash'};
+  const rpm=$('input[name=purmode]:checked');
+  return {sale:saleCart.items,pur:purCart.items,f,sp:rs?rs.value:'paid',pp:rp?rp.value:'unpaid',sm:rm?rm.value:'cash',pm:rpm?rpm.value:'cash'};
 }
 function draftSave(){
   if(!DKEY) return;
@@ -1459,6 +1497,7 @@ function draftLoad(){
   const rs=$('input[name=salepay][value='+(d.sp==='credit'?'credit':'paid')+']'), rp=$('input[name=purpay][value='+(d.pp==='paid'?'paid':'unpaid')+']');
   if(rs) rs.checked=true; if(rp) rp.checked=true;
   const rmm=$('input[name=salemode][value='+(d.sm==='upi'?'upi':'cash')+']'); if(rmm) rmm.checked=true; saleModeShow();
+  const rpp=$('input[name=purmode][value='+(d.pm==='upi'?'upi':'cash')+']'); if(rpp) rpp.checked=true; purModeShow();
   saleCart.render(); purCart.render(); renderSaleTotals(); lastDraft=JSON.stringify(draftState());
   if(saleCart.items.length||purCart.items.length) toast('Your unsaved bill was restored');
 }
@@ -1564,6 +1603,8 @@ document.addEventListener('click',e=>{
   const s=S.sales.find(x=>x.id===b.dataset.bill); if(s) showBill(s);
 });
 
+const purModeShow=()=>{ const c=$('input[name=purpay]:checked'); $('#purModeSeg').hidden=!(BTYPE==='manufacturer'&&c&&c.value==='paid'); };
+$$('input[name=purpay]').forEach(r=>r.addEventListener('change',purModeShow));
 const saleModeShow=()=>{ const c=$('input[name=salepay]:checked'); $('#saleModeSeg').hidden=!!(c&&c.value==='credit'); };
 $$('input[name=salepay]').forEach(r=>r.addEventListener('change',saleModeShow));
 $('#saveSale').onclick=async function(){
@@ -1594,16 +1635,27 @@ $('#saveSale').onclick=async function(){
 
 $('#savePur').onclick=async function(){
   if(!db){ toast('Sync not available'); return; }
-  const items=purCart.items.filter(i=>i.qty>0);
+  const items=purCart.items.filter(i=>i.qty>0), raws=items.filter(i=>i.raw), plain=items.filter(i=>!i.raw);
   const supplier=$('#purSupplier').value.trim();
   if(!supplier){ toast('Enter the supplier name'); return; }
   if(!items.length){ toast('Add at least one item'); return; }
   const doc={date:$('#purDate').value||todayStr(),ts:Date.now(),supplier,phone:$('#purPhone').value.trim(),bill:$('#purBill').value.trim(),
-    items:baseItems(items),total:r2(purCart.total()),paid:$('input[name=purpay]:checked').value==='paid'};
+    items:baseItems(plain).concat(raws.map(i=>({pid:i.pid,name:i.name,unit:i.ru||i.unit,qty:i.qty,rate:+i.rate||0,raw:true}))),total:r2(purCart.items.filter(i=>i.qty>0).reduce((t,i)=>t+i.qty*i.rate,0)),paid:$('input[name=purpay]:checked').value==='paid'};
   doc.credit=!doc.paid;
+  if(doc.paid&&BTYPE==='manufacturer') doc.mode=$('input[name=purmode]:checked').value==='upi'?'upi':'cash';
   this.disabled=true;
   try{
+    const started=[];
+    if(raws.length){
+      if(!mfrOwner()||!navigator.onLine){ toast('Raw material needs the internet. Connect and try again.'); return; }
+      for(const it of raws){
+        if(it.done) continue;
+        let d; try{ d=await MF.buyRaw({code_id:it.code_id,qty:it.qty,unit:it.ru||it.unit,total:r2(it.qty*(+it.rate||0)),idem:it.idem}); }catch(x){ toast(MF.errText(x)); return; }
+        it.done=true; (d.started||[]).forEach(s=>started.push(s));
+      }
+    }
     await db.collection('purchases').doc().set(doc);
+    if(started.length) setTimeout(()=>MF.showStarted(started),300);
     // remember the latest buying rate on each item for next time
     for(const it0 of items){ const it={pid:it0.pid,rate:r2((+it0.rate||0)/(+it0.uf||1))}; const p=S.products.find(x=>x.id===it.pid); if(p && +p.buyRate!==+it.rate) { try{ await db.doc('products/'+p.id).update(p.openRate==null?{buyRate:it.rate,openRate:+p.buyRate||0}:{buyRate:it.rate}); }catch(e){} } }
     purCart.clear(); $('#purBill').value=''; toast('Purchase saved: '+money(doc.total));
@@ -1628,6 +1680,8 @@ function renderRecent(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-del]'); if(!b) return;
   const col=b.dataset.del==='sale'?'sales':'purchases';
+  if(col==='purchases'){ const pb=S.purchases.find(x=>x.id===b.dataset.id);
+    if(pb&&(String(pb.id).indexOf('mf_')===0||(pb.items||[]).some(i=>i.raw))){ toast(String(pb.id).indexOf('mf_')===0?'This entry is made by Production. Cancel the batch in Make instead.':'A bill with raw material cannot be deleted here. Record a purchase return or wastage instead.'); return; } }
   confirmTap(b,'Sure?',async()=>{ try{ await db.doc(col+'/'+b.dataset.id).delete(); toast('Deleted'); }catch(err){ toast('Could not delete'); } });
 });
 
@@ -2301,12 +2355,18 @@ const HELP={
   ['Choose Paid now (Cash or UPI) or Udhaar. For Udhaar type the customer name.','Paid now (Cash या UPI) या Udhaar चुनें। उधार में ग्राहक का नाम लिखें।','Paid now (Cash ya UPI) ya Udhaar chuno. Udhaar mein customer ka naam likho.'],
   ['Tap Save and make bill. You can send the PDF bill on WhatsApp.','Save and make bill दबाएँ। PDF बिल WhatsApp पर भेज सकते हैं।','Save and make bill dabao. PDF bill WhatsApp par bhej sakte ho.'],
   ['Customer brought goods back? Use the Sales return button at the bottom.','ग्राहक ने माल लौटाया? नीचे Sales return बटन दबाएँ।','Customer ne maal lautaya? Neeche Sales return button dabao.']]},
+ newitem:{t:['New item','नया आइटम','Naya item'],p:[
+  ['Type the item name. Scan or type the barcode: a known barcode fills the name by itself. Leave the barcode empty for loose items.','आइटम का नाम लिखें। बारकोड स्कैन करें या लिखें: जाना-पहचाना बारकोड नाम अपने-आप भर देता है। खुले सामान के लिए बारकोड ख़ाली छोड़ें।','Item ka naam likho. Barcode scan karo ya likho: jaana-pehchana barcode naam apne aap bhar deta hai. Khule saaman ke liye barcode khaali chhodo.'],
+  ['MRP is the selling price. It comes in Sale by itself. Choose the unit (pcs, kg and so on).','MRP बिक्री की कीमत है। Sale में यह अपने-आप आती है। यूनिट (pcs, kg आदि) चुनें।','MRP selling price hai. Sale mein ye apne aap aati hai. Unit (pcs, kg aadi) chuno.'],
+  ['Usual buying rate is your normal cost. Stock you have now is today\'s count. Enter it only once.','Usual buying rate आपकी सामान्य ख़रीद लागत है। Stock you have now आज की गिनती है। इसे एक ही बार डालें।','Usual buying rate aapki normal kharid cost hai. Stock you have now aaj ki ginti hai. Ise ek hi baar daalo.'],
+  ['Bigger packs: write carton=24 to buy or sell in cartons. Stock always stays in the main unit.','Bigger packs: carton=24 लिखें तो कार्टन में ख़रीद-बिक्री हो सकती है। स्टॉक हमेशा मुख्य यूनिट में रहता है।','Bigger packs: carton=24 likho to carton mein kharid-bikri ho sakti hai. Stock hamesha main unit mein rehta hai.'],
+  ['Mark low when stock is at or below this number, the item appears in the Low stock list. Products made in Make are added here by themselves.','Mark low: स्टॉक इस संख्या या उससे कम हो तो आइटम Low stock सूची में आता है। Make में बने प्रोडक्ट यहाँ अपने-आप जुड़ जाते हैं।','Mark low: stock is number ya usse kam ho to item Low stock list mein aata hai. Make mein bane product yahan apne aap jud jate hain.']]},
  buy:{t:['Buy (purchase)','खरीद','Buy (purchase)'],p:[
   ['Fill the supplier, bill number and date from the supplier bill.','सप्लायर के बिल से सप्लायर, बिल नंबर और तारीख़ भरें।','Supplier ke bill se supplier, bill number aur date bharo.'],
   ['Scan each item or type its name. A new barcode asks for the name and MRP once.','हर आइटम स्कैन करें या नाम लिखें। नया बारकोड हो तो नाम और MRP एक बार पूछता है।','Har item scan karo ya naam likho. Naya barcode ho to naam aur MRP ek baar poochta hai.'],
-  ['Enter the quantity and buying rate of every item. The bill total is worked out for you.','हर आइटम की मात्रा और ख़रीद रेट डालें। बिल का कुल जोड़ अपने-आप बनता है।','Har item ki quantity aur kharid rate daalo. Bill ka total apne aap banta hai.'],
-  ['Choose Paid or Not paid yet. Not paid goes to the supplier ledger.','Paid या Not paid yet चुनें। बाक़ी रक़म सप्लायर के खाते में जाती है।','Paid ya Not paid yet chuno. Baaki rakam supplier ke khate mein jati hai.'],
-  ['Tap Save purchase and stock goes up. Manufacturers: scanning a raw material shows its private code.','Save purchase दबाते ही स्टॉक बढ़ता है। निर्माता: कच्चे माल का बारकोड स्कैन करने पर उसका प्राइवेट कोड दिखता है।','Save purchase dabate hi stock badhta hai. Manufacturer: raw material ka barcode scan karne par uska private code dikhta hai.']]},
+  ['Manufacturers: scan a raw material barcode or type its private code. It joins the same bill as Raw material. Enter quantity, unit and cost.','निर्माता: कच्चे माल का बारकोड स्कैन करें या प्राइवेट कोड लिखें। वह उसी बिल में Raw material की तरह जुड़ता है। मात्रा, यूनिट और लागत डालें।','Manufacturer: raw material ka barcode scan karo ya private code likho. Wo usi bill mein Raw material ki tarah judta hai. Quantity, unit aur cost daalo.'],
+  ['Choose Paid or Not paid yet. Not paid goes to the supplier ledger. Manufacturers also choose Cash or UPI when paid.','Paid या Not paid yet चुनें। बाक़ी रक़म सप्लायर के खाते में जाती है। निर्माता Paid में Cash या UPI भी चुनते हैं।','Paid ya Not paid yet chuno. Baaki rakam supplier ke khate mein jati hai. Manufacturer Paid mein Cash ya UPI bhi chunte hain.'],
+  ['Tap Save purchase. Stock goes up. Raw material stock and average cost are updated, and a formula may start by itself.','Save purchase दबाएँ। स्टॉक बढ़ता है। कच्चे माल का स्टॉक और औसत लागत अपडेट होती है और फ़ॉर्मूला अपने-आप शुरू हो सकता है।','Save purchase dabao. Stock badhta hai. Raw material ka stock aur average cost update hoti hai aur formula apne aap shuru ho sakta hai.']]},
  stock:{t:['Stock (items)','स्टॉक (आइटम)','Stock (items)'],p:[
   ['This page lists every item with the quantity you have. The boxes on top show the totals.','इस पेज पर हर आइटम और उसकी मौजूदा मात्रा दिखती है। ऊपर के बॉक्स में कुल जोड़ है।','Is page par har item aur uski maujooda quantity dikhti hai. Upar ke boxes mein total hai.'],
   ['Find an item by name or barcode. Scan to open an item, or to add a new one.','नाम या बारकोड से आइटम ढूँढें। स्कैन करके आइटम खोलें या नया जोड़ें।','Naam ya barcode se item dhundo. Scan karke item kholo ya naya jodo.'],
@@ -2399,12 +2459,18 @@ const HELP={
   ['You can stop a staff member any time from the list below.','आप नीचे की सूची से कभी भी किसी स्टाफ को रोक सकते हैं।','Aap neeche ki list se kabhi bhi kisi staff ko rok sakte ho.']]}
 };
 function helpChip(k){ return `<button type="button" class="helpchip" data-help="${k}">${T('Help','मदद','Help')}</button>`; }
-function showHelp(h,back){
+function showHelp(h){
   openModal(`<h3>${esc(T(...h.t))}</h3><ol class="helplist">${h.p.map(x=>`<li>${esc(T(...x))}</li>`).join('')}</ol><button type="button" class="btn" id="hl_close">${T('Got it','समझ गया','Samajh gaya')}</button>`);
-  $('#hl_close').onclick=()=>{ if(back) back(); else closeModal(); };
+  $('#hl_close').onclick=closeModal;
 }
-const HELP_BACK={saleRet:()=>openReturn('sale',true),purRet:()=>openReturn('purchase',true)};
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-help]'); if(b&&HELP[b.dataset.help]) showHelp(HELP[b.dataset.help],HELP_BACK[b.dataset.help]); });
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-help]'); if(!b||!HELP[b.dataset.help]) return;
+  const sheet=b.closest('#sheet');
+  if(sheet){ // inside a window: show the help in place so nothing typed is lost
+    const old=sheet.querySelector('.helpinline'); if(old){ old.remove(); return; }
+    b.closest('h2,h3').insertAdjacentHTML('afterend',`<div class="helpinline"><ol>${HELP[b.dataset.help].p.map(x=>`<li>${esc(T(...x))}</li>`).join('')}</ol></div>`); return; }
+  showHelp(HELP[b.dataset.help]);
+});
 function mountHelp(){
   const hd=(sel,key,idx)=>{ const el=idx!=null?$$(sel)[idx]:$(sel); if(!el||el.querySelector('[data-help]')) return; el.classList.add('hh'); el.insertAdjacentHTML('beforeend',helpChip(key)); };
   const bar=(tab,key)=>{ const el=$(tab); if(el&&!el.querySelector(':scope>.helpbar')) el.insertAdjacentHTML('afterbegin','<div class="helpbar">'+helpChip(key)+'</div>'); };
@@ -3069,7 +3135,7 @@ Object.assign(D,{
 "Naya code bhej diya.":["A new code has been sent.","नया कोड भेज दिया।","Naya code bhej diya."],
 "Code galat hai ya purana ho gaya. Naya code mangwao.":["The code is wrong or expired. Ask for a new code.","कोड ग़लत है या पुराना हो गया। नया कोड मँगाएँ।","Code galat hai ya purana ho gaya. Naya code mangwao."],
 "Bahar jaane ke liye dobara back dabao":["Press back again to exit","बाहर जाने के लिए फिर से back दबाएँ","Bahar jaane ke liye dobara back dabao"],
-"Welcome":["Welcome","स्वागत है","Swagat hai"],"Who are you? Tap one to continue.":["Who are you? Tap one to continue.","आप कौन हैं? आगे बढ़ने के लिए एक चुनें।","Aap kaun ho? Aage badhne ke liye ek chuno."],"Retailer":["Retailer","दुकानदार","Retailer"],"Manufacturer":["Manufacturer","निर्माता","Manufacturer"],"Shop: billing, stock, purchases and khata":["Shop: billing, stock, purchases and khata","दुकान: बिलिंग, स्टॉक, ख़रीद और खाता","Dukaan: billing, stock, kharid aur khata"],"Make products from raw material, with costing, plus all shop features":["Make products from raw material, with costing, plus all shop features","कच्चे माल से प्रोडक्ट बनाएँ, लागत के साथ, और दुकान के सारे फ़ीचर","Raw material se product banao, costing ke saath, aur dukaan ke saare features"],"Change":["Change","बदलें","Badlo"],
+"Refresh":["Refresh","रिफ़्रेश","Refresh"],"Welcome":["Welcome","स्वागत है","Swagat hai"],"Who are you? Tap one to continue.":["Who are you? Tap one to continue.","आप कौन हैं? आगे बढ़ने के लिए एक चुनें।","Aap kaun ho? Aage badhne ke liye ek chuno."],"Retailer":["Retailer","दुकानदार","Retailer"],"Manufacturer":["Manufacturer","निर्माता","Manufacturer"],"Shop: billing, stock, purchases and khata":["Shop: billing, stock, purchases and khata","दुकान: बिलिंग, स्टॉक, ख़रीद और खाता","Dukaan: billing, stock, kharid aur khata"],"Make products from raw material, with costing, plus all shop features":["Make products from raw material, with costing, plus all shop features","कच्चे माल से प्रोडक्ट बनाएँ, लागत के साथ, और दुकान के सारे फ़ीचर","Raw material se product banao, costing ke saath, aur dukaan ke saare features"],"Change":["Change","बदलें","Badlo"],
 "Help":["Help","मदद","Help"],"Ledger":["Ledger","खाता","Ledger"],"Khata":["Accounts","खाता-बही","Khata"],"Saathi":["Saathi","साथी","Saathi"],"Salah":["Advice","सलाह","Salah"],
 "Naya version aaya hai. Update karne par app dobara khulegi.":["A new version is available. The app will reopen when you update.","नया वर्ज़न आया है। अपडेट करने पर ऐप दोबारा खुलेगी।","Naya version aaya hai. Update karne par app dobara khulegi."],
 "Update karo":["Update","अपडेट करें","Update karo"],"Dekho":["View","देखें","Dekho"],
@@ -3697,7 +3763,7 @@ function startApp(){
   $('#navBar').hidden=false;
   ['sale','purchase','stock'].forEach(t=>{ $('#navBar [data-tab='+t+']').hidden=!ROLE; });
   $('#navBar .setup-tab').hidden=!!ROLE;
-  $('#navBar .mf-tab').hidden=!(ROLE==='owner'&&BTYPE==='manufacturer');
+  $('#navBar .mf-tab').hidden=!(ROLE==='owner'&&BTYPE==='manufacturer'); purModeShow();
   if(ROLE==='owner'&&BTYPE==='manufacturer') loadMfModule();
   $('#navBar .support-tab').hidden=!ROLE; $('#navBar .inbox-tab').hidden=!(CTX&&CTX.is_admin);
   $('#fabChat').hidden=!ROLE;
@@ -3815,6 +3881,7 @@ $('#gRecover').addEventListener('submit',async e=>{
 });
 
 /* account menu */
+$('#refreshBtn').onclick=()=>location.reload();
 $('#menuBtn').onclick=async()=>{
   const u=await sb.auth.getUser(); const email=(u.data&&u.data.user&&u.data.user.email)||'';
   openModal(`<h3>Account</h3>
