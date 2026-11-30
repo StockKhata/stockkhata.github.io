@@ -245,8 +245,6 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chipbtn{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:500}
 .chipbtn[aria-pressed="true"]{background:var(--tint);border-color:var(--accent);color:var(--accent);font-weight:600}
-.guides{display:flex;flex-direction:column;gap:6px;margin:8px 0}
-.guide{text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:11px 12px;font-weight:500}
 .gsteps{margin:8px 0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.5}
 /* ledger */
 .ledrow{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;color:inherit;font:inherit;cursor:pointer}
@@ -361,6 +359,14 @@ main{padding-bottom:130px}
 .micbig{width:84px;height:84px;border-radius:50%;border:0;font-size:34px;color:#fff;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));box-shadow:0 10px 24px -8px var(--glow)}
 .micbig.on{animation:pulse 1.1s ease-in-out infinite;background:linear-gradient(135deg,#ff6b81,#e0334f)}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,129,.5)}50%{box-shadow:0 0 0 16px rgba(255,107,129,0)}}
+
+.helpchip{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;line-height:1.3;cursor:pointer}
+.hh{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.helpbar{display:flex;justify-content:flex-end;margin:0 0 8px}
+.helplist{margin:8px 0 14px;padding-left:20px;display:flex;flex-direction:column;gap:8px;line-height:1.45}
+.pickbt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);margin:10px 0;cursor:pointer}
+.pickbt .ic{font-size:30px}.pickbt b{display:block;font-size:18px}.pickbt span{color:var(--muted);font-size:14px}
+.btbadge{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 </style>
 </head>
 <body>
@@ -377,9 +383,16 @@ main{padding-bottom:130px}
 <div class="gate" id="gate">
   <div class="gatebox">
     <div class="langsw" id="langSw"><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button><button type="button" data-lang="en" aria-pressed="false">English</button><button type="button" data-lang="hl" aria-pressed="false">Hinglish</button></div>
-    <div class="subseg" id="btSeg" role="group" aria-label="Business type" hidden><button type="button" data-bt="retailer" aria-pressed="true">Retailer</button><button type="button" data-bt="manufacturer" aria-pressed="false">Manufacturer</button></div>
+    <div class="btbadge" id="btBadge" hidden><span id="btName"></span><button type="button" class="linkbtn" id="btChange">Change</button></div>
     <div class="gbrand"><div class="logotile"><img src="logo.png" alt="" width="52" height="40"></div><div><div class="gname">Stock Khata</div><div class="gtag">Stock, bills and khata for your shop</div></div></div>
     <div id="gLoading" class="hint">Loading...</div>
+
+    <div id="gChoose" hidden>
+      <h2 style="margin:0 0 4px;font-family:var(--f-head)">Welcome</h2>
+      <div class="hint">Who are you? Tap one to continue.</div>
+      <button type="button" class="pickbt" data-pickbt="retailer"><span class="ic">🏪</span><div><b>Retailer</b><span>Shop: billing, stock, purchases and khata</span></div></button>
+      <button type="button" class="pickbt" data-pickbt="manufacturer"><span class="ic">🏭</span><div><b>Manufacturer</b><span>Make products from raw material, with costing, plus all shop features</span></div></button>
+    </div>
 
     <form id="gLogin" hidden>
       <h2>Login</h2>
@@ -472,7 +485,6 @@ main{padding-bottom:130px}
     <div class="topr">
       <span class="rolechip" id="roleChip"></span>
       <span class="sync" id="sync"><i></i><span>Connecting</span></span>
-      <button type="button" class="iconbtn" id="helpBtn" aria-label="Help" hidden>?</button>
       <button type="button" class="iconbtn" id="menuBtn" aria-label="Account">&#8942;</button>
     </div>
   </header>
@@ -822,7 +834,7 @@ main{padding-bottom:130px}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-11-29.3';
+const APP_V='2026-11-30.1';
 let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
@@ -894,12 +906,16 @@ function bindScan(ctx,input,sug,onPickCtx){
   input.addEventListener('input',()=>{
     if(!sug) return;
     const list = findProducts(input.value);
-    if(!list.length){ hide(); return; }
-    sug.innerHTML = list.map(p=>`<button type="button" data-id="${esc(p.id)}"><span>${esc(p.name)}</span><span class="code">${esc(p.barcode||'')}</span></button>`).join('');
+    // a manufacturer typing in Buy also sees the raw materials, shown by their private code
+    const raws = ctx==='purchase'&&mfrOwner() ? MF.matchCodes(input.value) : [];
+    if(!list.length&&!raws.length){ hide(); return; }
+    sug.innerHTML = raws.map(r=>`<button type="button" data-raw="${esc(r.code_id)}"><span>${esc(r.code)}</span><span class="code">${T('Raw material','कच्चा माल','Raw material')}</span></button>`).join('')
+      + list.map(p=>`<button type="button" data-id="${esc(p.id)}"><span>${esc(p.name)}</span><span class="code">${esc(p.barcode||'')}</span></button>`).join('');
     sug.hidden=false;
   });
   if(sug) sug.addEventListener('click',e=>{
     const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.raw){ const r=MF.matchCodes(input.value).find(x=>x.code_id===b.dataset.raw); input.value=''; hide(); if(r) MF.rawForm(r); return; }
     const p=S.products.find(x=>x.id===b.dataset.id); input.value=''; hide(); if(p) pick(ctx,p); input.focus();
   });
   input.addEventListener('keydown',e=>{
@@ -1234,7 +1250,7 @@ function openReturn(kind,restore){
   const prev=restore?RETST:null, isS=kind==='sale'; let lines=prev?prev.lines:[], bill=prev?prev.bill:null;
   RETST={kind,lines,bill,v:{}};
   const recent=S.returns.filter(x=>x.kind===kind).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,6).map(x=>`<div class="bill"><div><b>${esc(x.party||(isS?'Walk-in':'Supplier'))}</b><div class="hint">${shortDate(x.date)} · ${esc(itemsText(x))}</div></div><div style="display:flex;gap:6px;align-items:center"><b class="num">${money(x.amount)}</b>${ROLE==='owner'?`<button type="button" class="btn sm line" data-rdel="${esc(x.id)}">Delete</button>`:''}</div></div>`).join('');
-  openModal(`<h3>${isS?'Sales return':'Purchase return'}</h3>
+  openModal(`<h3 class="hh">${isS?'Sales return':'Purchase return'}${helpChip(isS?'saleRet':'purRet')}</h3>
     <div class="hint">${isS?'Customer ne maal wapas kiya: stock wapas badhega aur hisaab apne aap theek hoga.':'Supplier ko maal wapas bheja: stock ghatega aur hisaab apne aap theek hoga.'}</div>
     <div class="row"><label class="f">${isS?'Bill no. (optional, jaise 12)':'Supplier bill no. (optional)'}<input id="rt_bill" type="text" autocomplete="off"></label><button type="button" class="btn sm" id="rt_load" style="flex:0 0 auto;align-self:flex-end">Load bill</button></div>
     <label class="f">${isS?'Customer':'Supplier'}<input id="rt_party" type="text" autocomplete="off" list="${isS?'dlCust':'dlSupp'}"></label>
@@ -2227,14 +2243,14 @@ function saathiInsights(){
     T(`Purchases this month are ${money(r2(pc2))} against ${money(r2(pp))} in the same days last month.`,`इस महीने की खरीद ${money(r2(pc2))} है, पिछले महीने इन्हीं दिनों में ${money(r2(pp))} थी।`,`Is mahine ki kharidi ${money(r2(pc2))} hai, pichhle mahine inhi dino mein ${money(r2(pp))} thi.`));
   /* products */
   const a=soldMap(addDays(t,-29),t), b=soldMap(addDays(t,-59),addDays(t,-30));
-  const rising=[], short=[], slow=[], below=[];
+  const rising=[], short=[], slow=[], below=[], aged=new Map(deadCalc().map(x=>[x.r.p.id,x]));
   for(const r of STOCK.values()){
     const x=a.get(r.p.id), q30=x?x.qty:0, qp=(b.get(r.p.id)||{qty:0}).qty, daily=q30/30, left=daily>0?Math.max(r.qty,0)/daily:Infinity;
     const low=r.qty<=(+r.p.reorder||0)||left<7;
     const want=Math.max(Math.ceil(daily*14-Math.max(r.qty,0)),1);
     if(q30>=3&&qp>0&&q30>=qp*1.25&&low) rising.push({name:r.p.name,pc:Math.round((q30-qp)/qp*100),left,want,unit:r.p.unit||'pcs',qty:r.qty});
     else if(q30>=3&&(r.qty<=0||left<5)) short.push({name:r.p.name,left,want,unit:r.p.unit||'pcs',qty:r.qty});
-    if(q30===0&&r.qty>0&&r.value>0&&r.p.id) slow.push({name:r.p.name,value:r.value,qty:r.qty,unit:r.p.unit||'pcs'});
+    if(q30===0&&r.qty>0&&r.value>0&&r.p.id&&aged.get(r.p.id)&&aged.get(r.p.id).days>=30) slow.push({name:r.p.name,value:r.value,qty:r.qty,unit:r.p.unit||'pcs'});
     if(x&&x.below) below.push({name:r.p.name});
   }
   rising.sort((p,q)=>q.pc-p.pc).slice(0,3).forEach(x=>push('stock','bad',T(`${x.name}: demand up, stock running low`,`${x.name}: माँग बढ़ी, स्टॉक कम`,`${x.name}: demand badhi, stock kam`),
@@ -2275,67 +2291,138 @@ function saathiInsights(){
   const rank={bad:0,warn:1,info:2,good:3}; out.sort((p,q)=>rank[p.lvl]-rank[q.lvl]);
   return out;
 }
-const GUIDES=[
- {id:'sale',cash:1,go:'sale',t:['Make a sale and bill','बिक्री और बिल बनाना','Sale aur bill banana'],s:[
-  ['Open the Sale tab. Scan the barcode, or type the item name and tap it.','Sale टैब खोलें। बारकोड स्कैन करें, या नाम लिखकर आइटम दबाएँ।','Sale tab kholo. Barcode scan karo, ya naam likhkar item dabao.'],
-  ['Change the quantity if needed. Add discount or GST if the bill needs it.','ज़रूरत हो तो मात्रा बदलें। डिस्काउंट या GST लगाना हो तो डालें।','Zaroorat ho to quantity badlo. Discount ya GST lagana ho to daalo.'],
-  ['For udhaar choose "Udhaar" and type the customer name. For cash choose "Paid now".','उधार हो तो "Udhaar" चुनें और ग्राहक का नाम लिखें। नकद हो तो "Paid now"।','Udhaar ho to "Udhaar" chuno aur customer ka naam likho. Cash ho to "Paid now".'],
-  ['Tap "Save and make bill". Then use the WhatsApp button to send the bill.','"Save and make bill" दबाएँ। फिर WhatsApp बटन से बिल भेजें।','"Save and make bill" dabao. Phir WhatsApp button se bill bhejo.']]},
- {id:'buy',cash:1,go:'purchase',t:['Record a purchase','माल की खरीद दर्ज करना','Purchase (maal aaya) likhna'],s:[
-  ['Open Buy. Type the supplier name and bill number.','Buy खोलें। सप्लायर का नाम और बिल नंबर लिखें।','Buy kholo. Supplier ka naam aur bill number likho.'],
-  ['Scan or search each item and enter quantity and rate.','हर आइटम स्कैन या खोजें और मात्रा व रेट डालें।','Har item scan ya search karo aur quantity aur rate daalo.'],
-  ['Choose "Paid" or "Not paid yet". Unpaid bills go to the supplier ledger.','"Paid" या "Not paid yet" चुनें। बिना चुकाए बिल सप्लायर खाते में जाते हैं।','"Paid" ya "Not paid yet" chuno. Na chukaye bill supplier khate mein jaate hain.'],
-  ['Tap "Save purchase". Stock goes up automatically.','"Save purchase" दबाएँ। स्टॉक अपने आप बढ़ जाएगा।','"Save purchase" dabao. Stock apne aap badh jayega.']]},
- {id:'item',cash:1,go:'stock',t:['Add a new item','नया आइटम जोड़ना','Naya item jodna'],s:[
-  ['Open Stock. Scan the barcode with Camera, or tap "Add item".','Stock खोलें। Camera से बारकोड स्कैन करें, या "Add item" दबाएँ।','Stock kholo. Camera se barcode scan karo, ya "Add item" dabao.'],
-  ['If the name is known it fills in by itself. Otherwise type the name, MRP and unit.','नाम पता हो तो अपने आप भर जाता है। नहीं तो नाम, MRP और यूनिट लिखें।','Naam pata ho to apne aap bhar jata hai. Nahi to naam, MRP aur unit likho.'],
-  ['Enter the stock you have now and the low-stock level. Tap Save.','अभी का स्टॉक और कम-स्टॉक स्तर डालें। Save दबाएँ।','Abhi ka stock aur low-stock level daalo. Save dabao.']]},
- {id:'count',cash:1,go:'stock',t:['Count stock','स्टॉक गिनना','Stock count karna'],s:[
-  ['Open Stock and tap "Count stock" on the item.','Stock खोलें और आइटम पर "Count stock" दबाएँ।','Stock kholo aur item par "Count stock" dabao.'],
-  ['Type how many you really have on the shelf. The app saves the difference.','शेल्फ़ पर असल में कितना है वह लिखें। ऐप फ़र्क़ सँभाल लेगा।','Shelf par asal mein kitna hai wo likho. App farq sambhal lega.']]},
- {id:'scan',cash:1,go:'sale',t:['Use the barcode scanner','बारकोड स्कैनर चलाना','Barcode scanner chalana'],s:[
-  ['USB scanner: click in the scan box and scan. It types the number and presses Enter.','USB स्कैनर: स्कैन बॉक्स में क्लिक करें और स्कैन करें। वह नंबर लिखकर Enter दबा देता है।','USB scanner: scan box mein click karo aur scan karo. Wo number likhkar Enter dabata hai.'],
-  ['Phone: tap Camera, allow camera access and point at the barcode. A beep means it was read.','फ़ोन: Camera दबाएँ, कैमरा की इजाज़त दें और बारकोड पर रखें। बीप का मतलब पढ़ लिया।','Phone: Camera dabao, camera ki ijazat do aur barcode par rakho. Beep ka matlab padh liya.'],
-  ['If the camera fails, use "Photo se scan" or type the number.','कैमरा न चले तो "Photo se scan" या नंबर लिखें।','Camera na chale to "Photo se scan" ya number likho.']]},
- {id:'ledger',own:1,go:'baaki',t:['Udhaar and ledger','उधार और खाता','Udhaar aur ledger'],s:[
-  ['Open Ledger. Customers shows who owes you, Suppliers shows whom you owe.','Ledger खोलें। Customers में दिखता है कौन देगा, Suppliers में किसे देना है।','Ledger kholo. Customers mein dikhta hai kaun dega, Suppliers mein kisko dena hai.'],
-  ['Tap a name to see every bill and payment with the running balance.','नाम दबाएँ तो हर बिल और भुगतान चलते बैलेंस के साथ दिखेगा।','Naam dabao to har bill aur payment running balance ke saath dikhega.'],
-  ['When money comes or goes, tap "Payment received" or "Payment made". Part payment is fine.','पैसा आए या जाए तो "Payment received" या "Payment made" दबाएँ। आंशिक भुगतान भी चलेगा।','Paisa aaye ya jaye to "Payment received" ya "Payment made" dabao. Part payment bhi chalega.'],
-  ['Old balance from before the app: tap "Add party" or "Add old balance".','ऐप से पहले का पुराना बाकी: "Add party" या "Add old balance" दबाएँ।','App se pehle ka purana baaki: "Add party" ya "Add old balance" dabao.']]},
- {id:'fin',own:1,go:'today',t:['Make profit and loss, balance sheet','मुनाफ़ा-नुकसान और बैलेंस शीट','Profit-loss aur balance sheet banana'],s:[
-  ['Open Reports, then Financials. Pick the month.','Reports खोलें, फिर Financials। महीना चुनें।','Reports kholo, phir Financials. Mahina chuno.'],
-  ['Tap "Make financials". Enter your rent, salary and other expenses, then cash and capital.','"Make financials" दबाएँ। किराया, तनख्वाह आदि खर्चे, फिर कैश और पूँजी डालें।','"Make financials" dabao. Kiraya, salary jaise kharche, phir cash aur capital daalo.'],
-  ['Read the statements and download the Excel file for your accountant.','रिपोर्ट देखें और अकाउंटेंट के लिए Excel फ़ाइल डाउनलोड करें।','Report dekho aur accountant ke liye Excel file download karo.']]},
- {id:'cashier',own:1,go:'setup',t:['Add a staff member','स्टाफ जोड़ना','Staff jodna'],s:[
-  ['Open the menu (three dots), then Settings.','मेन्यू (तीन बिंदु) खोलें, फिर Settings।','Menu (teen dot) kholo, phir Settings.'],
-  ['Tap "Staff ka code banao" and send the code on WhatsApp.','"Staff ka code banao" दबाएँ और कोड WhatsApp पर भेजें।','"Staff ka code banao" dabao aur code WhatsApp par bhejo.'],
-  ['The staff member opens the link, creates an account with the code and email. You can stop access anytime.','स्टाफ लिंक खोलकर कोड और ईमेल से अकाउंट बनाएगा। आप कभी भी उसे बंद कर सकते हैं।','Staff link kholkar code aur email se account banayega. Aap kabhi bhi use band kar sakte ho.']]}
-];
-function guideList(){ return GUIDES.filter(g=>ROLE==='owner'||!g.own); }
-function openGuide(id,back){
-  const g=GUIDES.find(x=>x.id===id); if(!g) return;
-  openModal(`<h3>${esc(T(...g.t))}</h3><ol class="gsteps">${g.s.map(x=>`<li>${esc(T(...x))}</li>`).join('')}</ol>
-    <div class="row">${ROLE&&(ROLE==='owner'||g.go!=='setup')?`<button type="button" class="btn" id="gd_go">${T('Take me there','वहाँ ले चलो','Wahan le chalo')}</button>`:''}<button type="button" class="btn line" id="gd_back">${T('Back','पीछे','Wapas')}</button></div>`);
-  const go=$('#gd_go'); if(go) go.onclick=()=>{ closeModal(); showTab(g.go); };
-  $('#gd_back').onclick=()=>{ if(back==='help') openHelp(); else closeModal(); };
+document.addEventListener('click',e=>{ const g=e.target.closest('[data-go]'); if(g) showTab(g.dataset.go); });
+
+/* ---------- short help for every screen (at most five points each) ---------- */
+const HELP={
+ sale:{t:['Sale','बिक्री','Sale'],p:[
+  ['Scan the item barcode with the scanner or Camera, or type the name and tap it. Name and MRP come by themselves.','स्कैनर या Camera से बारकोड स्कैन करें, या नाम लिखकर आइटम दबाएँ। नाम और MRP अपने-आप आ जाते हैं।','Scanner ya Camera se barcode scan karo, ya naam likhkar item dabao. Naam aur MRP apne aap aa jate hain.'],
+  ['Change quantity or rate in the list if needed. Add a discount or GST if the bill has one.','ज़रूरत हो तो सूची में मात्रा या रेट बदलें। बिल में छूट या GST हो तो डालें।','Zaroorat ho to list mein quantity ya rate badlo. Bill mein discount ya GST ho to daalo.'],
+  ['Choose Paid now (Cash or UPI) or Udhaar. For Udhaar type the customer name.','Paid now (Cash या UPI) या Udhaar चुनें। उधार में ग्राहक का नाम लिखें।','Paid now (Cash ya UPI) ya Udhaar chuno. Udhaar mein customer ka naam likho.'],
+  ['Tap Save and make bill. You can send the PDF bill on WhatsApp.','Save and make bill दबाएँ। PDF बिल WhatsApp पर भेज सकते हैं।','Save and make bill dabao. PDF bill WhatsApp par bhej sakte ho.'],
+  ['Customer brought goods back? Use the Sales return button at the bottom.','ग्राहक ने माल लौटाया? नीचे Sales return बटन दबाएँ।','Customer ne maal lautaya? Neeche Sales return button dabao.']]},
+ buy:{t:['Buy (purchase)','खरीद','Buy (purchase)'],p:[
+  ['Fill the supplier, bill number and date from the supplier bill.','सप्लायर के बिल से सप्लायर, बिल नंबर और तारीख़ भरें।','Supplier ke bill se supplier, bill number aur date bharo.'],
+  ['Scan each item or type its name. A new barcode asks for the name and MRP once.','हर आइटम स्कैन करें या नाम लिखें। नया बारकोड हो तो नाम और MRP एक बार पूछता है।','Har item scan karo ya naam likho. Naya barcode ho to naam aur MRP ek baar poochta hai.'],
+  ['Enter the quantity and buying rate of every item. The bill total is worked out for you.','हर आइटम की मात्रा और ख़रीद रेट डालें। बिल का कुल जोड़ अपने-आप बनता है।','Har item ki quantity aur kharid rate daalo. Bill ka total apne aap banta hai.'],
+  ['Choose Paid or Not paid yet. Not paid goes to the supplier ledger.','Paid या Not paid yet चुनें। बाक़ी रक़म सप्लायर के खाते में जाती है।','Paid ya Not paid yet chuno. Baaki rakam supplier ke khate mein jati hai.'],
+  ['Tap Save purchase and stock goes up. Manufacturers: scanning a raw material shows its private code.','Save purchase दबाते ही स्टॉक बढ़ता है। निर्माता: कच्चे माल का बारकोड स्कैन करने पर उसका प्राइवेट कोड दिखता है।','Save purchase dabate hi stock badhta hai. Manufacturer: raw material ka barcode scan karne par uska private code dikhta hai.']]},
+ stock:{t:['Stock (items)','स्टॉक (आइटम)','Stock (items)'],p:[
+  ['This page lists every item with the quantity you have. The boxes on top show the totals.','इस पेज पर हर आइटम और उसकी मौजूदा मात्रा दिखती है। ऊपर के बॉक्स में कुल जोड़ है।','Is page par har item aur uski maujooda quantity dikhti hai. Upar ke boxes mein total hai.'],
+  ['Find an item by name or barcode. Scan to open an item, or to add a new one.','नाम या बारकोड से आइटम ढूँढें। स्कैन करके आइटम खोलें या नया जोड़ें।','Naam ya barcode se item dhundo. Scan karke item kholo ya naya jodo.'],
+  ['All items, Low stock and Out of stock filter the list.','All items, Low stock और Out of stock से सूची छाँटें।','All items, Low stock aur Out of stock se list chhanto.'],
+  ['Tap an item to change its price or low-stock level, or to count the stock on the shelf.','आइटम दबाकर उसका दाम या कम-स्टॉक स्तर बदलें, या शेल्फ़ का स्टॉक गिनें।','Item dabakar uska daam ya low-stock level badlo, ya shelf ka stock gino.'],
+  ['The low stock list suggests how much to order. Download list gives an Excel file.','Low stock सूची बताती है कितना मँगाना है। Download list से Excel फ़ाइल मिलती है।','Low stock list batati hai kitna mangana hai. Download list se Excel file milti hai.']]},
+ ledger:{t:['Ledger (khata)','खाता','Ledger (khata)'],p:[
+  ['Customers shows who owes you. Suppliers shows whom you owe.','Customers में दिखता है कि किसे आपको देना है। Suppliers में दिखता है कि आपको किसे देना है।','Customers mein dikhta hai kise aapko dena hai. Suppliers mein dikhta hai aapko kise dena hai.'],
+  ['Tap a name to see every bill and payment with the running balance.','नाम दबाएँ तो हर बिल और भुगतान चालू बाक़ी रक़म के साथ दिखता है।','Naam dabao to har bill aur payment running balance ke saath dikhta hai.'],
+  ['When money comes or goes, record it as Payment received or Payment made. Part payment is fine.','पैसा आए या जाए तो Payment received या Payment made दर्ज करें। थोड़ा-थोड़ा भुगतान भी चलेगा।','Paisa aaye ya jaye to Payment received ya Payment made likho. Thoda-thoda payment bhi chalega.'],
+  ['Add party adds a customer or supplier, with an old balance from before the app.','Add party से ग्राहक या सप्लायर जोड़ें, ऐप से पहले का पुराना बाक़ी भी डाल सकते हैं।','Add party se customer ya supplier jodo, app se pehle ka purana baaki bhi daal sakte ho.'],
+  ['Send a payment reminder on WhatsApp from the party page.','पार्टी के पेज से WhatsApp पर भुगतान की याद दिलाएँ।','Party ke page se WhatsApp par payment ki yaad dilao.']]},
+ saathi:{t:['Business Saathi','बिज़नेस साथी','Business Saathi'],p:[
+  ['Saathi reads your sales, stock, payments and expenses and tells you what to do next.','साथी आपकी बिक्री, स्टॉक, भुगतान और ख़र्चे पढ़कर बताता है कि आगे क्या करना है।','Saathi aapki sale, stock, payments aur kharche padhkar batata hai ki aage kya karna hai.'],
+  ['The most urgent advice comes first.','सबसे ज़रूरी सलाह सबसे ऊपर आती है।','Sabse zaroori salah sabse upar aati hai.'],
+  ['Use the topic buttons (Sales, Stock, Profit and others) to see one kind of advice.','विषय बटन (Sales, Stock, Profit आदि) से एक तरह की सलाह देखें।','Topic buttons (Sales, Stock, Profit aadi) se ek tarah ki salah dekho.'],
+  ['The button under an advice opens the right screen for you.','सलाह के नीचे का बटन सही स्क्रीन खोल देता है।','Salah ke neeche ka button sahi screen khol deta hai.'],
+  ['Advice needs some days of data. A new account has little to show.','सलाह के लिए कुछ दिन का डेटा चाहिए। नए अकाउंट में दिखाने को कम होता है।','Salah ke liye kuch din ka data chahiye. Naye account mein dikhane ko kam hota hai.']]},
+ rep_daily:{t:['Daily report','रोज़ की रिपोर्ट','Daily report'],p:[
+  ['Pick a day to see sales, profit and money received.','दिन चुनें और बिक्री, मुनाफ़ा व आया पैसा देखें।','Din chuno aur sale, profit aur aaya paisa dekho.'],
+  ['Profit is an estimate: selling rate minus the average buying cost.','मुनाफ़ा अनुमान है: बिक्री रेट में से औसत ख़रीद लागत घटाकर।','Profit andaza hai: selling rate mein se average kharid cost ghatakar.'],
+  ['The chart shows sales of the last 7 days. Show table gives the numbers.','चार्ट में पिछले 7 दिन की बिक्री दिखती है। Show table से आँकड़े दिखते हैं।','Chart mein pichhle 7 din ki sale dikhti hai. Show table se aankde dikhte hain.'],
+  ['Top items lists the best sellers.','Top items में सबसे ज़्यादा बिकने वाले आइटम दिखते हैं।','Top items mein sabse zyada bikne wale item dikhte hain.'],
+  ['Copy the summary or send it on WhatsApp.','सारांश कॉपी करें या WhatsApp पर भेजें।','Summary copy karo ya WhatsApp par bhejo.']]},
+ rep_profit:{t:['Item profit','आइटम का मुनाफ़ा','Item profit'],p:[
+  ['Pick Today, 7 days, 30 days or your own dates.','Today, 7 days, 30 days चुनें या अपनी तारीख़ें डालें।','Today, 7 days, 30 days chuno ya apni dates daalo.'],
+  ['Items are listed by most profit. Switch to best margin to see the best percentage.','आइटम सबसे ज़्यादा मुनाफ़े के क्रम में दिखते हैं। Best margin से सबसे अच्छा प्रतिशत देखें।','Item sabse zyada profit ke kram mein dikhte hain. Best margin se sabse achha percentage dekho.'],
+  ['Profit = selling rate (after discount, without GST) minus average buying cost.','मुनाफ़ा = बिक्री रेट (छूट के बाद, GST के बिना) − औसत ख़रीद लागत।','Profit = selling rate (discount ke baad, GST ke bina) minus average kharid cost.'],
+  ['Use it to decide which items to stock more.','इससे तय करें कि किस आइटम का ज़्यादा स्टॉक रखना है।','Isse tay karo ki kis item ka zyada stock rakhna hai.'],
+  ['Download Excel saves the list.','Download Excel से सूची फ़ाइल में मिलती है।','Download Excel se list file mein milti hai.']]},
+ rep_pay:{t:['Payment report','भुगतान रिपोर्ट','Payment report'],p:[
+  ['It shows how much came as Cash, UPI and Udhaar.','इसमें दिखता है कि कितना Cash, UPI और Udhaar में आया।','Isme dikhta hai ki kitna Cash, UPI aur Udhaar mein aaya.'],
+  ['Pick Today, 7 days, 30 days or your own dates.','Today, 7 days, 30 days चुनें या अपनी तारीख़ें डालें।','Today, 7 days, 30 days chuno ya apni dates daalo.'],
+  ['New bills save Cash or UPI. Older bills are counted as Cash.','नए बिल में Cash या UPI दर्ज होता है। पुराने बिल Cash गिने जाते हैं।','Naye bill mein Cash ya UPI darj hota hai. Purane bill Cash gine jate hain.'],
+  ['Use it to match your cash box and your UPI app at night.','रात को इससे अपने गल्ले और UPI ऐप का मिलान करें।','Raat ko isse apne galle aur UPI app ka milan karo.'],
+  ['Copy the summary or send it on WhatsApp.','सारांश कॉपी करें या WhatsApp पर भेजें।','Summary copy karo ya WhatsApp par bhejo.']]},
+ rep_reorder:{t:['Reorder suggestions','दोबारा मँगाने के सुझाव','Reorder suggestions'],p:[
+  ['It tells which items will finish soon, so you can order in time.','यह बताता है कि कौन से आइटम जल्दी ख़त्म होंगे, ताकि समय पर मँगा सकें।','Ye batata hai kaun se item jaldi khatam honge, taaki samay par mangwa sako.'],
+  ['It uses your average daily sale of the last 7 days.','यह पिछले 7 दिन की औसत रोज़ की बिक्री इस्तेमाल करता है।','Ye pichhle 7 din ki average roz ki sale use karta hai.'],
+  ['Keep stock for sets how many days of stock you want. Items that will run out before that are listed.','Keep stock for में चुनें कि कितने दिन का स्टॉक रखना है। उससे पहले ख़त्म होने वाले आइटम दिखते हैं।','Keep stock for mein chuno ki kitne din ka stock rakhna hai. Usse pehle khatam hone wale item dikhte hain.'],
+  ['Each line shows daily sale, stock you have and how much to order.','हर लाइन में रोज़ की बिक्री, मौजूदा स्टॉक और कितना मँगाना है, दिखता है।','Har line mein roz ki sale, maujooda stock aur kitna mangana hai, dikhta hai.'],
+  ['It needs a few days of sales first. Copy the order list or send it on WhatsApp.','पहले कुछ दिन की बिक्री ज़रूरी है। ऑर्डर सूची कॉपी करें या WhatsApp पर भेजें।','Pehle kuch din ki sale zaroori hai. Order list copy karo ya WhatsApp par bhejo.']]},
+ rep_dead:{t:['Dead stock','रुका हुआ माल','Dead stock'],p:[
+  ['These are items lying on the shelf without selling. Your money is stuck in them.','ये वे आइटम हैं जो शेल्फ़ पर पड़े हैं और बिक नहीं रहे। आपका पैसा इनमें फँसा है।','Ye wo item hain jo shelf par pade hain aur bik nahi rahe. Aapka paisa inme phansa hai.'],
+  ['Choose 30, 60 or 90 days, or Never sold.','30, 60 या 90 दिन चुनें, या Never sold।','30, 60 ya 90 din chuno, ya Never sold.'],
+  ['Money stuck is counted at your buying cost.','फँसा पैसा आपकी ख़रीद लागत पर गिना जाता है।','Phansa paisa aapki kharid cost par gina jata hai.'],
+  ['The days count from the last sale. If it never sold, from the first purchase.','दिन आख़िरी बिक्री से गिने जाते हैं। कभी न बिका हो तो पहली ख़रीद से।','Din aakhri sale se gine jate hain. Kabhi na bika ho to pehli kharid se.'],
+  ['Give a small discount or stop reordering these items.','इन आइटम पर थोड़ी छूट दें या दोबारा मँगाना बंद करें।','In item par thodi chhoot do ya dobara mangana band karo.']]},
+ rep_export:{t:['Excel report','Excel रिपोर्ट','Excel report'],p:[
+  ['Pick a start date and an end date.','शुरू और आख़िरी तारीख़ चुनें।','Shuru aur aakhri date chuno.'],
+  ['The boxes show a quick preview of the totals.','बॉक्स में कुल जोड़ का पूर्वावलोकन दिखता है।','Boxes mein total ka preview dikhta hai.'],
+  ['Download Excel gives a summary, every bill and every item sold or bought.','Download Excel से सारांश, हर बिल और बिके या ख़रीदे हर आइटम की फ़ाइल मिलती है।','Download Excel se summary, har bill aur bike ya kharide har item ki file milti hai.'],
+  ['Returns are included too.','रिटर्न भी शामिल रहते हैं।','Returns bhi shamil rehte hain.'],
+  ['Send the file to your accountant.','फ़ाइल अपने अकाउंटेंट को भेजें।','File apne accountant ko bhejo.']]},
+ rep_fin:{t:['Financials','वित्तीय रिपोर्ट','Financials'],p:[
+  ['Pick the month and tap Make financials.','महीना चुनें और Make financials दबाएँ।','Mahina chuno aur Make financials dabao.'],
+  ['The app first asks for expenses such as rent and salary, then cash and capital.','ऐप पहले किराया, वेतन जैसे ख़र्चे पूछता है, फिर नकद और पूँजी।','App pehle kiraya, salary jaise kharche poochta hai, phir cash aur capital.'],
+  ['You get a Profit and Loss statement and a Balance Sheet in the usual format for a proprietorship shop.','आपको प्रोप्राइटरशिप दुकान के सामान्य फ़ॉर्मेट में Profit and Loss और Balance Sheet मिलती है।','Aapko proprietorship dukaan ke normal format mein Profit and Loss aur Balance Sheet milti hai.'],
+  ['The figures come from your sales and purchases. Check the expenses you typed.','आँकड़े आपकी बिक्री और ख़रीद से बनते हैं। डाले हुए ख़र्चे जाँच लें।','Aankde aapki sale aur kharid se bante hain. Daale hue kharche jaanch lo.'],
+  ['Download the Excel file for your accountant.','अकाउंटेंट के लिए Excel फ़ाइल डाउनलोड करें।','Accountant ke liye Excel file download karo.']]},
+ saleRet:{t:['Sales return','बिक्री वापसी','Sales return'],p:[
+  ['Use this when a customer brings goods back.','ग्राहक माल वापस लाए तब इसका इस्तेमाल करें।','Customer maal wapas laye tab iska use karo.'],
+  ['Type the bill number if you know it, or the customer name.','बिल नंबर पता हो तो लिखें, या ग्राहक का नाम।','Bill number pata ho to likho, ya customer ka naam.'],
+  ['Scan or pick the returned items and enter the quantity.','लौटे हुए आइटम स्कैन करें या चुनें और मात्रा डालें।','Laute hue item scan karo ya chuno aur quantity daalo.'],
+  ['Stock goes up again and the customer account is corrected by itself.','स्टॉक फिर बढ़ता है और ग्राहक का खाता अपने-आप ठीक हो जाता है।','Stock phir badhta hai aur customer ka khata apne aap theek ho jata hai.'],
+  ['Choose how the money is settled and save.','चुनें कि पैसा कैसे निपटाना है और सेव करें।','Chuno ki paisa kaise nipatana hai aur save karo.']]},
+ purRet:{t:['Purchase return','ख़रीद वापसी','Purchase return'],p:[
+  ['Use this when you send goods back to a supplier.','सप्लायर को माल वापस भेजें तब इसका इस्तेमाल करें।','Supplier ko maal wapas bhejo tab iska use karo.'],
+  ['Type the supplier name and the supplier bill number if you have it.','सप्लायर का नाम और, हो तो, सप्लायर बिल नंबर लिखें।','Supplier ka naam aur, ho to, supplier bill number likho.'],
+  ['Scan or pick the items you are sending back and enter the quantity.','वापस भेजे जा रहे आइटम स्कैन करें या चुनें और मात्रा डालें।','Wapas bheje ja rahe item scan karo ya chuno aur quantity daalo.'],
+  ['Stock goes down and the supplier account is corrected by itself.','स्टॉक घटता है और सप्लायर का खाता अपने-आप ठीक हो जाता है।','Stock ghatta hai aur supplier ka khata apne aap theek ho jata hai.'],
+  ['Choose how the money is settled and save.','चुनें कि पैसा कैसे निपटाना है और सेव करें।','Chuno ki paisa kaise nipatana hai aur save karo.']]},
+ biz:{t:['Business details','बिज़नेस की जानकारी','Business details'],p:[
+  ['The business name shows at the top of the app and on every PDF bill.','बिज़नेस का नाम ऐप के ऊपर और हर PDF बिल पर आता है।','Business ka naam app ke upar aur har PDF bill par aata hai.'],
+  ['Write the name and address in English. PDF bills cannot print Hindi letters.','नाम और पता अंग्रेज़ी में लिखें। PDF बिल में हिंदी अक्षर नहीं छपते।','Naam aur address English mein likho. PDF bill mein Hindi akshar nahi chhapte.'],
+  ['Add the phone number so customers can reach you.','फ़ोन नंबर डालें ताकि ग्राहक आपसे जुड़ सकें।','Phone number daalo taaki customer aapse jud sakein.'],
+  ['Add the GSTIN only if you have one.','GSTIN हो तभी डालें।','GSTIN ho tabhi daalo.'],
+  ['Tap Save. The change shows on new bills.','Save दबाएँ। बदलाव नए बिल पर दिखता है।','Save dabao. Badlav naye bill par dikhta hai.']]},
+ sub:{t:['Subscription','सब्सक्रिप्शन','Subscription'],p:[
+  ['This shows your plan status and the next due date.','यहाँ आपके प्लान की स्थिति और अगली देय तारीख़ दिखती है।','Yahan aapke plan ki sthiti aur agli due date dikhti hai.'],
+  ['A new account gets a free trial of 7 days.','नए अकाउंट को 7 दिन का मुफ़्त ट्रायल मिलता है।','Naye account ko 7 din ka free trial milta hai.'],
+  ['Tap Pay now and pay with the UPI QR shown.','Pay now दबाएँ और दिखाए गए UPI QR से भुगतान करें।','Pay now dabao aur dikhaye gaye UPI QR se payment karo.'],
+  ['The admin checks the payment and extends your plan.','एडमिन भुगतान जाँचकर आपका प्लान बढ़ा देता है।','Admin payment jaanchkar aapka plan badha deta hai.'],
+  ['Your data stays safe even if the plan ends.','प्लान ख़त्म होने पर भी आपका डेटा सुरक्षित रहता है।','Plan khatam hone par bhi aapka data surakshit rehta hai.']]},
+ staff:{t:['Staff','स्टाफ','Staff'],p:[
+  ['Staff can make bills, add purchases, add new items and count stock.','स्टाफ बिल बना सकता है, ख़रीद जोड़ सकता है, नया आइटम जोड़ सकता है और स्टॉक गिन सकता है।','Staff bill bana sakta hai, kharid jod sakta hai, naya item jod sakta hai aur stock gin sakta hai.'],
+  ['Staff cannot see buying rates, stock value, profit or reports.','स्टाफ ख़रीद रेट, स्टॉक की क़ीमत, मुनाफ़ा या रिपोर्ट नहीं देख सकता।','Staff kharid rate, stock ki keemat, profit ya reports nahi dekh sakta.'],
+  ['Tap Staff ka code banao and send the code on WhatsApp.','Staff ka code banao दबाएँ और कोड WhatsApp पर भेजें।','Staff ka code banao dabao aur code WhatsApp par bhejo.'],
+  ['The staff member opens the link, taps Create account and enters the code and an email.','स्टाफ लिंक खोलकर नया अकाउंट बनाता है और कोड व ईमेल डालता है।','Staff link kholkar naya account banata hai aur code aur email daalta hai.'],
+  ['You can stop a staff member any time from the list below.','आप नीचे की सूची से कभी भी किसी स्टाफ को रोक सकते हैं।','Aap neeche ki list se kabhi bhi kisi staff ko rok sakte ho.']]}
+};
+function helpChip(k){ return `<button type="button" class="helpchip" data-help="${k}">${T('Help','मदद','Help')}</button>`; }
+function showHelp(h,back){
+  openModal(`<h3>${esc(T(...h.t))}</h3><ol class="helplist">${h.p.map(x=>`<li>${esc(T(...x))}</li>`).join('')}</ol><button type="button" class="btn" id="hl_close">${T('Got it','समझ गया','Samajh gaya')}</button>`);
+  $('#hl_close').onclick=()=>{ if(back) back(); else closeModal(); };
 }
-function guideButtons(back){ return guideList().map(g=>`<button type="button" class="guide" data-guide="${g.id}" data-back="${back||''}">${esc(T(...g.t))}</button>`).join(''); }
-function openHelp(){
-  openModal(`<h3>${T('How do I...?','कैसे करें...?','Kaise karein...?')}</h3><div class="guides">${guideButtons('help')}</div><button type="button" class="btn line" id="hp_close">${T('Close','बंद करें','Band karo')}</button>`);
-  $('#hp_close').onclick=closeModal;
+const HELP_BACK={saleRet:()=>openReturn('sale',true),purRet:()=>openReturn('purchase',true)};
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-help]'); if(b&&HELP[b.dataset.help]) showHelp(HELP[b.dataset.help],HELP_BACK[b.dataset.help]); });
+function mountHelp(){
+  const hd=(sel,key,idx)=>{ const el=idx!=null?$$(sel)[idx]:$(sel); if(!el||el.querySelector('[data-help]')) return; el.classList.add('hh'); el.insertAdjacentHTML('beforeend',helpChip(key)); };
+  const bar=(tab,key)=>{ const el=$(tab); if(el&&!el.querySelector(':scope>.helpbar')) el.insertAdjacentHTML('afterbegin','<div class="helpbar">'+helpChip(key)+'</div>'); };
+  hd('#tab-sale h2','sale'); hd('#tab-purchase h2','buy'); bar('#tab-stock','stock'); bar('#tab-baaki','ledger');
+  hd('#rep-daily h2','rep_daily'); hd('#rep-profit h2','rep_profit'); hd('#rep-pay h2','rep_pay'); hd('#rep-stk h2','rep_reorder',0); hd('#rep-stk h2','rep_dead',1); hd('#rep-export h2','rep_export'); hd('#rep-fin h2','rep_fin');
+  const ph=(id,key)=>{ const el=$(id); if(el){ const h=el.closest('.panel').querySelector('h2'); if(h&&!h.querySelector('[data-help]')){ h.classList.add('hh'); h.insertAdjacentHTML('beforeend',helpChip(key)); } } };
+  ph('#bizName','biz'); ph('#subStatus','sub'); ph('#staffList','staff');
 }
-document.addEventListener('click',e=>{ const b=e.target.closest('[data-guide]'); if(b) openGuide(b.dataset.guide,b.dataset.back); const g=e.target.closest('[data-go]'); if(g) showTab(g.dataset.go); });
 let saathiTopic='all';
 const SAATHI_TOPICS=[['all','All advice','सारी सलाह','Saari salah'],['sales','Sales','बिक्री','Sales'],['stock','Stock','स्टॉक','Stock'],['profit','Profit','मुनाफ़ा','Profit'],['slow','Slow items','धीमा माल','Slow maal'],['due','Payments','भुगतान','Payments'],['buy','Buying','खरीद','Kharidi'],['exp','Expenses','खर्चे','Kharche']];
 function renderSaathi(){
   if(ROLE!=='owner'||curTab!=='saathi') return;
   const all=saathiInsights(), list=saathiTopic==='all'?all:all.filter(x=>x.topic===saathiTopic);
   const goName={stock:['Open Stock','स्टॉक खोलें','Stock kholo'],purchase:['Open Buy','Buy खोलें','Buy kholo'],baaki:['Open Ledger','Ledger खोलें','Ledger kholo'],today:['Open Reports','Reports खोलें','Reports kholo']};
-  $('#saathiBody').innerHTML=`<div class="panel saathi-hi"><h2>${T('Business Saathi','बिज़नेस साथी','Business Saathi')}</h2>
+  $('#saathiBody').innerHTML=`<div class="panel saathi-hi"><h2 class="hh">${T('Business Saathi','बिज़नेस साथी','Business Saathi')}${helpChip('saathi')}</h2>
       <div class="hint">${T('I read your sales, stock, payments and expenses and tell you what to do next. Advice updates as you add data.','मैं आपकी बिक्री, स्टॉक, भुगतान और खर्चे पढ़कर बताता हूँ कि आगे क्या करना चाहिए। डेटा जुड़ने पर सलाह बदलती है।','Main aapki sale, stock, payments aur kharche padhkar batata hoon ki aage kya karna chahiye. Data judne par salah badalti hai.')}</div>
       <div class="chips">${SAATHI_TOPICS.map(t=>`<button type="button" class="chipbtn" data-topic="${t[0]}" aria-pressed="${t[0]===saathiTopic}">${esc(T(t[1],t[2],t[3]))}</button>`).join('')}</div></div>
-    ${list.length?list.map(x=>`<div class="ins ${x.lvl}"><b>${esc(x.title)}</b><p>${esc(x.text).replace(/\n/g,'<br>')}</p>${x.go&&goName[x.go]?`<button type="button" class="btn sm line" data-go="${x.go}">${esc(T(...goName[x.go]))}</button>`:''}</div>`).join(''):`<div class="panel"><div class="empty">${T('Nothing to flag here right now. Good.','अभी यहाँ कुछ चिंता की बात नहीं है। बढ़िया।','Abhi yahan chinta ki baat nahi hai. Badhiya.')}</div></div>`}
-    <div class="panel"><h2>${T('How do I...?','कैसे करें...?','Kaise karein...?')}</h2><div class="guides">${guideButtons('')}</div></div>`;
+    ${list.length?list.map(x=>`<div class="ins ${x.lvl}"><b>${esc(x.title)}</b><p>${esc(x.text).replace(/\n/g,'<br>')}</p>${x.go&&goName[x.go]?`<button type="button" class="btn sm line" data-go="${x.go}">${esc(T(...goName[x.go]))}</button>`:''}</div>`).join(''):`<div class="panel"><div class="empty">${T('Nothing to flag here right now. Good.','अभी यहाँ कुछ चिंता की बात नहीं है। बढ़िया।','Abhi yahan chinta ki baat nahi hai. Badhiya.')}</div></div>`}`;
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-topic]'); if(b){ saathiTopic=b.dataset.topic; renderSaathi(); } });
 
@@ -2577,7 +2664,7 @@ function showTab(name){
   curTab=name;
   $$('.nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===name)));
   $$('.tab').forEach(t=>t.hidden = t.id!=='tab-'+name);
-  scrollTo(0,0); if(name==='today') setRep(repView); if(name==='setup' && typeof renderSetup==='function') renderSetup(); if(name==='saathi') renderSaathi();
+  scrollTo(0,0); if(name==='purchase'&&mfrOwner()) MF.preload(); if(name==='today') setRep(repView); if(name==='setup' && typeof renderSetup==='function') renderSetup(); if(name==='saathi') renderSaathi();
   if(name==='make' && typeof MF!=='undefined') MF.show();
   if(name==='support' && typeof renderSupport==='function') renderSupport(); if(name==='inbox' && typeof renderInbox==='function') renderInbox();
   if(matchMedia('(pointer:fine)').matches){ const f={sale:'#saleScan',purchase:'#purScan',stock:'#stockScan'}[name]; if(f) $(f).focus(); }
@@ -2982,6 +3069,7 @@ Object.assign(D,{
 "Naya code bhej diya.":["A new code has been sent.","नया कोड भेज दिया।","Naya code bhej diya."],
 "Code galat hai ya purana ho gaya. Naya code mangwao.":["The code is wrong or expired. Ask for a new code.","कोड ग़लत है या पुराना हो गया। नया कोड मँगाएँ।","Code galat hai ya purana ho gaya. Naya code mangwao."],
 "Bahar jaane ke liye dobara back dabao":["Press back again to exit","बाहर जाने के लिए फिर से back दबाएँ","Bahar jaane ke liye dobara back dabao"],
+"Welcome":["Welcome","स्वागत है","Swagat hai"],"Who are you? Tap one to continue.":["Who are you? Tap one to continue.","आप कौन हैं? आगे बढ़ने के लिए एक चुनें।","Aap kaun ho? Aage badhne ke liye ek chuno."],"Retailer":["Retailer","दुकानदार","Retailer"],"Manufacturer":["Manufacturer","निर्माता","Manufacturer"],"Shop: billing, stock, purchases and khata":["Shop: billing, stock, purchases and khata","दुकान: बिलिंग, स्टॉक, ख़रीद और खाता","Dukaan: billing, stock, kharid aur khata"],"Make products from raw material, with costing, plus all shop features":["Make products from raw material, with costing, plus all shop features","कच्चे माल से प्रोडक्ट बनाएँ, लागत के साथ, और दुकान के सारे फ़ीचर","Raw material se product banao, costing ke saath, aur dukaan ke saare features"],"Change":["Change","बदलें","Badlo"],
 "Help":["Help","मदद","Help"],"Ledger":["Ledger","खाता","Ledger"],"Khata":["Accounts","खाता-बही","Khata"],"Saathi":["Saathi","साथी","Saathi"],"Salah":["Advice","सलाह","Salah"],
 "Naya version aaya hai. Update karne par app dobara khulegi.":["A new version is available. The app will reopen when you update.","नया वर्ज़न आया है। अपडेट करने पर ऐप दोबारा खुलेगी।","Naya version aaya hai. Update karne par app dobara khulegi."],
 "Update karo":["Update","अपडेट करें","Update karo"],"Dekho":["View","देखें","Dekho"],
@@ -3214,7 +3302,7 @@ function pushSentinel(){ try{ history.pushState({k:'khata'},'',location.href); }
   window.addEventListener('popstate',()=>{
     if(!$('#modal').hidden){ closeModal(); pushSentinel(); return; }
     if(!$('#gate').hidden){
-      if(!$('#gLogin').hidden||!$('#gLoading').hidden){ if(Date.now()-exitArmed<2500){ history.back(); return; } exitArmed=Date.now(); toast('Bahar jaane ke liye dobara back dabao'); pushSentinel(); return; }
+      if(!$('#gLogin').hidden||!$('#gLoading').hidden||!$('#gChoose').hidden){ if(Date.now()-exitArmed<2500){ history.back(); return; } exitArmed=Date.now(); toast('Bahar jaane ke liye dobara back dabao'); pushSentinel(); return; }
       pending=null; showGate('login'); pushSentinel(); return;
     }
     const home=ROLE?'sale':'setup';
@@ -3231,15 +3319,18 @@ try{ Object.keys(localStorage).filter(k=>/^sb-.*-auth-token/.test(k)).forEach(k=
 let sb=null, recovering=false;
 let BT=(()=>{ try{ return localStorage.getItem('khata_bt')==='manufacturer'?'manufacturer':'retailer'; }catch(e){ return 'retailer'; } })();
 function setBT(t){ BT=t==='manufacturer'?'manufacturer':'retailer'; try{ localStorage.setItem('khata_bt',BT); }catch(e){}
-  $$('#btSeg [data-bt]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bt===BT))); }
-document.addEventListener('click',e=>{ const b=e.target.closest('#btSeg [data-bt]'); if(b) setBT(b.dataset.bt); });
-const gateViews={loading:'gLoading',login:'gLogin',mfa:'gMfa',signup:'gSignup',forgot:'gForgot',recover:'gRecover',claim:'gClaim',blocked:'gBlocked',otp:'gOtp'};
+  $('#btName').textContent=BT==='manufacturer'?T('Manufacturer account','निर्माता अकाउंट','Manufacturer account'):T('Retailer account','दुकानदार अकाउंट','Retailer account'); }
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-pickbt]'); if(b){ setBT(b.dataset.pickbt); try{ sessionStorage.setItem('khata_bt_ok','1'); }catch(x){} showGate('login'); return; }
+  if(e.target.closest('#btChange')) showGate('choose'); });
+const btPicked=()=>{ try{ return sessionStorage.getItem('khata_bt_ok')==='1'; }catch(e){ return false; } };
+const gateViews={loading:'gLoading',choose:'gChoose',login:'gLogin',mfa:'gMfa',signup:'gSignup',forgot:'gForgot',recover:'gRecover',claim:'gClaim',blocked:'gBlocked',otp:'gOtp'};
 function gateMsg(t,ok){ const m=$('#gMsg'); m.textContent=t||''; m.className='gmsg'+(ok?' ok':''); }
 function showGate(view,msg,ok){
   $('#appRoot').hidden=true; $('#gate').hidden=false;
   for(const k in gateViews) $('#'+gateViews[k]).hidden=(k!==view);
-  $('#gFeat').hidden=(view!=='login');
-  $('#btSeg').hidden=!(view==='login'||view==='signup');
+  $('#gFeat').hidden=!(view==='login'||view==='choose');
+  $('#btBadge').hidden=!(view==='login'||view==='signup'); if(view==='login'||view==='signup') setBT(BT);
   gateMsg(msg||'',ok);
 }
 const niceErr=m=>{
@@ -3563,7 +3654,7 @@ document.addEventListener('click',async e=>{
   if(a==='reject'||a==='pause') confirmTap(b,'Tap again to confirm',go); else go();
 });
 
-async function enter(){
+async function enter(check){
   $('#payWall').hidden=true; showGate('loading');
   const r=await sb.rpc('my_context');
   if(r.error){ showGate('login','Connect nahi ho paya: '+niceErr(r.error.message)); return; }
@@ -3574,6 +3665,12 @@ async function enter(){
     const a=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
     if(a.data&&a.data.nextLevel==='aal2'&&a.data.currentLevel!=='aal2'){ showGate('mfa'); return; }
   }
+  const real=(CTX.member&&CTX.member.btype)||'retailer';
+  if(check&&CTX.member&&!CTX.is_admin&&real!==BT){
+    try{ await sb.auth.signOut(); }catch(e){}
+    showGate('login',real==='manufacturer'?T('This is a Manufacturer account. Tap Change above and choose Manufacturer.','यह निर्माता अकाउंट है। ऊपर Change दबाकर Manufacturer चुनें।','Ye Manufacturer account hai. Upar Change dabakar Manufacturer chuno.'):T('This is a Retailer account. Tap Change above and choose Retailer.','यह दुकानदार अकाउंट है। ऊपर Change दबाकर Retailer चुनें।','Ye Retailer account hai. Upar Change dabakar Retailer chuno.'));
+    return;
+  }
   if(CTX.member&&CTX.member.btype&&CTX.member.btype!==BT) setBT(CTX.member.btype);
   if(CTX.member&&CTX.sub&&CTX.sub.blocked&&!CTX.is_admin){ showPayWall(); return; }
   startApp();
@@ -3582,10 +3679,13 @@ async function enter(){
 let mfLoading=null;
 function loadMfModule(){
   if(typeof MF!=='undefined'||mfLoading) return;
-  window.SK={esc,money,toast,openModal,closeModal,openScanner,units:()=>UNITS,sb:()=>sb,stock:()=>STOCK,tab:()=>curTab};
+  window.SK={esc,money,toast,openModal,closeModal,openScanner,units:()=>UNITS,sb:()=>sb,stock:()=>STOCK,tab:()=>curTab,lang:()=>LANG,help:h=>showHelp(h),find:findByCode,
+    // name of a barcode from the shared catalogue or the product list (no price is known there)
+    nameOf:async code=>{ try{ const r=await sb.from('catalogue').select('name,unit').eq('barcode',code).maybeSingle(); if(r.data) return r.data; }catch(e){} const n=await bcName(code); return n?{name:n,unit:'pcs'}:null; }};
   mfLoading=new Promise(res=>{ const sc=document.createElement('script'); sc.src='manufacturing.js?v='+encodeURIComponent(APP_V); sc.onload=res; sc.onerror=()=>{ mfLoading=null; toast('Could not load the Manufacturing section'); res(); }; document.head.appendChild(sc); });
 }
 function startApp(){
+  mountHelp();
   const m=CTX.member&&CTX.member.member_active&&CTX.member.business_active?CTX.member:null;
   ROLE=m?m.role:'';
   BIZ=m?{name:m.name,address:m.address,phone:m.phone,gstin:m.gstin}:{name:'',address:'',phone:'',gstin:''};
@@ -3600,7 +3700,6 @@ function startApp(){
   $('#navBar .mf-tab').hidden=!(ROLE==='owner'&&BTYPE==='manufacturer');
   if(ROLE==='owner'&&BTYPE==='manufacturer') loadMfModule();
   $('#navBar .support-tab').hidden=!ROLE; $('#navBar .inbox-tab').hidden=!(CTX&&CTX.is_admin);
-  $('#helpBtn').hidden=!ROLE;
   $('#fabChat').hidden=!ROLE;
   if(ROLE) bcIdle();
   showTab(ROLE?'sale':'setup'); subUI();
@@ -3621,7 +3720,7 @@ function startApp(){
   if(ROLE==='owner') db.collection('fin').onSnapshot(snap=>{ S.fin={}; snap.docs.forEach(d=>{ S.fin[d.id]=d.data(); }); renderFin(); },()=>{});
   renderSetup(); renderSaleTotals();
 }
-async function logout(){ try{ await sb.auth.signOut(); }catch(e){} location.reload(); }
+async function logout(){ try{ await sb.auth.signOut(); }catch(e){} try{ sessionStorage.removeItem('khata_bt_ok'); }catch(e){} location.reload(); }
 $$('[data-logout]').forEach(b=>b.addEventListener('click',logout));
 const val=id=>$('#'+id).value.trim();
 const goView=(v)=>()=>showGate(v);
@@ -3636,7 +3735,7 @@ $('#gLogin').addEventListener('submit',async e=>{
     if(/not confirmed/i.test(r.error.message||'')){ pending={code:'',name:'',email}; try{ await sb.auth.resend({type:'signup',email}); }catch(x){} showOtp(); return; }
     gateMsg(niceErr(r.error.message)); return;
   }
-  enter();
+  enter(true);
 });
 $('#gSignup').addEventListener('submit',async e=>{
   e.preventDefault(); gateMsg('');
@@ -3646,7 +3745,7 @@ $('#gSignup').addEventListener('submit',async e=>{
   if(ck.error){ const o=await sb.rpc('check_invite',{p_code:code}); ck={data:o.data?{role:o.data,btype:'retailer'}:null,error:o.error}; }
   if(ck.error||!ck.data){ gateMsg('Code galat hai ya pehle use ho chuka hai.'); return; }
   role=ck.data.role; bt=ck.data.btype||'retailer';
-  if(bt!==BT){ gateMsg(bt==='manufacturer'?'This code is for a Manufacturer account. Choose Manufacturer above.':'This code is for a Retailer account. Choose Retailer above.'); return; }
+  if(bt!==BT){ gateMsg(bt==='manufacturer'?'This code is for a Manufacturer account. Tap Change above and choose Manufacturer.':'This code is for a Retailer account. Tap Change above and choose Retailer.'); return; }
   if(role==='owner'&&!name){ gateMsg('Naye vendor ke liye business ka naam daalo.'); return; }
   const r=await sb.auth.signUp({email,password});
   if(r.error){ gateMsg(niceErr(r.error.message)); return; }
@@ -3716,7 +3815,6 @@ $('#gRecover').addEventListener('submit',async e=>{
 });
 
 /* account menu */
-$('#helpBtn').onclick=openHelp;
 $('#menuBtn').onclick=async()=>{
   const u=await sb.auth.getUser(); const email=(u.data&&u.data.user&&u.data.user.email)||'';
   openModal(`<h3>Account</h3>
@@ -4359,7 +4457,7 @@ async function boot(){
   let sess=null;
   try{ const r=await sb.auth.getSession(); sess=r.data&&r.data.session; }catch(e){}
   if(recovering&&sess){ showGate('recover'); return; }
-  if(!sess){ showGate('login'); return; }
+  if(!sess){ showGate(btPicked()?'login':'choose'); return; }
   enter();
 }
 showGate('loading');
