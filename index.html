@@ -822,7 +822,7 @@ main{padding-bottom:130px}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-11-29.2';
+const APP_V='2026-11-29.3';
 let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
@@ -888,6 +888,7 @@ function findProducts(q){
   q = q.trim().toLowerCase(); if(!q) return [];
   return S.products.filter(p=> (p.name||'').toLowerCase().includes(q) || (p.barcode||'').includes(q)).slice(0,6);
 }
+const mfrOwner=()=>ROLE==='owner'&&BTYPE==='manufacturer'&&typeof MF!=='undefined';
 function bindScan(ctx,input,sug,onPickCtx){
   const hide=()=>{ if(sug){ sug.hidden=true; sug.innerHTML=''; } };
   input.addEventListener('input',()=>{
@@ -904,12 +905,20 @@ function bindScan(ctx,input,sug,onPickCtx){
   input.addEventListener('keydown',e=>{
     if(e.key!=='Enter') return; e.preventDefault();
     const v=input.value.trim(); if(!v) return;
-    const exact=findByCode(v);
-    if(exact){ input.value=''; hide(); pick(ctx,exact); return; }
-    const list=findProducts(v);
-    if(list.length===1){ input.value=''; hide(); pick(ctx,list[0]); return; }
-    if(/^\d{6,}$/.test(v)){ input.value=''; hide(); handleCode(ctx,v); return; }
-    if(!list.length) toast('No item found. Use Add item to create it.');
+    const normal=()=>{
+      const exact=findByCode(v);
+      if(exact){ input.value=''; hide(); pick(ctx,exact); return; }
+      const list=findProducts(v);
+      if(list.length===1){ input.value=''; hide(); pick(ctx,list[0]); return; }
+      if(/^\d{6,}$/.test(v)){ input.value=''; hide(); handleCode(ctx,v); return; }
+      if(!list.length) toast('No item found. Use Add item to create it.');
+    };
+    // a manufacturer's raw material barcode is recognised before the normal item search
+    if(ctx==='purchase'&&mfrOwner()&&/^[0-9A-Za-z]{4,}$/.test(v)){
+      MF.probe(v).then(r=>{ if(r){ input.value=''; hide(); beep(true); MF.rawForm(r); } else normal(); });
+      return;
+    }
+    normal();
   });
   input.addEventListener('blur',()=>setTimeout(hide,150));
 }
@@ -1035,6 +1044,7 @@ function onCamCode(ctx,code,force){
   if(!force&&!camVoteOk(code)) return;
   const now=Date.now(); if(camSeen[code]&&now-camSeen[code]<2500) return; camSeen[code]=now;
   if(String(ctx).indexOf('mf')===0){ beep(true); stopCam(); closeModal(); if(typeof MF!=='undefined') MF.onScan(ctx,code); return; }
+  const normal=()=>{
   const p=findByCode(code);
   if(p){
     beep(true);
@@ -1043,6 +1053,12 @@ function onCamCode(ctx,code,force){
   }
   if(ctx==='ret'){ toast('Ye item list mein nahi hai'); return; }
   stopCam(); closeModal(); handleCode(ctx,code);
+  };
+  if(ctx==='purchase'&&mfrOwner()){
+    MF.probe(code).then(r=>{ if(r){ beep(true); stopCam(); closeModal(); MF.rawForm(r); } else normal(); });
+    return;
+  }
+  normal();
 }
 async function openScanner(ctx){
   ensureAudio(); camSeen={};
@@ -3566,7 +3582,7 @@ async function enter(){
 let mfLoading=null;
 function loadMfModule(){
   if(typeof MF!=='undefined'||mfLoading) return;
-  window.SK={esc,money,toast,openModal,closeModal,openScanner,sb:()=>sb,stock:()=>STOCK,tab:()=>curTab};
+  window.SK={esc,money,toast,openModal,closeModal,openScanner,units:()=>UNITS,sb:()=>sb,stock:()=>STOCK,tab:()=>curTab};
   mfLoading=new Promise(res=>{ const sc=document.createElement('script'); sc.src='manufacturing.js?v='+encodeURIComponent(APP_V); sc.onload=res; sc.onerror=()=>{ mfLoading=null; toast('Could not load the Manufacturing section'); res(); }; document.head.appendChild(sc); });
 }
 function startApp(){

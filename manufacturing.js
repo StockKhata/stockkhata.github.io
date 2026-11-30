@@ -5,12 +5,12 @@ const MF=(()=>{
   const FN='mf', KINDS=['rent','electricity','labour','transport','packaging','maintenance','other'];
   const KIND_NAME={rent:'Rent',electricity:'Electricity',labour:'Labour',transport:'Transportation',packaging:'Packaging',maintenance:'Maintenance',other:'Other'};
   const ERR={not_allowed:'This account cannot use Manufacturing.',rate_limited:'Too many requests. Wait a minute and try again.',bad_request:'Please check the details and try again.',
-    unmapped:'This barcode is not registered yet.',mapping_conflict:'This barcode is already linked to a different input code.',unit_conflict:'That code already exists with a different unit.',
-    unit_mismatch:'That unit does not fit this input (weight and volume cannot be mixed).',insufficient_stock:'Not enough input stock.',not_found:'Not found.',bad_qty:'Enter a valid quantity.',
-    bad_price:'Enter a valid amount.',bad_output:'Enter a valid output quantity.',bad_minutes:'Enter a valid time.',name_required:'Enter a name.',unknown_code:'Unknown input code.',
+    unmapped:'This barcode is not registered yet.',mapping_conflict:'This barcode is already linked to a different raw material code.',unit_conflict:'That code already exists with a different unit.',barcode_used:'This barcode already belongs to another item.',
+    unit_mismatch:'That unit does not fit this raw material (weight and volume cannot be mixed).',insufficient_stock:'Not enough raw material in stock.',not_found:'Not found.',bad_qty:'Enter a valid quantity.',
+    bad_price:'Enter a valid amount.',bad_output:'Enter a valid output quantity.',bad_minutes:'Enter a valid time.',name_required:'Enter a name.',unknown_code:'Unknown raw material code.',
     not_configured:'The manufacturing server keys are not set up yet. Ask the administrator.',net:'No connection to the manufacturing service. Check the internet and that the service is deployed.',server_error:'Something went wrong on the server. Try again.'};
   let ov=null, view='overview', tick=null, poll=null, ready=false, month=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}).slice(0,7);
-  let buy={idem:null,res:null}, fd=null;
+  let fd=null;
   const root=()=>document.getElementById('mfBody');
   const uid=()=>(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)).replace(/[^A-Za-z0-9-]/g,'');
   const msg=e=>ERR[e&&e.message]||ERR.server_error;
@@ -34,6 +34,7 @@ const MF=(()=>{
   }
   const codeOf=id=>ov&&ov.codes.find(c=>c.id===id);
   const prodName=id=>{ const p=ov&&ov.products.find(x=>x.id===id); return p?p.name:'(item removed)'; };
+  const prodMrp=id=>{ const p=ov&&ov.products.find(x=>x.id===id); return p&&p.mrp!=null?+p.mrp:0; };
   const prodStock=id=>{ const m=SK.stock(), s=m&&m.get(id); return s?s.qty:0; };
 
   /* ---------- shell ---------- */
@@ -45,7 +46,7 @@ const MF=(()=>{
       +'.mftbl{width:100%;border-collapse:collapse;font-size:14px}.mftbl td,.mftbl th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}.mftbl td:first-child,.mftbl th:first-child{text-align:left}';
     document.head.appendChild(s);
   }
-  const VIEWS=[['overview','Overview'],['formulas','Formulas'],['inputs','Inputs'],['batches','Production'],['costing','Costing']];
+  const VIEWS=[['overview','Overview'],['formulas','Formulas'],['batches','Production'],['costing','Costing']];
   function shell(){
     const r=root(); if(!r) return;
     r.innerHTML='<div class="subseg" id="mfSeg" role="group" aria-label="Manufacturing">'+VIEWS.map(([k,n])=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===view)+'">'+n+'</button>').join('')+'</div><div id="mfView"></div>';
@@ -61,7 +62,7 @@ const MF=(()=>{
   function paint(){
     const v=document.getElementById('mfView'); if(!v) return;
     if(!ov){ unavailable(); return; }
-    ({overview:pOverview,formulas:pFormulas,inputs:pInputs,batches:pBatches,costing:pCosting})[view](v);
+    ({overview:pOverview,formulas:pFormulas,batches:pBatches,costing:pCosting})[view](v);
   }
 
   /* ---------- overview ---------- */
@@ -69,7 +70,7 @@ const MF=(()=>{
     const run=ov.batches.filter(b=>b.status==='processing'), wait=ov.batches.filter(b=>b.status==='awaiting_confirm');
     const need=ov.formulas.filter(f=>f.active);
     v.innerHTML='<div class="tiles"><div class="tile"><small>Processing</small><b class="num">'+run.length+'</b></div><div class="tile"><small>Waiting for you</small><b class="num">'+wait.length+'</b></div>'
-      +'<div class="tile"><small>Input codes</small><b class="num">'+ov.codes.length+'</b></div></div>'
+      +'<div class="tile"><small>Raw materials</small><b class="num">'+ov.codes.length+'</b></div></div>'
       +(wait.length?'<div class="banner"><span>'+wait.length+' batch(es) finished and need the actual output to be confirmed.</span><button class="btn sm" data-go="batches" type="button">Open</button></div>':'')
       +'<div class="panel"><h2>What you can make now</h2>'+(need.length?need.map(f=>{
         const ready=f.potential.n>=1, lim=codeOf(f.potential.limit);
@@ -77,8 +78,12 @@ const MF=(()=>{
           +'<div style="text-align:right">'+(ready?'<span class="chip ok">'+fq(f.potential.n*f.out_qty)+' units possible</span>':'<span class="chip late">Incomplete inputs</span>')+'</div></div>'
           +(!ready&&lim?'<div class="hint">Waiting for more of input <b class="code">'+esc(lim.code)+'</b></div>':'')+'</div>'; }).join(''):empty('No formula yet. Create one in Formulas.'))+'</div>'
       +'<div class="panel"><h2>Processing now</h2>'+(run.length?run.map(batchCard).join(''):empty('Nothing is being produced right now.'))+'</div>'
+      +'<div class="panel"><h2>Raw material stock</h2><div class="hint">Buy raw material in the Buy tab: scan its barcode and the app shows your private code.</div>'+(ov.codes.length?ov.codes.map(c=>{ const res=ov.reserved[c.id]||0;
+        return '<div class="bill" data-c="'+esc(c.id)+'"><div class="mfrow"><div><b class="code">'+esc(c.code)+'</b><div class="hint">Available '+fq(c.on_hand)+' '+esc(c.unit)+' · in production '+fq(res)+' · average cost '+money(c.avg_cost)+' per '+esc(c.unit)+'</div></div>'
+          +'<button class="btn sm line" data-waste type="button">Wastage</button></div></div>'; }).join(''):empty('No raw material yet. Scan one while making a formula.'))+'</div>'
+      +(ov.wastage.length?'<div class="panel"><h2>Wastage records</h2>'+ov.wastage.slice(0,30).map(w=>{ const c=codeOf(w.code_id); return '<div class="bill"><div class="mfrow"><span><b class="code">'+esc(c?c.code:'?')+'</b> '+fq(w.qty)+' '+esc(c?c.unit:'')+(w.reason?' · '+esc(w.reason):'')+'</span><span class="num">'+money(w.cost)+'</span></div><div class="hint">'+esc(ist(w.at))+'</div></div>'; }).join('')+'</div>':'')
       +'<div class="panel"><h2>Finished goods stock</h2>'+(ov.formulas.length?ov.formulas.filter((f,i,a)=>a.findIndex(x=>x.product_id===f.product_id)===i).map(f=>'<div class="bill"><div class="mfrow"><b>'+esc(prodName(f.product_id))+'</b><span class="num">'+fq(prodStock(f.product_id))+'</span></div></div>').join('')+'<div class="hint">Finished goods are sold from the normal Sale screen. Add a barcode in Stock &gt; Items so they can be scanned.</div>':empty('Finished products will show here.'))+'</div>';
-    v.onclick=e=>{ const g=e.target.closest('[data-go]'); if(g){ view=g.dataset.go; shell(); } batchActions(e); };
+    v.onclick=e=>{ const g=e.target.closest('[data-go]'); if(g){ view=g.dataset.go; shell(); } batchActions(e); const w=e.target.closest('[data-waste]'); if(w) wasteForm(codeOf(w.closest('[data-c]').dataset.c)); };
   }
   function batchCard(b){
     const st={processing:['Processing','chip'],awaiting_confirm:['Confirm output','chip late'],completed:['Completed','chip ok'],cancelled:['Cancelled','chip late']}[b.status]||[b.status,'chip'];
@@ -108,9 +113,9 @@ const MF=(()=>{
   /* ---------- formulas ---------- */
   function pFormulas(v){
     v.innerHTML='<div class="panel"><div class="mfrow"><h2>Formulas</h2><button class="btn sm" id="mfNew" type="button">New formula</button></div>'
-      +'<div class="hint">A formula uses your own input codes, so ingredient names are never typed. Only you can see it. It is stored encrypted.</div>'
+      +'<div class="hint">A formula uses your own private codes, so ingredient names are never typed. Only you can see it. It is stored encrypted.</div>'
       +(ov.formulas.length?ov.formulas.map(f=>'<div class="bill" data-f="'+esc(f.id)+'"><div class="mfrow"><div><b>'+esc(f.title)+'</b> '+(f.active?'':'<span class="chip late">Inactive</span>')
-        +'<div class="hint">Makes '+esc(prodName(f.product_id))+' · '+fq(f.out_qty)+' per set · '+Math.floor(f.minutes/60)+' h '+(f.minutes%60)+' min · version '+f.version+'</div>'
+        +'<div class="hint">Makes '+esc(prodName(f.product_id))+' · '+money(prodMrp(f.product_id))+' MRP · '+fq(f.out_qty)+' per set · '+Math.floor(f.minutes/60)+' h '+(f.minutes%60)+' min · version '+f.version+'</div>'
         +'<div class="hint">'+f.inputs.map(i=>{ const c=codeOf(i.c); return '<span class="code">'+esc(c?c.code:'?')+'</span> '+fq(i.q)+' '+esc(c?c.unit:''); }).join(' · ')+'</div>'
         +'<div class="hint">Start: '+(f.start_mode==='auto'?'automatic':'by me')+' · Output: '+(f.complete_mode==='auto'?'added automatically':'I confirm')+'</div></div>'
         +'<button class="btn sm line" data-edit type="button">Edit</button></div></div>').join(''):empty('No formulas yet.'))+'</div>';
@@ -119,40 +124,45 @@ const MF=(()=>{
   }
   function editor(f){
     if(!fd||f!==undefined&&f!==fd.src){
-      const t=f||{};
-      fd={src:f,id:t.id||null,title:t.title||'',product_id:t.product_id||'',out:t.out_qty||'',hr:t.minutes!=null?Math.floor(t.minutes/60):4,mn:t.minutes!=null?t.minutes%60:0,start:t.start_mode||'auto',comp:t.complete_mode||'auto',active:t.active!==false,
+      const t=f||{}, pr=(f&&ov.products.find(x=>x.id===f.product_id))||{};
+      fd={src:f,id:t.id||null,pname:pr.name||t.title||'',barcode:pr.barcode||'',mrp:pr.mrp!=null?pr.mrp:'',punit:pr.unit||'pcs',out:t.out_qty||'',hr:t.minutes!=null?Math.floor(t.minutes/60):4,mn:t.minutes!=null?t.minutes%60:0,start:t.start_mode||'auto',comp:t.complete_mode||'auto',active:t.active!==false,
         inputs:(t.inputs||[]).map(i=>{ const c=codeOf(i.c); return {code_id:i.c,qty:i.q,unit:c?c.unit:'kg'}; })};
     }
-    const prods=ov.products.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+    const units=(SK.units&&SK.units())||['pcs','kg','g','l','ml'];
     openModal('<h3>'+(fd.id?'Edit formula':'New formula')+'</h3>'
-      +'<label class="f">Finished product<select id="fdProd"><option value="">Choose from your items</option>'+prods.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===fd.product_id?' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></label>'
-      +(prods.length?'':'<div class="hint">First add the finished product in Stock &gt; Items (name, unit, price). Then come back.</div>')
-      +'<label class="f">Formula name<input id="fdTitle" type="text" maxlength="80" value="'+esc(fd.title)+'" placeholder="e.g. Atta Noodles 200g"></label>'
-      +'<div class="hint">Inputs (each set uses these quantities)</div><div id="fdIn"></div>'
-      +'<div class="row"><button class="btn line" id="fdScan" type="button">Scan input barcode</button><select id="fdPick"><option value="">Add existing input code</option>'+ov.codes.filter(c=>!fd.inputs.some(i=>i.code_id===c.id)).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.code)+' ('+esc(c.unit)+')</option>').join('')+'</select></div>'
-      +'<div class="row"><label class="f">Output per set (units)<input id="fdOut" type="number" inputmode="decimal" min="0" step="any" value="'+esc(fd.out)+'"></label>'
-      +'<label class="f">Time: hours<input id="fdHr" type="number" inputmode="numeric" min="0" value="'+esc(fd.hr)+'"></label><label class="f">minutes<input id="fdMn" type="number" inputmode="numeric" min="0" max="59" value="'+esc(fd.mn)+'"></label></div>'
-      +'<label class="f">When enough inputs are bought<select id="fdStart"><option value="auto"'+(fd.start==='auto'?' selected':'')+'>Start production automatically</option><option value="manual"'+(fd.start==='manual'?' selected':'')+'>I will start it myself</option></select></label>'
+      +'<div class="hint"><b>1. What you make</b> (it is added to your Items, so you can sell and scan it)</div>'
+      +'<label class="f">Product name<input id="fdName" type="text" maxlength="80" value="'+esc(fd.pname)+'" placeholder="e.g. Atta Noodles 200g"></label>'
+      +'<div class="row"><label class="f">Barcode (optional)<input id="fdBc" type="text" inputmode="numeric" autocomplete="off" value="'+esc(fd.barcode)+'"></label><button class="btn line" id="fdBcScan" type="button">Scan</button></div>'
+      +'<div class="row"><label class="f">MRP / selling price (₹)<input id="fdMrp" type="number" inputmode="decimal" min="0" step="any" value="'+esc(fd.mrp)+'"></label>'
+      +'<label class="f">Unit<select id="fdPU">'+units.map(u=>'<option'+(u===fd.punit?' selected':'')+'>'+esc(u)+'</option>').join('')+'</select></label></div>'
+      +'<div class="hint"><b>2. Raw materials for one set</b></div><div id="fdIn"></div>'
+      +'<div class="row"><button class="btn line" id="fdScan" type="button">Scan raw material</button><select id="fdPick"><option value="">Pick a saved one</option>'+ov.codes.filter(c=>!fd.inputs.some(i=>i.code_id===c.id)).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.code)+' ('+esc(c.unit)+')</option>').join('')+'</select></div>'
+      +'<div class="hint"><b>3. What one set gives, and how long it takes</b></div>'
+      +'<div class="row"><label class="f">Output (units)<input id="fdOut" type="number" inputmode="decimal" min="0" step="any" value="'+esc(fd.out)+'"></label>'
+      +'<label class="f">Hours<input id="fdHr" type="number" inputmode="numeric" min="0" value="'+esc(fd.hr)+'"></label><label class="f">Minutes<input id="fdMn" type="number" inputmode="numeric" min="0" max="59" value="'+esc(fd.mn)+'"></label></div>'
+      +'<label class="f">When all raw material is bought<select id="fdStart"><option value="auto"'+(fd.start==='auto'?' selected':'')+'>Start production automatically</option><option value="manual"'+(fd.start==='manual'?' selected':'')+'>I will start it myself</option></select></label>'
       +'<label class="f">When the time is over<select id="fdComp"><option value="auto"'+(fd.comp==='auto'?' selected':'')+'>Add the full output to stock automatically</option><option value="confirm"'+(fd.comp==='confirm'?' selected':'')+'>Ask me to confirm the actual output</option></select></label>'
-      +(fd.id?'<label class="f"><span><input id="fdAct" type="checkbox"'+(fd.active?' checked':'')+'> Formula is active</span></label><div class="hint">Changing inputs, output or time saves a new version. Old batches keep the version they used.</div>':'')
+      +(fd.id?'<label class="f"><span><input id="fdAct" type="checkbox"'+(fd.active?' checked':'')+'> Formula is active</span></label><div class="hint">Changing raw materials, output or time saves a new version. Old batches keep the version they used.</div>':'')
       +'<div class="row"><button class="btn" id="fdSave" type="button">Save formula</button><button class="btn line" id="fdBack" type="button">Close</button></div>');
     drawInputs();
-    const sync=()=>{ fd.product_id=document.getElementById('fdProd').value; fd.title=document.getElementById('fdTitle').value; fd.out=document.getElementById('fdOut').value; fd.hr=document.getElementById('fdHr').value; fd.mn=document.getElementById('fdMn').value;
+    const sync=()=>{ fd.pname=document.getElementById('fdName').value; fd.barcode=document.getElementById('fdBc').value; fd.mrp=document.getElementById('fdMrp').value; fd.punit=document.getElementById('fdPU').value;
+      fd.out=document.getElementById('fdOut').value; fd.hr=document.getElementById('fdHr').value; fd.mn=document.getElementById('fdMn').value;
       fd.start=document.getElementById('fdStart').value; fd.comp=document.getElementById('fdComp').value; const a=document.getElementById('fdAct'); if(a) fd.active=a.checked; };
-    document.getElementById('fdProd').onchange=function(){ sync(); if(!fd.title){ fd.title=prodName(fd.product_id); document.getElementById('fdTitle').value=fd.title; } };
+    ['fdName','fdBc','fdMrp','fdPU','fdOut','fdHr','fdMn','fdStart','fdComp'].forEach(id=>{ const el=document.getElementById(id); el.addEventListener('input',sync); el.addEventListener('change',sync); });
     document.getElementById('fdPick').onchange=function(){ sync(); if(this.value){ const c=codeOf(this.value); fd.inputs.push({code_id:c.id,qty:'',unit:c.unit}); editor(); } };
     document.getElementById('fdScan').onclick=()=>{ sync(); openScanner('mfform'); };
+    document.getElementById('fdBcScan').onclick=()=>{ sync(); openScanner('mfout'); };
     document.getElementById('fdBack').onclick=()=>{ fd=null; closeModal(); };
     document.getElementById('fdSave').onclick=async function(){
       sync();
-      if(!fd.product_id){ toast('Choose the finished product'); return; }
-      if(!fd.title.trim()){ toast('Enter a formula name'); return; }
-      if(!fd.inputs.length||fd.inputs.some(i=>!(num(i.qty)>0))){ toast('Add the inputs and their quantities'); return; }
+      if(!fd.pname.trim()){ toast('Enter the product name'); return; }
+      if(fd.mrp===''||num(fd.mrp)<0){ toast('Enter the MRP'); return; }
+      if(!fd.inputs.length||fd.inputs.some(i=>!(num(i.qty)>0))){ toast('Add the raw materials and their quantities'); return; }
       if(!(num(fd.out)>0)){ toast('Enter the output quantity'); return; }
       const minutes=Math.round(num(fd.hr)*60+num(fd.mn));
       this.disabled=true;
       try{
-        const r=await call('formula_save',{id:fd.id,product_id:fd.product_id,title:fd.title.trim(),inputs:fd.inputs.map(i=>({code_id:i.code_id,qty:num(i.qty),unit:i.unit})),out_qty:num(fd.out),minutes,start_mode:fd.start,complete_mode:fd.comp,active:fd.active});
+        const r=await call('formula_save',{id:fd.id,product:{name:fd.pname.trim(),barcode:fd.barcode.trim(),mrp:num(fd.mrp),unit:fd.punit},inputs:fd.inputs.map(i=>({code_id:i.code_id,qty:num(i.qty),unit:i.unit})),out_qty:num(fd.out),minutes,start_mode:fd.start,complete_mode:fd.comp,active:fd.active});
         fd=null; closeModal(); toast('Formula saved'+(r.started&&r.started.length?' · production started':'')); await refresh();
       }catch(x){ toast(msg(x)); this.disabled=false; }
     };
@@ -160,10 +170,10 @@ const MF=(()=>{
   function drawInputs(){
     const el=document.getElementById('fdIn'); if(!el) return;
     el.innerHTML=fd.inputs.length?fd.inputs.map((i,k)=>{ const c=codeOf(i.code_id);
-      return '<div class="mfin" data-k="'+k+'"><div><small class="hint">Input code</small><div class="code"><b>'+esc(c?c.code:'?')+'</b></div></div>'
+      return '<div class="mfin" data-k="'+k+'"><div><small class="hint">Raw material</small><div class="code"><b>'+esc(c?c.code:'?')+'</b></div></div>'
         +'<label class="f"><small>Quantity</small><input data-q type="number" inputmode="decimal" min="0" step="any" value="'+esc(i.qty)+'"></label>'
         +'<label class="f"><small>Unit</small><select data-u>'+(FAM[c?c.unit:'kg']||['kg']).map(u=>'<option'+(u===i.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></label>'
-        +'<button class="btn sm line" data-x type="button" aria-label="Remove">&times;</button></div>'; }).join(''):'<div class="hint">No inputs yet. Scan a barcode or pick a code.</div>';
+        +'<button class="btn sm line" data-x type="button" aria-label="Remove">&times;</button></div>'; }).join(''):'<div class="hint">No raw material yet. Scan its barcode or pick a saved one.</div>';
     el.oninput=e=>{ const row=e.target.closest('[data-k]'); if(!row) return; const i=fd.inputs[+row.dataset.k]; if(e.target.matches('[data-q]')) i.qty=e.target.value; if(e.target.matches('[data-u]')) i.unit=e.target.value; };
     el.onclick=e=>{ const x=e.target.closest('[data-x]'); if(!x) return; fd.inputs.splice(+x.closest('[data-k]').dataset.k,1); editor(); };
   }
@@ -176,9 +186,9 @@ const MF=(()=>{
   }
   function registerForm(code,onDone,conflict){
     const tail=String(code).slice(-4);
-    openModal('<h3>New input barcode</h3><div class="hint">Barcode ending '+esc(tail)+' is not linked to an input code yet. Choose a private code for it. The barcode itself is not saved on the server.</div>'
+    openModal('<h3>New raw material</h3><div class="hint">Barcode ending '+esc(tail)+' is new. Give this raw material a private code of your own. The barcode itself is not saved on the server.</div>'
       +(conflict?'<div class="banner"><span>This barcode is already linked to another code. Saving will move it to the code below.</span></div>':'')
-      +'<label class="f">Your private code<input id="rgCode" type="text" maxlength="40" autocomplete="off" autocapitalize="off" placeholder="e.g. M+$+$!"></label>'
+      +'<label class="f">Private code<input id="rgCode" type="text" maxlength="40" autocomplete="off" autocapitalize="off" placeholder="e.g. M+$+$!"></label>'
       +'<label class="f">Stock is counted in<select id="rgUnit"><option>kg</option><option>g</option><option>l</option><option>ml</option><option value="pcs">pieces</option></select></label>'
       +'<div class="hint">If you already use this code for another barcode, type the same code and unit. Both barcodes then share one stock.</div>'
       +'<div class="row"><button class="btn" id="rgSave" type="button">Save</button><button class="btn line" id="rgNo" type="button">Cancel</button></div>');
@@ -194,49 +204,11 @@ const MF=(()=>{
   // barcode came from the camera
   function onScan(ctx,code){
     code=String(code||'').trim(); if(!code) return;
+    if(ctx==='mfout'){ if(fd){ fd.barcode=code; } editor(); return; }
     if(ctx==='mfform') resolveBarcode(code,r=>{ if(fd&&!fd.inputs.some(i=>i.code_id===r.code_id)) fd.inputs.push({code_id:r.code_id,qty:'',unit:r.unit}); editor(); });
-    else if(ctx==='mfbuy') buyFor(code);
   }
-  function afterScanClosed(ctx){ if(ctx==='mfform'&&fd) editor(); }
+  function afterScanClosed(ctx){ if((ctx==='mfform'||ctx==='mfout')&&fd) editor(); }
 
-  /* ---------- inputs: stock + purchase ---------- */
-  function pInputs(v){
-    v.innerHTML='<div class="panel"><h2>Buy raw material</h2><div class="hint">Scan the barcode (camera or scanner machine) or type it. The app finds your private code by itself.</div>'
-      +'<div class="row"><input id="mfScan" type="text" inputmode="numeric" autocomplete="off" placeholder="Scan barcode or type it" aria-label="Barcode"><button class="btn line" id="mfCam" type="button">Camera</button></div><div id="mfBuyBox"></div></div>'
-      +'<div class="panel"><h2>Input stock</h2>'+(ov.codes.length?ov.codes.map(c=>{ const res=ov.reserved[c.id]||0;
-        return '<div class="bill" data-c="'+esc(c.id)+'"><div class="mfrow"><div><b class="code">'+esc(c.code)+'</b><div class="hint">Available '+fq(c.on_hand)+' '+esc(c.unit)+' · in production '+fq(res)+' · average cost '+money(c.avg_cost)+' per '+esc(c.unit)+'</div></div>'
-          +'<button class="btn sm line" data-waste type="button">Wastage</button></div></div>'; }).join(''):empty('No input codes yet. Scan a barcode above to register one.'))+'</div>'
-      +'<div class="panel"><h2>Wastage records</h2>'+(ov.wastage.length?ov.wastage.slice(0,30).map(w=>{ const c=codeOf(w.code_id); return '<div class="bill"><div class="mfrow"><span><b class="code">'+esc(c?c.code:'?')+'</b> '+fq(w.qty)+' '+esc(c?c.unit:'')+(w.reason?' · '+esc(w.reason):'')+'</span><span class="num">'+money(w.cost)+'</span></div><div class="hint">'+esc(ist(w.at))+'</div></div>'; }).join(''):empty('No wastage recorded.'))+'</div>';
-    const inp=document.getElementById('mfScan');
-    inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); const c=inp.value.trim(); inp.value=''; if(c) buyFor(c); } };
-    document.getElementById('mfCam').onclick=()=>openScanner('mfbuy');
-    v.onclick=e=>{ const w=e.target.closest('[data-waste]'); if(w) wasteForm(codeOf(w.closest('[data-c]').dataset.c)); };
-    if(buy.res) buyCard();
-  }
-  function buyFor(code){ resolveBarcode(code,r=>{ closeModal(); buy={idem:uid(),res:r}; if(view!=='inputs'){ view='inputs'; shell(); } else paint(); }); }
-  function buyCard(){
-    const box=document.getElementById('mfBuyBox'); if(!box||!buy.res) return; const r=buy.res;
-    box.innerHTML='<div class="bill"><div><b class="code">'+esc(r.code)+'</b> <span class="hint">counted in '+esc(r.unit)+'</span></div>'
-      +'<div class="row"><label class="f">Quantity bought<input id="byQ" type="number" inputmode="decimal" min="0" step="any"></label><label class="f">Unit<select id="byU">'+(FAM[r.unit]||[r.unit]).map(u=>'<option'+(u===r.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></label></div>'
-      +'<label class="f">Actual price paid, total (₹)<input id="byP" type="number" inputmode="decimal" min="0" step="any"></label><div class="hint" id="byRate"></div>'
-      +'<div class="row"><button class="btn" id="bySave" type="button">Save purchase</button><button class="btn line" id="byNo" type="button">Cancel</button></div></div>';
-    const rate=()=>{ const q=num(document.getElementById('byQ').value), p=num(document.getElementById('byP').value); document.getElementById('byRate').textContent=q>0&&p>=0?'Cost: '+money(p/q)+' per '+document.getElementById('byU').value:''; };
-    ['byQ','byP','byU'].forEach(id=>document.getElementById(id).oninput=rate);
-    document.getElementById('byNo').onclick=()=>{ buy={idem:null,res:null}; box.innerHTML=''; };
-    document.getElementById('bySave').onclick=async function(){
-      const q=num(document.getElementById('byQ').value), p=document.getElementById('byP').value;
-      if(!(q>0)){ toast('Enter the quantity'); return; } if(p===''||num(p)<0){ toast('Enter the price paid'); return; }
-      this.disabled=true;
-      try{
-        const d=await call('buy',{code_id:r.code_id,qty:q,unit:document.getElementById('byU').value,total:num(p),idem:buy.idem});
-        buy={idem:null,res:null}; await load(true);
-        if(d.started&&d.started.length) openModal('<h3>Production started</h3>'+d.started.map(s=>'<div class="bill"><b>'+esc(s.formula)+'</b><div>'+fq(s.out_qty)+' units · ready '+esc(ist(s.ready_at))+'</div></div>').join('')+'<button class="btn" id="stOk" type="button">OK</button>');
-        else toast(d.duplicate?'Already saved':'Purchase saved');
-        const ok=document.getElementById('stOk'); if(ok) ok.onclick=closeModal;
-        paint();
-      }catch(x){ toast(msg(x)); this.disabled=false; }
-    };
-  }
   function wasteForm(c){
     openModal('<h3>Record wastage</h3><div class="hint"><b class="code">'+esc(c.code)+'</b> · available '+fq(c.on_hand)+' '+esc(c.unit)+'</div>'
       +'<div class="row"><label class="f">Quantity lost<input id="wsQ" type="number" inputmode="decimal" min="0" step="any"></label><label class="f">Unit<select id="wsU">'+(FAM[c.unit]||[c.unit]).map(u=>'<option'+(u===c.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></label></div>'
@@ -244,6 +216,35 @@ const MF=(()=>{
     document.getElementById('wsNo').onclick=closeModal;
     document.getElementById('wsOk').onclick=async function(){ const q=num(document.getElementById('wsQ').value); if(!(q>0)){ toast('Enter the quantity'); return; } this.disabled=true;
       try{ await call('waste',{code_id:c.id,qty:q,unit:document.getElementById('wsU').value,reason:document.getElementById('wsR').value}); closeModal(); toast('Wastage recorded'); await refresh(); }catch(x){ toast(msg(x)); this.disabled=false; } };
+  }
+
+
+  /* ---------- the normal Buy screen: a raw material barcode is recognised there ---------- */
+  async function probe(code){
+    try{ const r=await call('lookup',{barcode:code}); return r.status==='mapped'?{code_id:r.code_id,code:r.code,unit:r.unit}:null; }catch(e){ return null; }
+  }
+  function rawForm(r){
+    const idem=uid();
+    openModal('<h3>Raw material</h3><div class="hint">Private code</div><div class="code" style="font-size:24px"><b>'+esc(r.code)+'</b></div>'
+      +'<div class="row"><label class="f">Quantity bought<input id="byQ" type="number" inputmode="decimal" min="0" step="any"></label><label class="f">Unit<select id="byU">'+(FAM[r.unit]||[r.unit]).map(u=>'<option'+(u===r.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></label></div>'
+      +'<label class="f">Price paid, total (₹)<input id="byP" type="number" inputmode="decimal" min="0" step="any"></label><div class="hint" id="byRate"></div>'
+      +'<div class="row"><button class="btn" id="bySave" type="button">Save purchase</button><button class="btn line" id="byNo" type="button">Cancel</button></div>');
+    const rate=()=>{ const q=num(document.getElementById('byQ').value), p=num(document.getElementById('byP').value); document.getElementById('byRate').textContent=q>0&&p>=0?'Cost: '+money(p/q)+' per '+document.getElementById('byU').value:''; };
+    ['byQ','byP','byU'].forEach(id=>document.getElementById(id).oninput=rate);
+    document.getElementById('byNo').onclick=closeModal;
+    document.getElementById('bySave').onclick=async function(){
+      const q=num(document.getElementById('byQ').value), p=document.getElementById('byP').value;
+      if(!(q>0)){ toast('Enter the quantity'); return; } if(p===''||num(p)<0){ toast('Enter the price paid'); return; }
+      this.disabled=true;
+      try{
+        const d=await call('buy',{code_id:r.code_id,qty:q,unit:document.getElementById('byU').value,total:num(p),idem});
+        closeModal(); load(true);
+        if(d.started&&d.started.length){
+          openModal('<h3>Production started</h3>'+d.started.map(s=>'<div class="bill"><b>'+esc(s.formula)+'</b><div>'+fq(s.out_qty)+' units · ready '+esc(ist(s.ready_at))+'</div></div>').join('')+'<button class="btn" id="stOk" type="button">OK</button>');
+          document.getElementById('stOk').onclick=closeModal;
+        } else toast(d.duplicate?'Already saved':'Raw material purchase saved');
+      }catch(x){ toast(msg(x)); this.disabled=false; }
+    };
   }
 
   /* ---------- production ---------- */
@@ -326,5 +327,5 @@ const MF=(()=>{
     clearInterval(poll); poll=setInterval(()=>{ if(SK.tab()==='make'&&!document.hidden&&document.getElementById('modal').hidden&&navigator.onLine) refresh(); },60000);
   }
   function hide(){ clearInterval(tick); clearInterval(poll); }
-  return {show,hide,onScan,afterScanClosed,costReport,_set:o=>{ ov=o; }};
+  return {show,hide,onScan,afterScanClosed,probe,rawForm,costReport,_set:o=>{ ov=o; }};
 })();
