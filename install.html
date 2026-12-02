@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0D0A22">
+<meta name="description" content="Install Stock Khata on your phone for quick access to stock, billing and khata.">
+<title>Install Stock Khata</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* Colours match the app itself (index.html :root). */
+:root{
+  --bg:#0D0A22; --bg2:#1A1250; --surface:#17133A; --ink:#EEEBFF; --muted:#A29DCE;
+  --line:#2C2662; --accent:#A78BFA; --on-accent:#1B0F44; --tint:#261E5C;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{
+  min-height:100vh; min-height:100svh;
+  display:grid; place-items:center;
+  padding:max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color:var(--ink); background:var(--bg);
+  background-image:
+    radial-gradient(60% 40% at 50% 0%,rgba(124,77,255,.30),transparent 70%),
+    radial-gradient(50% 35% at 100% 100%,rgba(167,139,250,.12),transparent 70%);
+}
+.shell{width:min(100%,420px);animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.card{
+  background:var(--surface); border:1px solid var(--line); border-radius:26px;
+  padding:30px 22px 22px; text-align:center;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);
+}
+.logo{
+  width:92px;height:92px;margin:0 auto 20px;border-radius:24px;overflow:hidden;background:#fff;
+  box-shadow:0 10px 30px rgba(124,77,255,.35);animation:float 4.5s ease-in-out infinite;
+}
+.logo img{width:100%;height:100%;display:block}
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+h1{margin:8px 0 8px;font-size:30px;line-height:1.15;letter-spacing:-.03em;font-weight:700}
+.sub{margin:0 auto;max-width:290px;color:var(--muted);font-size:14px;line-height:1.6}
+
+.points{list-style:none;margin:24px 0 22px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}
+.points li{
+  display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;
+  background:var(--tint);border:1px solid var(--line);font-size:13px;font-weight:600;
+  opacity:0;animation:rise .5s ease forwards;
+}
+.points li:nth-child(1){animation-delay:.15s}.points li:nth-child(2){animation-delay:.22s}
+.points li:nth-child(3){animation-delay:.29s}.points li:nth-child(4){animation-delay:.36s}
+.points svg{flex:none;width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Buttons */
+.btn{
+  position:relative;overflow:hidden;width:100%;min-height:54px;border:0;border-radius:16px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;
+  color:var(--on-accent);background:linear-gradient(135deg,#C4B0FF,#A78BFA);
+  box-shadow:0 10px 24px rgba(124,77,255,.35);
+  transition:transform .15s ease,box-shadow .15s ease,filter .15s ease;
+}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:scale(.97);box-shadow:0 4px 12px rgba(124,77,255,.3)}
+.btn:focus-visible,.link:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.ghost{margin-top:10px;color:var(--ink);background:var(--tint);border:1px solid var(--line);box-shadow:none}
+.btn[disabled]{cursor:default;filter:none}
+.ripple{position:absolute;border-radius:50%;background:rgba(27,15,68,.28);transform:scale(0);animation:ripple .6s ease-out forwards;pointer-events:none}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(27,15,68,.25);border-top-color:var(--on-accent);animation:spin .7s linear infinite}
+.tick path{stroke-dasharray:24;stroke-dashoffset:24;animation:draw .45s .1s ease forwards}
+
+.status{min-height:20px;margin:14px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}
+
+/* Steps panel (manual fallback) */
+.steps{display:none;margin-top:16px;padding:16px;border-radius:16px;text-align:left;background:var(--tint);border:1px solid var(--line)}
+.steps.show{display:block;animation:rise .4s ease both}
+.steps h2{margin:0 0 10px;font-size:13.5px}
+.steps ol{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:11px;align-items:flex-start;font-size:13px;line-height:1.55;color:#D6D1F5;padding:6px 0}
+.steps li::before{
+  content:counter(s);flex:none;width:22px;height:22px;border-radius:50%;margin-top:1px;
+  display:grid;place-items:center;font-size:11.5px;font-weight:700;color:var(--on-accent);background:var(--accent)
+}
+.steps b{color:#fff}
+.steps .ic{display:inline-block;vertical-align:-4px;width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.steps.flash{animation:flash 1s ease}
+.note{margin:12px 0 0;font-size:12px;line-height:1.55;color:var(--muted)}
+.foot{margin:16px 0 0;text-align:center;font-size:11.5px;color:var(--muted)}
+
+[hidden]{display:none!important}
+
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(167,139,250,.7)}100%{box-shadow:0 0 0 14px rgba(167,139,250,0)}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}
+  .points li{opacity:1}
+}
+</style>
+</head>
+<body>
+<main class="shell">
+  <section class="card" aria-labelledby="t">
+    <div class="logo"><img src="icon-192.png" width="92" height="92" alt="Stock Khata logo"></div>
+    <div class="eyebrow">Install the app</div>
+    <h1 id="t">Stock Khata</h1>
+    <p class="sub">Stock, billing and khata for your business, one tap away on your home screen.</p>
+
+    <ul class="points" aria-label="What you get">
+      <li><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Stock control</li>
+      <li><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Fast billing</li>
+      <li><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/></svg>Khata and dues</li>
+      <li><svg viewBox="0 0 24 24"><path d="M4 21V10l6 3V10l6 3V6h4v15z"/></svg>Production</li>
+    </ul>
+
+    <!-- Android / desktop Chrome: native prompt, or steps if the browser has none -->
+    <button class="btn" id="install" type="button" hidden>
+      <svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
+      <span id="installTxt">Install Stock Khata</span>
+    </button>
+
+    <!-- iPhone / iPad, or already installed -->
+    <a class="btn" id="open" href="./" hidden>
+      <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <span id="openTxt">Open Stock Khata</span>
+    </a>
+
+    <button class="btn ghost" id="copy" type="button" hidden>Copy link</button>
+
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <div class="steps" id="stepsAndroid">
+      <h2>Install from the browser menu</h2>
+      <ol>
+        <li><span>Open this page in <b>Chrome</b>, then tap the menu
+          <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+          at the top right.</span></li>
+        <li><span>Tap <b>Install app</b> or <b>Add to Home screen</b>.</span></li>
+        <li><span>Confirm. Stock Khata appears on your home screen.</span></li>
+      </ol>
+    </div>
+
+    <div class="steps" id="stepsIos">
+      <h2>Add to Home Screen (iPhone / iPad)</h2>
+      <ol>
+        <li><span>Tap <b>Open Stock Khata</b> above, in <b>Safari</b>.</span></li>
+        <li><span>Tap the Share button
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9h14v-9"/></svg>
+          at the bottom of the screen.</span></li>
+        <li><span>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</span></li>
+      </ol>
+    </div>
+
+    <div class="steps" id="stepsInapp">
+      <h2>Open in your browser first</h2>
+      <ol>
+        <li><span>This page is open inside another app (WhatsApp, Instagram or similar).</span></li>
+        <li><span>Tap <b>Copy link</b>, then paste it in <b>Chrome</b> (Android) or <b>Safari</b> (iPhone).</span></li>
+      </ol>
+    </div>
+  </section>
+  <p class="foot">Use the same login you already have. No app store needed.</p>
+</main>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var btn=$('install'), openBtn=$('open'), copyBtn=$('copy'), statusEl=$('status');
+  var ua=navigator.userAgent||'';
+  var isIOS=/iphone|ipad|ipod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  var inApp=/FBAN|FBAV|Instagram|Line\/|; wv\)|Snapchat|Twitter|LinkedInApp|MicroMessenger/i.test(ua);
+  var standalone=function(){return window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true};
+  var deferred=null, timer=null;
+
+  function say(t){statusEl.textContent=t||''}
+  function show(id){var e=$(id);e.classList.add('show');e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}
+
+  /* Same file and same scope as the app's own registration, so this never creates a second worker. */
+  try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+
+  /* Press ripple on every main button */
+  document.addEventListener('pointerdown',function(ev){
+    var b=ev.target.closest&&ev.target.closest('.btn');if(!b||b.disabled)return;
+    var r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*.5,d=document.createElement('span');
+    d.className='ripple';d.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(ev.clientX-r.left-s/2)+'px;top:'+(ev.clientY-r.top-s/2)+'px';
+    b.appendChild(d);setTimeout(function(){d.remove()},650);
+  });
+
+  function installedView(){
+    btn.hidden=true;copyBtn.hidden=true;openBtn.hidden=false;
+    $('openTxt').textContent='Open Stock Khata';
+    say('Stock Khata is installed on this device.');
+  }
+
+  function successView(){
+    btn.disabled=true;
+    btn.innerHTML='<svg class="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Installed</span>';
+    say('Done. Find Stock Khata on your home screen.');
+    openBtn.hidden=false;
+  }
+
+  if(standalone()){ installedView(); return; }
+
+  if(inApp){
+    copyBtn.hidden=false;copyBtn.classList.remove('ghost');copyBtn.classList.add('btn');
+    copyBtn.style.marginTop='0';
+    show('stepsInapp');
+  }else if(isIOS){
+    openBtn.hidden=false;
+    show('stepsIos');
+    say('iPhone does not allow a one-tap install. These steps take about 10 seconds.');
+  }else{
+    btn.hidden=false;
+    /* If the browser offers no native prompt soon, the button falls back to the manual steps. */
+    timer=setTimeout(function(){ if(!deferred) say('Tap Install for the steps.'); },2500);
+  }
+
+  window.addEventListener('beforeinstallprompt',function(e){
+    e.preventDefault();deferred=e;clearTimeout(timer);say('Ready to install.');
+  });
+
+  btn.addEventListener('click',function(){
+    if(!deferred){ show('stepsAndroid'); say(''); $('stepsAndroid').scrollIntoView({behavior:'smooth',block:'nearest'}); return; }
+    var p=deferred;deferred=null;
+    btn.disabled=true;btn.innerHTML='<span class="spin"></span><span>Waiting for confirmation</span>';
+    p.prompt();
+    p.userChoice.then(function(c){
+      if(c&&c.outcome==='accepted'){ successView(); }
+      else{
+        btn.disabled=false;
+        btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>Install Stock Khata</span>';
+        say('No problem. You can also install from the browser menu.');
+        show('stepsAndroid');
+      }
+    }).catch(function(){ btn.disabled=false; show('stepsAndroid'); });
+  });
+
+  window.addEventListener('appinstalled',function(){ deferred=null; successView(); });
+
+  copyBtn.addEventListener('click',function(){
+    var url=location.href.split('#')[0], done=function(){say('Link copied. Paste it in your browser.')};
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,function(){say(url)})}
+    else{var t=document.createElement('textarea');t.value=url;document.body.appendChild(t);t.select();
+      try{document.execCommand('copy');done()}catch(e){say(url)}t.remove()}
+  });
+})();
+</script>
+</body>
+</html>
