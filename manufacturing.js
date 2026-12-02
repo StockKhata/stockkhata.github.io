@@ -51,7 +51,7 @@ const MF=(()=>{
     s.textContent+='.ring{width:54px;height:54px;flex:0 0 auto}.ring .bg{fill:none;stroke:var(--line);stroke-width:5}.ring .fg{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 1.2s ease}.ring text{font:700 12px var(--f-head,inherit);fill:var(--ink);text-anchor:middle}.ring.done .fg{stroke:var(--good,#2fbf71)}.mfwip{display:flex;gap:12px;align-items:center}.mfwip>div{min-width:0;flex:1}.chip.low{background:rgba(255,90,90,.16);color:var(--bad,#ff6b6b)}.mfbtns{display:flex;gap:8px;flex-wrap:wrap}.mfview{animation:mfin .28s ease}@keyframes mfin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}';
     document.head.appendChild(s);
   }
-  const VIEWS=[['overview','Overview'],['formulas','Formulas'],['wip','Work in progress'],['batches','Production'],['costing','Costing']];
+  const VIEWS=[['overview','Overview'],['formulas','Formulas'],['wip','Work in progress'],['batches','Production'],['expenses','Expenses'],['costing','Costing']];
   function shell(){
     const r=root(); if(!r) return;
     r.innerHTML='<div class="subseg" id="mfSeg" role="group" aria-label="Manufacturing">'+VIEWS.map(([k,n])=>'<button type="button" data-v="'+k+'" aria-pressed="'+(k===view)+'">'+n+'</button>').join('')+'</div><div id="mfView"></div>';
@@ -68,7 +68,7 @@ const MF=(()=>{
   function paint(){
     const v=document.getElementById('mfView'); if(!v) return;
     if(!ov){ unavailable(); return; }
-    ({overview:pOverview,formulas:pFormulas,wip:pWip,batches:pBatches,costing:pCosting})[view](v);
+    ({overview:pOverview,formulas:pFormulas,wip:pWip,batches:pBatches,expenses:pExpenses,costing:pCosting})[view](v);
     v.insertAdjacentHTML('afterbegin',helpBar(view));
     v.classList.remove('mfview'); void v.offsetWidth; v.classList.add('mfview');
   }
@@ -100,6 +100,12 @@ const MF=(()=>{
       ['Formulas set to automatic start by themselves when all raw material has been bought.','ऑटोमैटिक वाले फ़ॉर्मूला सारा कच्चा माल खरीदते ही अपने आप शुरू हो जाते हैं।','Automatic wale formula saara raw material kharidte hi apne aap shuru ho jaate hain.'],
       ['Production history lists finished and cancelled batches with the cost per unit and any rejected units.','Production history में पूरे और रद्द बैच, प्रति यूनिट लागत और रिजेक्ट यूनिट दिखते हैं।','Production history mein poore aur cancel batch, per unit cost aur reject unit dikhte hain.'],
       ['Reject units: on a finished batch tap Reject units to take damaged or failed units out of stock, with a reason.','Reject units: पूरे बैच पर Reject units दबाकर ख़राब यूनिट वजह के साथ स्टॉक से हटाएँ।','Reject units: poore batch par Reject units dabakar kharab unit wajah ke saath stock se hatao.']]},
+    expenses:{t:['Expenses','ख़र्चे','Expenses'],p:[
+      ['Tap Add expense. Choose the type, date and invoice number, then the amount before GST, the discount and the GST %.','Add expense दबाएँ। प्रकार, तारीख़ और इनवॉइस नंबर चुनें, फिर GST से पहले की रक़म, डिस्काउंट और GST % भरें।','Add expense dabao. Type, date aur invoice number chuno, phir GST se pehle ki rakam, discount aur GST % bharo.'],
+      ['The amount counted = price after discount + GST. If you claim the GST back, tick the box and the GST is left out of the cost.','गिनी जाने वाली रक़म = डिस्काउंट के बाद का भाव + GST। GST वापस क्लेम करते हैं तो बॉक्स टिक करें, GST लागत में नहीं जुड़ेगा।','Ginti wali rakam = discount ke baad ka bhaav + GST. GST wapas claim karte ho to box tick karo, GST cost mein nahi judega.'],
+      ['"How is it counted" decides where the amount goes: monthly (shared by all units of the month), one batch, every unit, or Record only.','"How is it counted" तय करता है रक़म कहाँ जाएगी: मासिक (महीने के सभी यूनिट में बँटेगी), एक बैच, हर यूनिट, या सिर्फ़ रिकॉर्ड।','"How is it counted" tay karta hai rakam kahan jayegi: monthly (mahine ke saare unit mein bantegi), ek batch, har unit, ya sirf record.'],
+      ['Record only keeps the expense with its invoice but does not add it to the cost per unit.','Record only में ख़र्चा इनवॉइस के साथ सेव रहता है पर प्रति यूनिट लागत में नहीं जुड़ता।','Record only mein kharcha invoice ke saath save rehta hai par per unit cost mein nahi judta.'],
+      ['The boxes at the top show the month total counted in cost, the total recorded only, and the GST. Use Delete to remove a wrong entry.','ऊपर के बॉक्स में महीने का लागत में गिना गया कुल, सिर्फ़ रिकॉर्ड वाला कुल और GST दिखता है। ग़लत एंट्री हटाने के लिए Delete दबाएँ।','Upar ke box mein mahine ka cost mein ginta gaya total, sirf record wala total aur GST dikhta hai. Galat entry hatane ke liye Delete dabao.']]},
     costing:{t:['Costing','लागत','Costing'],p:[
       ['Pick a month. For each product you see the raw material cost, the other costs and the total cost of one unit.','महीना चुनें। हर प्रोडक्ट के लिए कच्चे माल की लागत, दूसरे ख़र्चे और एक यूनिट की कुल लागत दिखती है।','Mahina chuno. Har product ka raw material cost, dusre kharche aur ek unit ka total cost dikhta hai.'],
       ['Raw material uses the average of your real buying prices, fixed when the batch starts.','कच्चा माल आपके असली ख़रीद भाव के औसत पर लगता है, जो बैच शुरू होते ही तय हो जाता है।','Raw material aapke asli kharid bhaav ke average par lagta hai, jo batch shuru hote hi fix ho jaata hai.'],
@@ -428,10 +434,10 @@ const MF=(()=>{
   const inr=n=>(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
   function reportData(){
     const rep=costReport(ov,month), B=SK.biz()||{};
-    const exp=ov.expenses.filter(e=>e.scope==='batch'?true:String(e.month).slice(0,7)===month);
+    const exp=ov.expenses.filter(e=>e.scope!=='record'&&(e.scope==='batch'?true:String(e.month).slice(0,7)===month));
     return {rep,B,exp};
   }
-  const SCOPE_NAME={monthly:'Monthly',batch:'One batch',per_unit:'Every unit'};
+  const SCOPE_NAME={monthly:'Monthly',batch:'One batch',per_unit:'Every unit',record:'Record only'};
   function exportPdf(){
     if(!window.jspdf){ toast('PDF tool did not load. Check the internet and reload.'); return; }
     const {rep,B,exp}=reportData(), A=SK.ascii||(x=>String(x||'')), d=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
@@ -505,32 +511,61 @@ const MF=(()=>{
         +'<tr><td>Gross profit per unit (price - raw material)</td><td>'+money(p.gross)+'</td></tr><tr><td>Estimated net profit per unit (price - all costs)</td><td>'+money(p.net)+'</td></tr></table>'
         +'<div class="hint">Total manufacturing cost '+money(p.total)+'</div></div>').join('')+(rep.monthlyTotal>0&&rep.units>0?'<div class="hint">Monthly costs '+money(rep.monthlyTotal)+' ÷ '+fq(rep.units)+' units made this month = '+money(rep.monthlyTotal/rep.units)+' on each unit. Sold or unsold, every unit made carries the same share.</div>':''):empty('No completed batch in this month.'))
       +'<div class="hint">Wastage of raw material this month: '+money(rep.waste)+' (shown separately, not added to unit cost)</div></div>'
-      +'<div class="panel"><div class="mfrow"><h2>Manufacturing expenses</h2><button class="btn sm" id="mfExp" type="button">Add expense</button></div>'
-      +(ov.expenses.length?ov.expenses.slice(0,60).map(e=>'<div class="bill" data-e="'+esc(e.id)+'"><div class="mfrow"><div><b>'+esc(KIND_NAME[e.kind]||e.kind)+'</b>'+(e.title?' · '+esc(e.title):'')+'<div class="hint">'+({monthly:'Monthly ('+esc(String(e.month).slice(0,7))+')',batch:'One batch',per_unit:'On every unit ('+esc(String(e.month).slice(0,7))+')'})[e.scope]+'</div></div><div class="row"><span class="num">'+money(e.amount)+'</span><button class="btn sm line" data-edel type="button">Delete</button></div></div></div>').join(''):empty('No expenses added.'))+'</div>';
+      +'<div class="panel"><div class="mfrow"><h2>Manufacturing expenses</h2><button class="btn sm" id="mfExp" type="button">Open Expenses</button></div><div class="hint">Add rent, labour, packing and other costs in the Expenses tab, with invoice number, date, GST and discount.</div></div>';
+    document.getElementById('mfMonth').onchange=function(){ if(this.value){ month=this.value; paint(); } };
+    document.getElementById('mfExp').onclick=()=>{ view='expenses'; shell(); paint(); };
+    document.getElementById('mfPdf').onclick=exportPdf; document.getElementById('mfXls').onclick=exportXlsx;
+  }
+  /* ---------- expenses ---------- */
+  const expMonth=e=>e.exp_date?String(e.exp_date).slice(0,7):(e.scope==='batch'?istMonth(e.at):String(e.month).slice(0,7));
+  function pExpenses(v){
+    const all=ov.expenses.filter(e=>expMonth(e)===month);
+    const sum=f=>all.filter(f).reduce((t,e)=>t+ +e.amount,0);
+    const counted=sum(e=>e.scope!=='record'), rec=sum(e=>e.scope==='record'), gstPaid=all.reduce((t,e)=>t+(+e.gst_amount||0),0), gstClaim=all.filter(e=>e.gst_credit).reduce((t,e)=>t+(+e.gst_amount||0),0);
+    v.innerHTML='<div class="panel"><div class="mfrow"><h2>Expenses</h2><button class="btn sm" id="mfExp" type="button">Add expense</button></div>'
+      +'<label class="f">Month<input id="mfMonth" type="month" value="'+esc(month)+'"></label>'
+      +'<table class="mftbl"><tr><td>Counted in cost per unit</td><td>'+money(counted)+'</td></tr><tr><td>Recorded only (not in cost per unit)</td><td>'+money(rec)+'</td></tr><tr><td>GST on these expenses</td><td>'+money(gstPaid)+'</td></tr>'+(gstClaim>0?'<tr><td>GST you claim back (not in cost)</td><td>'+money(gstClaim)+'</td></tr>':'')+'</table></div>'
+      +'<div class="panel">'+(all.length?all.map(e=>{ const sc=({monthly:'Counted: monthly',batch:'Counted: one batch',per_unit:'Counted: every unit',record:'Record only, not in cost per unit'})[e.scope]||'';
+        return '<div class="bill" data-e="'+esc(e.id)+'"><div class="mfrow"><div><b>'+esc(KIND_NAME[e.kind]||e.kind)+'</b>'+(e.title?' · '+esc(e.title):'')+'<div class="hint">'+(e.exp_date?esc(e.exp_date)+' · ':'')+(e.invoice_no?'Invoice '+esc(e.invoice_no)+' · ':'')+sc+'</div>'
+          +((+e.discount>0||+e.gst_amount>0)?'<div class="hint">'+(e.base_amount!=null?'Price '+money(e.base_amount):'')+(+e.discount>0?' − discount '+money(e.discount):'')+(+e.gst_amount>0?' + GST '+(+e.gst_rate)+'% '+money(e.gst_amount)+(e.gst_credit?' (claimed back)':''):'')+'</div>':'')
+          +'</div><div class="row"><span class="num">'+money(e.amount)+'</span><button class="btn sm line" data-edel type="button">Delete</button></div></div></div>'; }).join(''):empty('No expenses in this month.'))+'</div>';
     document.getElementById('mfMonth').onchange=function(){ if(this.value){ month=this.value; paint(); } };
     document.getElementById('mfExp').onclick=expenseForm;
-    document.getElementById('mfPdf').onclick=exportPdf; document.getElementById('mfXls').onclick=exportXlsx;
     v.onclick=async e=>{ const d=e.target.closest('[data-edel]'); if(!d) return; try{ await call('expense_del',{id:d.closest('[data-e]').dataset.e}); toast('Deleted'); await refresh(); }catch(x){ toast(msg(x)); } };
   }
   function expenseForm(){
     const open=ov.batches.filter(b=>b.status!=='cancelled').slice(0,30);
+    const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
     openModal('<h3>Add expense</h3><label class="f">Type<select id="exK">'+KINDS.map(k=>'<option value="'+k+'">'+KIND_NAME[k]+'</option>').join('')+'</select></label>'
-      +'<label class="f">Note (optional)<input id="exT" type="text" maxlength="80"></label><label class="f">Amount (₹)<input id="exA" type="number" inputmode="decimal" min="0" step="any"></label>'
-      +'<label class="f">How is it counted<select id="exS"><option value="monthly">Monthly cost (rent, salary, electricity)</option><option value="batch">One batch only</option><option value="per_unit">Extra on every unit (packing, label)</option></select></label><div class="hint" id="exHint"></div>'
+      +'<label class="f">Note (optional)<input id="exT" type="text" maxlength="80"></label>'
+      +'<div class="row"><label class="f" style="flex:1">Date<input id="exD" type="date" value="'+today+'" max="'+today+'"></label><label class="f" style="flex:1">Invoice no.<input id="exI" type="text" maxlength="40"></label></div>'
+      +'<label class="f">Amount before GST (₹)<input id="exA" type="number" inputmode="decimal" min="0" step="any"></label>'
+      +'<div class="row"><label class="f" style="flex:1">Discount (₹)<input id="exX" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label><label class="f" style="flex:1">GST %<select id="exG"><option value="0">No GST</option><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option><option value="28">28%</option></select></label></div>'
+      +'<label class="chk" id="exCW" hidden><input id="exC" type="checkbox"> <span>I claim this GST back. Do not count it in the cost.</span></label>'
+      +'<div class="hint" id="exTot"></div>'
+      +'<label class="f">How is it counted<select id="exS"><option value="monthly">Monthly cost (rent, salary, electricity)</option><option value="batch">One batch only</option><option value="per_unit">Extra on every unit (packing, label)</option><option value="record">Record only, not added to cost per unit</option></select></label><div class="hint" id="exHint"></div>'
       +'<label class="f" id="exMW">Month<input id="exM" type="month" value="'+esc(month)+'"></label>'
       +'<label class="f" id="exBW" hidden>Batch<select id="exB">'+open.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.product_name)+' · '+esc(ist(b.started_at))+'</option>').join('')+'</select></label>'
       +'<div class="row"><button class="btn" id="exOk" type="button">Save</button><button class="btn line" id="exNo" type="button">Back</button></div>');
-    const HINT={monthly:'The amount is divided by all units made in the month. Example: rent ₹20,000 and 100 units made = ₹200 on each unit.',batch:'The whole amount goes to the one batch you pick.',per_unit:'The amount is added to EVERY unit. Example: packing ₹2 means ₹2 on each unit. Do not use it for rent.'};
-    const sw=()=>{ const v=document.getElementById('exS').value, b=v==='batch'; document.getElementById('exMW').hidden=b; document.getElementById('exBW').hidden=!b; document.getElementById('exHint').textContent=HINT[v]; };
+    const HINT={monthly:'The amount is divided by all units made in the month. Example: rent ₹20,000 and 100 units made = ₹200 on each unit.',batch:'The whole amount goes to the one batch you pick.',per_unit:'The amount is added to EVERY unit. Example: packing ₹2 means ₹2 on each unit. Do not use it for rent.',record:'Kept only as a record with its invoice. It is not added to the cost per unit.'};
+    const g=id=>document.getElementById(id);
+    // same maths as the server: price after discount, plus GST unless you claim the GST back
+    const calc=()=>{ const base=+g('exA').value||0, disc=Math.min(+g('exX').value||0,base), rate=+g('exG').value||0, tax=Math.max(base-disc,0), gst=Math.round(tax*rate)/100, claim=rate>0&&g('exC').checked;
+      return {base,disc:+g('exX').value||0,rate,tax,gst,claim,total:tax+(claim?0:gst)}; };
+    const upd=()=>{ const c=calc(); g('exCW').hidden=!(c.rate>0); if(!(c.rate>0)) g('exC').checked=false;
+      g('exTot').textContent=c.base>0?('Amount counted: '+money(c.total)+(c.rate>0?' (price after discount '+money(c.tax)+', GST '+money(c.gst)+(c.claim?' not counted':' included')+')':'')):''; };
+    const sw=()=>{ const v=g('exS').value, b=v==='batch'; g('exMW').hidden=b; g('exBW').hidden=!b; g('exHint').textContent=HINT[v]; };
     let warned=false;
-    document.getElementById('exS').onchange=sw; sw(); document.getElementById('exNo').onclick=closeModal;
-    document.getElementById('exOk').onclick=async function(){
-      const a=num(document.getElementById('exA').value); if(!(a>0)){ toast('Enter the amount'); return; }
-      const s=document.getElementById('exS').value; if(s==='batch'&&!open.length){ toast('No batch yet'); return; }
-      const cheap=ov.products.filter(p=>p.mrp!=null&&+p.mrp<a);
-      if(s==='per_unit'&&cheap.length&&!warned){ warned=true; toast('₹'+a+' on every unit is more than the selling price of '+cheap[0].name+'. If this is rent or salary, choose Monthly cost. Tap Save again to keep it as is.'); return; }
+    ['exA','exX','exG','exC'].forEach(i=>{ g(i).oninput=upd; g(i).onchange=upd; });
+    g('exS').onchange=sw; sw(); upd(); g('exNo').onclick=closeModal;
+    g('exOk').onclick=async function(){
+      const c=calc(); if(!(c.base>0)){ toast('Enter the amount'); return; }
+      if(c.disc>=c.base){ toast('Discount must be less than the amount'); return; }
+      const s=g('exS').value; if(s==='batch'&&!open.length){ toast('No batch yet'); return; }
+      const cheap=ov.products.filter(p=>p.mrp!=null&&+p.mrp<c.total);
+      if(s==='per_unit'&&cheap.length&&!warned){ warned=true; toast('₹'+c.total+' on every unit is more than the selling price of '+cheap[0].name+'. If this is rent or salary, choose Monthly cost. Tap Save again to keep it as is.'); return; }
       this.disabled=true;
-      try{ await call('expense_add',{kind:document.getElementById('exK').value,title:document.getElementById('exT').value,amount:a,scope:s,month:document.getElementById('exM').value||month,batch_id:s==='batch'?document.getElementById('exB').value:undefined}); closeModal(); toast('Expense added'); await refresh(); }
+      try{ await call('expense_add',{kind:g('exK').value,title:g('exT').value,date:g('exD').value||today,invoice:g('exI').value.trim(),base:c.base,discount:c.disc,gst_rate:c.rate,gst_credit:c.claim,scope:s,month:g('exM').value||month,batch_id:s==='batch'?g('exB').value:undefined}); closeModal(); toast('Expense added'); await refresh(); }
       catch(x){ toast(msg(x)); this.disabled=false; }
     };
   }

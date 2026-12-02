@@ -186,6 +186,8 @@ body{margin:0}
 .topr{display:flex;align-items:center;gap:10px;flex:0 0 auto}
 .rolechip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--tint);color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
 .iconbtn{background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;font-size:18px;line-height:1;padding:0;color:var(--ink)}
+.chk{display:flex;align-items:center;gap:10px;margin:2px 0 10px;font-size:13px;color:var(--muted,#A29DCE);cursor:pointer}
+.chk input{width:18px;height:18px;flex:none;accent-color:#7C4DFF}
 .sums{display:flex;flex-direction:column;gap:4px}
 .trow{display:flex;justify-content:space-between;gap:10px;font-size:14px}
 .admin-only{display:none!important}
@@ -602,6 +604,22 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
           <div class="sug" id="purSug" hidden></div>
         </div>
         <div id="purCart"></div>
+        <div class="row">
+          <label class="f">GST
+            <select id="purGst">
+              <option value="none">Nahi lagana</option>
+              <option value="incl">Total ke andar shamil hai</option>
+              <option value="excl">Total ke upar jodna hai</option>
+            </select></label>
+          <label class="f" id="purGstRateRow" hidden>GST rate (%)<input id="purGstRate" type="number" inputmode="decimal" min="0" step="any" value="18"></label>
+          <label class="f">Discount (₹)<input id="purDisc" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+        </div>
+        <label class="chk" id="purGstCostRow" hidden><input type="checkbox" id="purGstCost"><span>GST is not claimable. Count it in the item cost.</span></label>
+        <div class="sums">
+          <div class="trow"><span class="hint">Items total</span><b class="num" id="purSub">₹0</b></div>
+          <div class="trow" id="purRowDisc" hidden><span class="hint">Discount</span><b class="num" id="purDiscV"></b></div>
+          <div class="trow" id="purRowGst" hidden><span class="hint" id="purGstLbl">GST</span><b class="num" id="purGstV"></b></div>
+        </div>
         <div class="totalbar"><span class="hint">Bill total</span><span class="big num" id="purTotal">₹0</span></div>
         <div class="seg" role="group" aria-label="Payment">
           <label><input type="radio" name="purpay" value="paid"><span>Paid</span></label>
@@ -874,7 +892,7 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-12-01.1';
+const APP_V='2026-12-02.1';
 let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
@@ -1387,7 +1405,7 @@ function Cart(kind,listEl,totalEl){
 const baseItems=items=>items.map(i=>{ const f=+i.uf||1, o={pid:i.pid,name:i.name,unit:i.unit,qty:r3(i.qty*f),rate:Math.round((+i.rate||0)/f*1e6)/1e6};
   if(f!==1) o.pk={u:i.un,q:i.qty,r:+i.rate||0,f}; return o; });
 const saleCart = Cart('sale',$('#saleCart'),$('#saleSub'));
-const purCart = Cart('purchase',$('#purCart'),$('#purTotal'));
+const purCart = Cart('purchase',$('#purCart'),$('#purSub'));
 
 /* ---------- returns ---------- */
 function retAmounts(lines,bill){
@@ -1607,9 +1625,35 @@ function renderSaleTotals(){
 }
 saleCart.onChange=renderSaleTotals;
 
+/* purchase: discount and GST work the same way as on a sale */
+function purCalc(){
+  const sub=purCart.total();
+  const disc=Math.min(Math.max(parseFloat($('#purDisc').value)||0,0),sub);
+  const mode=$('#purGst').value, rate=Math.max(parseFloat($('#purGstRate').value)||0,0), after=sub-disc;
+  let gst=0, taxable=r2(after), total=r2(after);
+  if(mode!=='none'&&rate>0){
+    if(mode==='incl'){ gst=r2(after-after*100/(100+rate)); taxable=r2(after-gst); total=r2(after); }
+    else { gst=r2(after*rate/100); taxable=r2(after); total=r2(taxable+gst); }
+  }
+  const countGst=mode==='excl'&&rate>0&&$('#purGstCost').checked;   // GST that cannot be claimed becomes part of the item cost
+  const cost=r2(after+(countGst?gst:0));
+  return {sub:r2(sub),disc:r2(disc),mode:rate>0?mode:'none',rate:rate,taxable:taxable,gst:gst,total:total,countGst:countGst,factor:sub>0?cost/sub:1};
+}
+function renderPurTotals(){
+  const c=purCalc(), none=$('#purGst').value==='none';
+  $('#purGstRateRow').hidden=none; $('#purGstCostRow').hidden=$('#purGst').value!=='excl';
+  $('#purTotal').textContent=money(c.total);
+  $('#purRowDisc').hidden=!(c.disc>0); $('#purDiscV').textContent='-'+money(c.disc);
+  const g=c.mode!=='none'; $('#purRowGst').hidden=!g;
+  $('#purGstLbl').textContent=c.mode==='incl'?`GST ${c.rate}% (total mein shamil)`:`GST ${c.rate}% (upar se joda)`;
+  $('#purGstV').textContent=money(c.gst);
+}
+purCart.onChange=renderPurTotals;
+['purGst','purGstRate','purDisc','purGstCost'].forEach(id=>{ const e=$('#'+id); e.addEventListener('input',renderPurTotals); e.addEventListener('change',renderPurTotals); });
+
 /* ---------- unsaved bill draft: survives a refresh ---------- */
 let DKEY='', lastDraft='';
-const DF={sale:['salPhone','salParty','saleGst','saleGstRate','saleDisc'],pur:['purSupplier','purPhone','purBill','purDate']};
+const DF={sale:['salPhone','salParty','saleGst','saleGstRate','saleDisc'],pur:['purSupplier','purPhone','purBill','purDate','purGst','purGstRate','purDisc']};
 function draftState(){
   const f={}; [...DF.sale,...DF.pur].forEach(id=>{ const e=$('#'+id); if(e) f[id]=e.value; });
   const rs=$('input[name=salepay]:checked'), rp=$('input[name=purpay]:checked');
@@ -1619,7 +1663,7 @@ function draftState(){
 }
 function draftSave(){
   if(!DKEY) return;
-  const d=draftState(), has=d.sale.length||d.pur.length||['salParty','salPhone','saleDisc','purSupplier','purPhone','purBill'].some(k=>d.f[k]);
+  const d=draftState(), has=d.sale.length||d.pur.length||['salParty','salPhone','saleDisc','purSupplier','purPhone','purBill','purDisc'].some(k=>d.f[k]);
   const s=has?JSON.stringify(d):''; if(s===lastDraft) return; lastDraft=s;
   try{ if(s) localStorage.setItem(DKEY,s); else localStorage.removeItem(DKEY); }catch(e){}
 }
@@ -1648,11 +1692,11 @@ function waLinkAny(phone,text){
   return 'https://wa.me/'+(d?'91'+d:'')+'?text='+encodeURIComponent(text);
 }
 function billMessage(s){
-  const nm=(s.party||'').trim();
-  return `Namaste${nm?' '+nm:''}! ${BIZ.name} se aapka bill ${billLabel(s.billNo||0)}: Rs ${(+s.total||0).toFixed(2)}.`
-    +(s.billUrl?`\nBill dekhein: ${s.billUrl}`:'')
-    +(s.paid?'':`\nBaaki raashi: Rs ${(+s.total||0).toFixed(2)}`)
-    +`\nDhanyavaad! Phir padhariye.`;
+  const nm=(s.party||'').trim(), tot=(+s.total||0).toFixed(2), no=billLabel(s.billNo||0), sh=nm?' '+nm:'';
+  return T(`Hello${sh}! Your bill ${no} from ${BIZ.name}: Rs ${tot}.`,`नमस्ते${sh}! ${BIZ.name} से आपका बिल ${no}: Rs ${tot}।`,`Namaste${sh}! ${BIZ.name} se aapka bill ${no}: Rs ${tot}.`)
+    +(s.billUrl?'\n'+T('View bill: ','बिल देखें: ','Bill dekhein: ')+s.billUrl:'')
+    +(s.paid?'':'\n'+T('Amount due: Rs ','बाकी राशि: Rs ','Baaki raashi: Rs ')+tot)
+    +'\n'+T('Thank you! Please visit again.','धन्यवाद! फिर पधारिए।','Dhanyavaad! Phir padhariye.');
 }
 function makeBillPdf(s){
   const {jsPDF}=window.jspdf, d=new jsPDF({unit:'mm',format:'a5'});
@@ -1689,8 +1733,8 @@ function makeBillPdf(s){
   }
   d.setFontSize(12); row('TOTAL',f(s.total),true); d.setFontSize(9);
   y+=1; d.setFont('helvetica','normal');
-  d.text(s.paid?'Payment: Paid':'Payment: UDHAAR (pending '+f(s.total)+')',L,y); y+=9;
-  d.setFont('helvetica','bold'); d.setFontSize(10); d.text('Dhanyavaad! Phir padhariye.',W/2,y,{align:'center'}); y+=4.5;
+  d.text(s.paid?'Payment: Paid':'Payment: On credit (pending '+f(s.total)+')',L,y); y+=9;
+  d.setFont('helvetica','bold'); d.setFontSize(10); d.text(LANG==='hl'?'Dhanyavaad! Phir padhariye.':'Thank you! Please visit again.',W/2,y,{align:'center'}); y+=4.5;
   d.setFont('helvetica','normal'); d.setFontSize(8); d.text('Thank you, please visit again.',W/2,y,{align:'center'});
   return d.output('blob');
 }
@@ -1775,8 +1819,13 @@ $('#savePur').onclick=async function(){
   const supplier=$('#purSupplier').value.trim();
   if(!supplier){ toast('Enter the supplier name'); return; }
   if(!items.length){ toast('Add at least one item'); return; }
+  const c=purCalc(), f=c.factor, cr=x=>Math.round(x*1e6)/1e6;   // item cost after discount (and GST if it is not claimable)
+  const plainItems=baseItems(plain).map(o=>f===1?o:{...o,rate:cr(o.rate*f),listRate:o.rate});
   const doc={date:$('#purDate').value||todayStr(),ts:Date.now(),supplier,phone:$('#purPhone').value.trim(),bill:$('#purBill').value.trim(),
-    items:baseItems(plain).concat(raws.map(i=>({pid:i.pid,name:i.name,unit:i.ru||i.unit,qty:i.qty,rate:+i.rate||0,raw:true}))),total:r2(purCart.items.filter(i=>i.qty>0).reduce((t,i)=>t+i.qty*i.rate,0)),paid:$('input[name=purpay]:checked').value==='paid'};
+    items:plainItems.concat(raws.map(i=>({pid:i.pid,name:i.name,unit:i.ru||i.unit,qty:i.qty,rate:cr((+i.rate||0)*f),raw:true}))),total:c.total,paid:$('input[name=purpay]:checked').value==='paid'};
+  if(c.disc>0) doc.discount=c.disc;
+  if(c.mode!=='none'){ doc.gstMode=c.mode; doc.gstRate=c.rate; doc.gst=c.gst; if(c.countGst) doc.gstInCost=true; }
+  if(c.disc>0||c.mode!=='none') doc.subTotal=c.sub;
   doc.credit=!doc.paid;
   if(doc.paid&&BTYPE==='manufacturer') doc.mode=$('input[name=purmode]:checked').value==='upi'?'upi':'cash';
   this.disabled=true;
@@ -1786,7 +1835,7 @@ $('#savePur').onclick=async function(){
       if(!mfrOwner()||!navigator.onLine){ toast('Raw material needs the internet. Connect and try again.'); return; }
       for(const it of raws){
         if(it.done) continue;
-        let d; try{ d=await MF.buyRaw({code_id:it.code_id,qty:it.qty,unit:it.ru||it.unit,total:r2(it.qty*(+it.rate||0)),idem:it.idem}); }catch(x){ toast(MF.errText(x)); return; }
+        let d; try{ d=await MF.buyRaw({code_id:it.code_id,qty:it.qty,unit:it.ru||it.unit,total:r2(it.qty*(+it.rate||0)*f),idem:it.idem}); }catch(x){ toast(MF.errText(x)); return; }
         it.done=true; (d.started||[]).forEach(s=>started.push(s));
       }
     }
@@ -1794,7 +1843,7 @@ $('#savePur').onclick=async function(){
     if(started.length) setTimeout(()=>MF.showStarted(started),300);
     // remember the latest buying rate on each item for next time
     for(const it0 of items){ const it={pid:it0.pid,rate:r2((+it0.rate||0)/(+it0.uf||1))}; const p=S.products.find(x=>x.id===it.pid); if(p && +p.buyRate!==+it.rate) { try{ await db.doc('products/'+p.id).update(p.openRate==null?{buyRate:it.rate,openRate:+p.buyRate||0}:{buyRate:it.rate}); }catch(e){} } }
-    purCart.clear(); $('#purBill').value=''; toast('Purchase saved: '+money(doc.total));
+    purCart.clear(); $('#purBill').value=''; $('#purDisc').value=''; $('#purGst').value='none'; $('#purGstCost').checked=false; renderPurTotals(); toast('Purchase saved: '+money(doc.total));
   }catch(e){ toast('Could not save ('+(e.code||'error')+')'); }
   finally{ this.disabled=false; }
 };
@@ -1925,12 +1974,12 @@ function fillPartyLists(){
   f('dlCust',LED.customer); f('dlSupp',LED.supplier);
 }
 function remindFor(p){
-  const shop=(BIZ.name||'').trim()||'hamari dukaan';
-  return `Namaste ${p.name} ji, ${shop} mein aapka ${money(p.bal)} baaki hai. Kripya jald bhugtan kar dein. Dhanyavaad.`;
+  const shop=(BIZ.name||'').trim()||T('our shop','हमारी दुकान','hamari dukaan'), b=money(p.bal);
+  return T(`Hello ${p.name}, you have ${b} due at ${shop}. Please pay at your earliest convenience. Thank you.`,`नमस्ते ${p.name} जी, ${shop} में आपका ${b} बाकी है। कृपया जल्द भुगतान कर दें। धन्यवाद।`,`Namaste ${p.name} ji, ${shop} mein aapka ${b} baaki hai. Kripya jald bhugtan kar dein. Dhanyavaad.`);
 }
 function statementText(p){
-  const shop=(BIZ.name||'').trim()||'Dukaan', rows=p.entries.slice(-12);
-  return `${shop} - khata: ${p.name}\n`+rows.map(e=>`${shortDate(e.d)}  ${e.amt>0?'+':'-'}${money(Math.abs(e.amt))}  ${e.txt}`).join('\n')+`\n\nKul baaki: ${money(p.bal)}`;
+  const shop=(BIZ.name||'').trim()||T('Shop','दुकान','Dukaan'), rows=p.entries.slice(-12);
+  return `${shop} - ${T('account','खाता','khata')}: ${p.name}\n`+rows.map(e=>`${shortDate(e.d)}  ${e.amt>0?'+':'-'}${money(Math.abs(e.amt))}  ${e.txt}`).join('\n')+`\n\n${T('Total due','कुल बाकी','Kul baaki')}: ${money(p.bal)}`;
 }
 function renderDue(){
   if(ROLE!=='owner') return;
@@ -2039,7 +2088,7 @@ function lowItems(){
 function shopLabel(){ return (BIZ.name||'').trim(); }
 function orderText(list){
   const shop=shopLabel();
-  return (shop?shop+' - ':'')+'Order list ('+shortDate(todayStr())+'):\n'+list.map(x=>`- ${x.r.p.name}: ${x.need} ${x.r.p.unit||'pcs'}`).join('\n');
+  return (shop?shop+' - ':'')+T('Order list','मँगाने की सूची','Order list')+' ('+shortDate(todayStr())+'):\n'+list.map(x=>`- ${x.r.p.name}: ${x.need} ${x.r.p.unit||'pcs'}`).join('\n');
 }
 function renderLow(){
   const list=lowItems(), panel=$('#lowPanel');
@@ -2078,7 +2127,16 @@ function summaryData(){
     owedSum:ls.recv,lateCount:ls.late,lowCount:lowItems().length};
 }
 function summaryText(s){
-  return `${shopLabel()||'Dukaan'} - ${shortDate(s.d)} summary\nSales: ${money(r2(s.total))} (${s.sales.length} bills)\nPaid now: ${money(r2(s.paid))}\nUdhaar given: ${money(r2(s.credit))}\nUdhaar collected: ${money(r2(s.collected))}\nPurchases: ${money(r2(s.buy))}\nEstimated profit: ${money(r2(s.profit))}\nCustomers owe in total: ${money(r2(s.owedSum))} (${s.lateCount} late)\nLow stock items: ${s.lowCount}`;
+  const M=n=>money(r2(n));
+  return [`${shopLabel()||T('Shop','दुकान','Dukaan')} - ${shortDate(s.d)} ${T('summary','सारांश','summary')}`,
+    `${T('Sales','बिक्री','Sales')}: ${M(s.total)} (${s.sales.length} ${T('bills','बिल','bills')})`,
+    `${T('Paid now','अभी मिला','Paid now')}: ${M(s.paid)}`,
+    `${T('Credit given','उधार दिया','Udhaar diya')}: ${M(s.credit)}`,
+    `${T('Credit collected','उधार वसूला','Credit vasool')}: ${M(s.collected)}`,
+    `${T('Purchases','ख़रीद','Kharid')}: ${M(s.buy)}`,
+    `${T('Estimated profit','अनुमानित मुनाफ़ा','Estimated profit')}: ${M(s.profit)}`,
+    `${T('Customers owe in total','ग्राहकों पर कुल बाकी','Customers par kul baaki')}: ${M(s.owedSum)} (${s.lateCount} ${T('late','लेट','late')})`,
+    `${T('Low stock items','कम स्टॉक आइटम','Low stock items')}: ${s.lowCount}`].join('\n');
 }
 function renderToday(){
   const s=summaryData();
@@ -2224,11 +2282,11 @@ function downloadReport(){
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,sheetFrom([
     [shopLabel()||'Shop'],['Sales and purchase report'],['From '+d.from+' to '+d.to],[],
-    ['Sales','Amount (Rs)'],['Number of bills',String(d.sales.length)],['Total sales',r2(d.st)],['Received (paid now or collected)',r2(sp)],['Udhaar still pending',r2(d.st-sp)],[],
+    ['Sales','Amount (Rs)'],['Number of bills',String(d.sales.length)],['Total sales',r2(d.st)],['Received (paid now or collected)',r2(sp)],['Credit still pending',r2(d.st-sp)],[],
     ['Purchases','Amount (Rs)'],['Number of bills',String(d.purs.length)],['Total purchases',r2(d.pt)],['Paid',r2(pp)],['Still to pay',r2(d.pt-pp)]
   ],[36,18],[1]),'Summary');
   XLSX.utils.book_append_sheet(wb,sheetFrom([['Date','Bill no','Customer','Items','Discount (Rs)','GST (Rs)','Total (Rs)','Status']].concat(
-    d.sales.map(s=>[s.date,s.billNo?billLabel(s.billNo):'',s.party||'Walk-in',itemsText(s),+s.discount||0,+s.gstAmt||0,+s.total||0,s.paid?'Paid':'Udhaar pending'])),[12,10,22,60,13,11,14,16],[4,5,6]),'Sales');
+    d.sales.map(s=>[s.date,s.billNo?billLabel(s.billNo):'',s.party||'Walk-in',itemsText(s),+s.discount||0,+s.gstAmt||0,+s.total||0,s.paid?'Paid':'Credit pending'])),[12,10,22,60,13,11,14,16],[4,5,6]),'Sales');
   const sItems=[['Date','Bill no','Customer','Item','Qty','Unit','Rate (Rs)','Amount (Rs)']];
   d.sales.forEach(s=>(s.items||[]).forEach(i=>sItems.push([s.date,s.billNo?billLabel(s.billNo):'',s.party||'Walk-in',i.name,+i.qty||0,i.unit||'',+i.rate||0,r2((+i.qty||0)*(+i.rate||0))])));
   XLSX.utils.book_append_sheet(wb,sheetFrom(sItems,[12,10,22,34,8,8,12,14],[6,7]),'Sale items');
@@ -2490,7 +2548,7 @@ const HELP={
  sale:{t:['Sale','बिक्री','Sale'],p:[
   ['Scan the item barcode with the scanner or Camera, or type the name and tap it. Name and MRP come by themselves. If the name is new, tap Create item in the list to add it without a barcode.','स्कैनर या Camera से बारकोड स्कैन करें, या नाम लिखकर आइटम दबाएँ। नाम और MRP अपने-आप आ जाते हैं। नाम नया हो तो लिस्ट में Create item दबाकर बिना बारकोड के जोड़ें।','Scanner ya Camera se barcode scan karo, ya naam likhkar item dabao. Naam aur MRP apne aap aa jate hain. Naam naya ho to list mein Create item dabakar bina barcode ke jodo.'],
   ['Change quantity or rate in the list if needed. Add a discount or GST if the bill has one.','ज़रूरत हो तो सूची में मात्रा या रेट बदलें। बिल में छूट या GST हो तो डालें।','Zaroorat ho to list mein quantity ya rate badlo. Bill mein discount ya GST ho to daalo.'],
-  ['Choose Paid now (Cash or UPI) or Udhaar. For Udhaar type the customer name.','Paid now (Cash या UPI) या Udhaar चुनें। उधार में ग्राहक का नाम लिखें।','Paid now (Cash ya UPI) ya Udhaar chuno. Udhaar mein customer ka naam likho.'],
+  ['Choose Paid now (Cash or UPI) or Credit. For Credit type the customer name.','Paid now (Cash या UPI) या Udhaar चुनें। उधार में ग्राहक का नाम लिखें।','Paid now (Cash ya UPI) ya Udhaar chuno. Udhaar mein customer ka naam likho.'],
   ['Tap Save and make bill. You can send the PDF bill on WhatsApp. The invoice number is yours: the fixed part is repeated, change only the last number. The first time, type the whole number.','Save and make bill दबाएँ। PDF बिल WhatsApp पर भेज सकते हैं। इनवॉइस नंबर आपका है: आगे का तय हिस्सा दोहराया जाता है, सिर्फ़ आख़िरी नंबर बदलें। पहली बार पूरा नंबर लिखें।','Save and make bill dabao. PDF bill WhatsApp par bhej sakte ho. Invoice number aapka hai: aage ka fixed hissa repeat hota hai, sirf aakhri number badlo. Pehli baar poora number likho.'],
   ['Customer brought goods back? Use the Sales return button at the bottom.','ग्राहक ने माल लौटाया? नीचे Sales return बटन दबाएँ।','Customer ne maal lautaya? Neeche Sales return button dabao.']]},
  newitem:{t:['New item','नया आइटम','Naya item'],p:[
@@ -2500,7 +2558,7 @@ const HELP={
   ['Bigger packs: write carton=24 to buy or sell in cartons. Stock always stays in the main unit.','Bigger packs: carton=24 लिखें तो कार्टन में ख़रीद-बिक्री हो सकती है। स्टॉक हमेशा मुख्य यूनिट में रहता है।','Bigger packs: carton=24 likho to carton mein kharid-bikri ho sakti hai. Stock hamesha main unit mein rehta hai.'],
   ['Mark low when stock is at or below this number, the item appears in the Low stock list. Products made in Make are added here by themselves.','Mark low: स्टॉक इस संख्या या उससे कम हो तो आइटम Low stock सूची में आता है। Make में बने प्रोडक्ट यहाँ अपने-आप जुड़ जाते हैं।','Mark low: stock is number ya usse kam ho to item Low stock list mein aata hai. Make mein bane product yahan apne aap jud jate hain.']]},
  buy:{t:['Buy (purchase)','खरीद','Buy (purchase)'],p:[
-  ['Fill the supplier, bill number and date from the supplier bill.','सप्लायर के बिल से सप्लायर, बिल नंबर और तारीख़ भरें।','Supplier ke bill se supplier, bill number aur date bharo.'],
+  ['Fill the supplier, bill number and date from the supplier bill. Below the items add its discount and GST. GST that is added on top and cannot be claimed back, tick it: it joins the item cost.','सप्लायर के बिल से सप्लायर, बिल नंबर और तारीख़ भरें। आइटम के नीचे उसका डिस्काउंट और GST भरें। ऊपर से जुड़ा GST वापस क्लेम नहीं होता तो टिक करें: वह आइटम की लागत में जुड़ेगा।','Supplier ke bill se supplier, bill number aur date bharo. Items ke neeche uska discount aur GST bharo. Upar se juda GST wapas claim nahi hota to tick karo: woh item ki cost mein judega.'],
   ['Scan each item or type its name. A new barcode asks for the name and MRP once. If the name is new, tap Create item (manufacturers can also create a raw material) without a barcode.','हर आइटम स्कैन करें या नाम लिखें। नया बारकोड हो तो नाम और MRP एक बार पूछता है। नाम नया हो तो Create item दबाएँ (निर्माता कच्चा माल भी बना सकते हैं), बारकोड ज़रूरी नहीं।','Har item scan karo ya naam likho. Naya barcode ho to naam aur MRP ek baar poochta hai. Naam naya ho to Create item dabao (manufacturer raw material bhi bana sakte hain), barcode zaroori nahi.'],
   ['Manufacturers: scan a raw material barcode or type its private code. It joins the same bill as Raw material. Enter quantity, unit and cost.','निर्माता: कच्चे माल का बारकोड स्कैन करें या प्राइवेट कोड लिखें। वह उसी बिल में Raw material की तरह जुड़ता है। मात्रा, यूनिट और लागत डालें।','Manufacturer: raw material ka barcode scan karo ya private code likho. Wo usi bill mein Raw material ki tarah judta hai. Quantity, unit aur cost daalo.'],
   ['Choose Paid or Not paid yet. Not paid goes to the supplier ledger. Manufacturers also choose Cash or UPI when paid.','Paid या Not paid yet चुनें। बाक़ी रक़म सप्लायर के खाते में जाती है। निर्माता Paid में Cash या UPI भी चुनते हैं।','Paid ya Not paid yet chuno. Baaki rakam supplier ke khate mein jati hai. Manufacturer Paid mein Cash ya UPI bhi chunte hain.'],
@@ -2536,7 +2594,7 @@ const HELP={
   ['Use it to decide which items to stock more.','इससे तय करें कि किस आइटम का ज़्यादा स्टॉक रखना है।','Isse tay karo ki kis item ka zyada stock rakhna hai.'],
   ['Download Excel saves the list.','Download Excel से सूची फ़ाइल में मिलती है।','Download Excel se list file mein milti hai.']]},
  rep_pay:{t:['Payment report','भुगतान रिपोर्ट','Payment report'],p:[
-  ['It shows how much came as Cash, UPI and Udhaar.','इसमें दिखता है कि कितना Cash, UPI और Udhaar में आया।','Isme dikhta hai ki kitna Cash, UPI aur Udhaar mein aaya.'],
+  ['It shows how much came as Cash, UPI and Credit.','इसमें दिखता है कि कितना Cash, UPI और Udhaar में आया।','Isme dikhta hai ki kitna Cash, UPI aur Udhaar mein aaya.'],
   ['Pick Today, 7 days, 30 days or your own dates.','Today, 7 days, 30 days चुनें या अपनी तारीख़ें डालें।','Today, 7 days, 30 days chuno ya apni dates daalo.'],
   ['New bills save Cash or UPI. Older bills are counted as Cash.','नए बिल में Cash या UPI दर्ज होता है। पुराने बिल Cash गिने जाते हैं।','Naye bill mein Cash ya UPI darj hota hai. Purane bill Cash gine jate hain.'],
   ['Use it to match your cash box and your UPI app at night.','रात को इससे अपने गल्ले और UPI ऐप का मिलान करें।','Raat ko isse apne galle aur UPI app ka milan karo.'],
@@ -2713,7 +2771,7 @@ function reorderCalc(cover){
 }
 function roText(list,cover){
   const shop=shopLabel();
-  return (shop?shop+' - ':'')+'Order list ('+shortDate(todayStr())+'):\n'+list.map(x=>`- ${x.r.p.name}: ${x.need} ${unitOf(x.r.p.unit)}`).join('\n');
+  return (shop?shop+' - ':'')+T('Order list','मँगाने की सूची','Order list')+' ('+shortDate(todayStr())+'):\n'+list.map(x=>`- ${x.r.p.name}: ${x.need} ${unitOf(x.r.p.unit)}`).join('\n');
 }
 function deadCalc(){
   const last=new Map(), firstIn=new Map();
@@ -2784,8 +2842,8 @@ function payCalc(from,to){
   return R;
 }
 function payText(R,from,to){
-  const l=[ (shopLabel()||'Shop')+' - payments '+(from===to?shortDate(from):shortDate(from)+' to '+shortDate(to)),
-    'Cash in: '+money(r2(R.cash)),'UPI in: '+money(r2(R.upi)),'Bank in: '+money(r2(R.bank)),'Udhaar given: '+money(r2(R.credit-R.refCredit)),'Total sales: '+money(r2(R.sales))];
+  const l=[ (shopLabel()||T('Shop','दुकान','Dukaan'))+' - '+T('payments','पेमेंट','payments')+' '+(from===to?shortDate(from):shortDate(from)+' '+T('to','से','se')+' '+shortDate(to)),
+    T('Cash in','कैश आया','Cash aaya')+': '+money(r2(R.cash)),T('UPI in','UPI आया','UPI aaya')+': '+money(r2(R.upi)),T('Bank in','बैंक में आया','Bank mein aaya')+': '+money(r2(R.bank)),T('Credit given','उधार दिया','Udhaar diya')+': '+money(r2(R.credit-R.refCredit)),T('Total sales','कुल बिक्री','Total sales')+': '+money(r2(R.sales))];
   return l.join('\n');
 }
 function renderPayRep(){
@@ -2794,17 +2852,17 @@ function renderPayRep(){
   $('#pyTiles').innerHTML=`<div class="tile"><small>${T('Cash received','कैश मिला','Cash mila')}</small><b class="num">${money(r2(R.cash))}</b></div>
     <div class="tile"><small>${T('UPI received','UPI से मिला','UPI se mila')}</small><b class="num">${money(r2(R.upi))}</b></div>
     <div class="tile"><small>${T('Bank received','बैंक में मिला','Bank mein mila')}</small><b class="num">${money(r2(R.bank))}</b></div>
-    <div class="tile"><small>${T('Udhaar given','उधार दिया','Udhaar diya')}</small><b class="num">${money(r2(R.credit-R.refCredit))}</b></div>`;
+    <div class="tile"><small>${T('Credit given','उधार दिया','Udhaar diya')}</small><b class="num">${money(r2(R.credit-R.refCredit))}</b></div>`;
   const row=(a,b)=>`<div class="bill"><span>${a}</span><b class="num">${b}</b></div>`;
   $('#pyList').innerHTML=[
     `<h3 class="sub">${T('Money in','पैसा आया','Paisa aaya')}</h3>`,
     row(T('Cash sales','कैश बिक्री','Cash bikri'),money(r2(R.cashS))), row(T('UPI sales','UPI बिक्री','UPI bikri'),money(r2(R.upiS))),
-    row(T('Udhaar collected: Cash','उधार वसूली: कैश','Udhaar vasooli: Cash'),money(r2(R.cashC))), row(T('Udhaar collected: UPI','उधार वसूली: UPI','Udhaar vasooli: UPI'),money(r2(R.upiC))), row(T('Udhaar collected: Bank','उधार वसूली: बैंक','Udhaar vasooli: Bank'),money(r2(R.bankC))),
+    row(T('Credit collected: Cash','उधार वसूली: कैश','Udhaar vasooli: Cash'),money(r2(R.cashC))), row(T('Credit collected: UPI','उधार वसूली: UPI','Udhaar vasooli: UPI'),money(r2(R.upiC))), row(T('Credit collected: Bank','उधार वसूली: बैंक','Udhaar vasooli: Bank'),money(r2(R.bankC))),
     (R.refCash+R.refUpi>0?row(T('Refunded to customers','ग्राहकों को लौटाया','Customers ko wapas diya'),'-'+money(r2(R.refCash+R.refUpi))):''),
     `<h3 class="sub">${T('Sales','बिक्री','Bikri')}</h3>`,
     row(T(`Total sales (${R.nSales} bills)`,`कुल बिक्री (${R.nSales} बिल)`,`Kul bikri (${R.nSales} bill)`),money(r2(R.sales))),
-    row(T('On udhaar (credit)','उधार पर','Udhaar par'),money(r2(R.credit))),
-    (R.refCredit>0?row(T('Returns adjusted in udhaar','उधार में घटाया','Udhaar mein ghataya'),'-'+money(r2(R.refCredit))):''),
+    row(T('On credit','उधार पर','Udhaar par'),money(r2(R.credit))),
+    (R.refCredit>0?row(T('Returns adjusted in credit','उधार में घटाया','Udhaar mein ghataya'),'-'+money(r2(R.refCredit))):''),
     `<h3 class="sub">${T('Paid out','पैसा गया','Paisa gaya')}</h3>`,
     row(T('Paid at purchase','माल लेते समय दिया','Maal lete samay diya'),money(r2(R.pAtBuy))),
     row(T('Paid to suppliers: Cash','सप्लायर को: कैश','Supplier ko: Cash'),money(r2(R.pCash))), row(T('Paid to suppliers: UPI','सप्लायर को: UPI','Supplier ko: UPI'),money(r2(R.pUpi))), row(T('Paid to suppliers: Bank','सप्लायर को: बैंक','Supplier ko: Bank'),money(r2(R.pBank))),
@@ -3322,7 +3380,7 @@ Object.assign(D,{
 "Create Bills":["Create Bills","बिल बनाएँ","Bill banao"],
 "Fast billing with PDF bills you can send on WhatsApp.":["Fast billing with PDF bills you can send on WhatsApp.","तेज़ बिलिंग, PDF बिल WhatsApp पर भेजें।","Tez billing, PDF bill WhatsApp par bhejo."],
 "Customer and Supplier Ledger":["Customer and Supplier Ledger","ग्राहक और सप्लायर खाता","Customer aur supplier khata"],
-"Track udhaar, payments and who owes whom, with WhatsApp reminders.":["Track udhaar, payments and who owes whom, with WhatsApp reminders.","उधार, भुगतान और किसका कितना बाकी है, WhatsApp रिमाइंडर के साथ।","Udhaar, payment aur kiska kitna baaki hai, WhatsApp reminder ke saath."],
+"Track udhaar, payments and who owes whom, with WhatsApp reminders.":["Track credit, payments and who owes whom, with WhatsApp reminders.","उधार, भुगतान और किसका कितना बाकी है, WhatsApp रिमाइंडर के साथ।","Udhaar, payment aur kiska kitna baaki hai, WhatsApp reminder ke saath."],
 "Business Saathi":["Business Saathi","बिज़नेस साथी","Business Saathi"],
 "Free, simple advice from your own sales, stock and profit.":["Free, simple advice from your own sales, stock and profit.","आपकी अपनी बिक्री, स्टॉक और मुनाफ़े से मुफ़्त, आसान सलाह।","Aapki apni bikri, stock aur profit se free, aasaan salah."],
 "Reports and Profit":["Reports and Profit","रिपोर्ट और मुनाफ़ा","Report aur profit"],
@@ -3351,7 +3409,7 @@ Object.assign(D,{
 "Today":["Today","आज","Aaj"],"7 days":["7 days","7 दिन","7 din"],"30 days":["30 days","30 दिन","30 din"],"60 days":["60 days","60 दिन","60 din"],"90 days":["90 days","90 दिन","90 din"],"15 days":["15 days","15 दिन","15 din"],
 "This month":["This month","इस महीने","Is mahine"],"Most profit":["Most profit","सबसे ज़्यादा मुनाफ़ा","Sabse zyada munafa"],"Best margin":["Best margin","सबसे अच्छा मार्जिन","Sabse achha margin"],"Least profit":["Least profit","सबसे कम मुनाफ़ा","Sabse kam munafa"],
 "Payment-wise report":["Payment-wise report","भुगतान के हिसाब से रिपोर्ट","Payment ke hisaab se report"],
-"How much came in as Cash, UPI and Udhaar. New bills record Cash or UPI. Older bills are counted as Cash.":["How much came in as Cash, UPI and Udhaar. New bills record Cash or UPI. Older bills are counted as Cash.","कैश, UPI और उधार में कितना आया। नए बिल में कैश या UPI दर्ज होता है। पुराने बिल कैश गिने जाते हैं।","Cash, UPI aur udhaar mein kitna aaya. Naye bill mein Cash ya UPI darj hota hai. Purane bill Cash gine jaate hain."],
+"How much came in as Cash, UPI and Udhaar. New bills record Cash or UPI. Older bills are counted as Cash.":["How much came in as Cash, UPI and Credit. New bills record Cash or UPI. Older bills are counted as Cash.","कैश, UPI और उधार में कितना आया। नए बिल में कैश या UPI दर्ज होता है। पुराने बिल कैश गिने जाते हैं।","Cash, UPI aur udhaar mein kitna aaya. Naye bill mein Cash ya UPI darj hota hai. Purane bill Cash gine jaate hain."],
 "Reorder suggestions":["Reorder suggestions","दोबारा मँगाने के सुझाव","Dobara mangane ke suggestion"],"Keep stock for":["Keep stock for","स्टॉक कितने दिन का रखें","Stock kitne din ka rakhna hai"],
 "Dead stock":["Dead stock","रुका हुआ माल","Atka hua maal"],"Never sold":["Never sold","कभी नहीं बिका","Kabhi nahi bika"],
 "Items lying on the shelf that have not sold for a long time. Your money is stuck in them.":["Items lying on the shelf that have not sold for a long time. Your money is stuck in them.","शेल्फ़ पर पड़े वे आइटम जो बहुत समय से नहीं बिके। आपका पैसा इनमें अटका है।","Shelf par pade woh items jo bahut samay se nahi bike. Aapka paisa inmein atka hai."],
@@ -3421,6 +3479,19 @@ PAT.unshift(
 [/^· baaki (₹[\d.,]+)$/,["· due $1","· बाकी $1","· baaki $1"]],
 [/^Bill ([\w\-\/]+)$/,["Bill $1","बिल $1","Bill $1"]],
 [/^(\d+) items ke naam sabke catalogue mein sudhar gaye hain\.$/,["$1 item names were corrected in the shared catalogue.","$1 आइटम के नाम सबकी कैटलॉग में सुधरे हैं।","$1 items ke naam sabke catalogue mein sudhar gaye hain."]]
+);
+
+/* ---------- extra translations (English, Hindi; Hinglish is the key itself) ---------- */
+(function(){
+  const X=[["Naam product list se mila. Check karke MRP daalo.", "Name found in the product list. Check it and enter the MRP.", "नाम प्रोडक्ट लिस्ट से मिला। जाँचकर MRP भरें।"],["Naam sabke catalogue se mila. Check karke MRP daalo.", "Name found in the shared catalogue. Check it and enter the MRP.", "नाम सबकी कैटलॉग से मिला। जाँचकर MRP भरें।"],["Naam internet se mila. Sahi hai ya nahi check karo, phir MRP daalo.", "Name found on the internet. Check that it is right, then enter the MRP.", "नाम इंटरनेट से मिला। सही है या नहीं जाँचें, फिर MRP भरें।"],["Ye barcode pehli baar aaya hai. Naam aur MRP daalo.", "This barcode is new. Enter the name and MRP.", "यह बारकोड पहली बार आया है। नाम और MRP भरें।"],["Ye item list mein nahi hai", "This item is not in the list", "यह आइटम लिस्ट में नहीं है"],["Bill mein itna hi bacha hai", "That is all that is left on the bill", "बिल में बस इतना ही बचा है"],["Customer ne maal wapas kiya: stock wapas badhega aur hisaab apne aap theek hoga.", "Customer returned goods: stock goes back up and the account is adjusted automatically.", "ग्राहक ने माल वापस किया: स्टॉक बढ़ेगा और हिसाब अपने-आप ठीक होगा।"],["Supplier ko maal wapas bheja: stock ghatega aur hisaab apne aap theek hoga.", "Goods sent back to the supplier: stock goes down and the account is adjusted automatically.", "सप्लायर को माल वापस भेजा: स्टॉक घटेगा और हिसाब अपने-आप ठीक होगा।"],["Paisa kaise wapas diya?", "How was the money returned?", "पैसा कैसे वापस दिया?"],["Hisaab kaise hoga?", "How will it be settled?", "हिसाब कैसे होगा?"],["Cash wapas diya", "Cash refunded", "कैश वापस दिया"],["UPI se wapas kiya", "Refunded by UPI", "UPI से वापस किया"],["Customer ke udhaar se kam karo", "Reduce the customer's credit balance", "ग्राहक के उधार में से घटाएँ"],["Supplier ke khate mein kam karo", "Reduce the supplier's account", "सप्लायर के खाते में घटाएँ"],["Supplier ne cash/UPI wapas diya", "Supplier refunded by cash/UPI", "सप्लायर ने कैश/UPI वापस दिया"],["Bill no. (optional, jaise 12)", "Bill no. (optional, e.g. 12)", "बिल नं. (वैकल्पिक, जैसे 12)"],["Scan barcode ya item ka naam", "Scan barcode or type item name", "बारकोड स्कैन करें या आइटम का नाम लिखें"],["Item scan karo ya bill load karo.", "Scan an item or load a bill.", "आइटम स्कैन करें या बिल लोड करें।"],["Item pehle se list mein hai", "Item is already in the list", "आइटम पहले से लिस्ट में है"],["Item nahi mila", "Item not found", "आइटम नहीं मिला"],["Bill number likho", "Enter the bill number", "बिल नंबर लिखें"],["Bill nahi mila", "Bill not found", "बिल नहीं मिला"],["Bill load hua. Wapas hue maal ki qty likho.", "Bill loaded. Enter the quantity being returned.", "बिल लोड हो गया। वापस हुए माल की मात्रा लिखें।"],["Is bill ka saara maal pehle hi wapas ho chuka hai", "All goods on this bill have already been returned", "इस बिल का सारा माल पहले ही वापस हो चुका है"],["Return delete hua", "Return deleted", "रिटर्न हटा दिया"],["Kam se kam ek item ki qty likho", "Enter the quantity for at least one item", "कम से कम एक आइटम की मात्रा लिखें"],["Return amount zero hai. Rate check karo.", "Return amount is zero. Check the rate.", "रिटर्न की रक़म शून्य है। रेट जाँचें।"],["Example: 1 carton = 24 pcs ho toh likho carton=24. Stock hamesha upar chuni hui Unit mein hi rahega.", "Example: if 1 carton = 24 pcs, enter carton=24. Stock is always kept in the Unit chosen above.", "उदाहरण: 1 carton = 24 pcs हो तो carton=24 लिखें। स्टॉक हमेशा ऊपर चुनी यूनिट में ही रहेगा।"],["Is barcode ka naam galat hai? Admin ko batao", "Is the name for this barcode wrong? Tell the admin", "इस बारकोड का नाम ग़लत है? एडमिन को बताएँ"],["Sahi naam", "Correct name", "सही नाम"],["Report bhejo", "Send report", "रिपोर्ट भेजें"],["Internet nahi hai. Aap bill aur entries kar sakte ho. Sab phone mein save hoga aur internet aate hi apne aap sync ho jayega.", "No internet. You can keep making bills and entries. Everything is saved on your phone and syncs automatically when you are online.", "इंटरनेट नहीं है। आप बिल और एंट्री करते रह सकते हैं। सब फ़ोन में सेव होगा और इंटरनेट आते ही अपने-आप सिंक हो जाएगा।"],["Bill ban raha hai...", "Preparing the bill...", "बिल बन रहा है..."],["WhatsApp pe bhejo", "Send on WhatsApp", "WhatsApp पर भेजें"],["PDF share karo", "Share PDF", "PDF शेयर करें"],["Udhaar (+)", "Credit (+)", "उधार (+)"],["Owner ka subscription abhi pending hai. Owner se payment karne ko kaho.", "The owner's subscription is pending. Ask the owner to make the payment.", "ओनर का सब्सक्रिप्शन अभी बाकी है। ओनर से पेमेंट करने को कहें।"],["Payment list nahi khuli. update5.sql chalaya?", "Could not open the payment list. Has update5.sql been run?", "पेमेंट लिस्ट नहीं खुली। क्या update5.sql चलाया?"],["Koi payment submission nahi.", "No payment submissions.", "कोई पेमेंट जमा नहीं हुआ।"],["Abhi koi naya (trial wala) vendor nahi.", "No new trial vendors right now.", "अभी कोई नया (ट्रायल वाला) वेंडर नहीं है।"],["Naya password", "New password", "नया पासवर्ड"],["kam se kam 6 akshar", "at least 6 characters", "कम से कम 6 अक्षर"],["Password badlo", "Change password", "पासवर्ड बदलें"],["Abhi koi staff nahi hai.", "No staff yet.", "अभी कोई स्टाफ़ नहीं है।"],["Abhi koi vendor nahi.", "No vendors yet.", "अभी कोई वेंडर नहीं है।"],["Koi pending code nahi.", "No pending codes.", "कोई पेंडिंग कोड नहीं है।"]];
+  X.push(["GST is not claimable. Count it in the item cost.","GST is not claimable. Count it in the item cost.","GST वापस क्लेम नहीं होगा। इसे आइटम की लागत में गिनें।","GST wapas claim nahi hoga. Ise item ki cost mein ginein."]);
+  for(const [k,en,hi,hl] of X) if(!D[k]) D[k]=[en,hi,hl||k];
+})();
+PAT.unshift(
+[/^(.+): bill mein sirf ([\d.,]+) bacha hai$/,["$1: only $2 left on the bill","$1: बिल में सिर्फ़ $2 बचा है","$1: bill mein sirf $2 bacha hai"]],
+[/^(Customer|Supplier) ka naam daalo$/,["Enter the $1 name","$1 का नाम लिखें","$1 ka naam daalo"]],
+[/^Max ([\d.,]+) (.+) \(bill ke hisaab se\)$/,["Max $1 $2 (as per the bill)","अधिकतम $1 $2 (बिल के अनुसार)","Max $1 $2 (bill ke hisaab se)"]],
+[/^(.+) entry sync nahi ho payi\. Dobara koshish karo, na ho to Support mein batao\.$/,["$1 entry could not sync. Try again, or tell Support if it keeps happening.","$1 एंट्री सिंक नहीं हो पाई। फिर कोशिश करें, न हो तो सपोर्ट को बताएँ।","$1 entry sync nahi ho payi. Dobara koshish karo, na ho to Support mein batao."]]
 );
 
 /* ---------- language: Hindi / English / Hinglish ---------- */
@@ -3628,16 +3699,30 @@ const QR=(function(){
 const OCR_MONTHS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let p=[...Array(n+1).keys()];
   for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
-function ocrDate(text){
-  const t=String(text||''); let y,mo,d,m;
-  if((m=t.match(/(\d{1,2})(?:st|nd|rd|th)?\s*[,\-]?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s*['’]?(\d{4}|\d{2})\b/i))){ d=+m[1]; mo=OCR_MONTHS.indexOf(m[2].toLowerCase())+1; y=+m[3]; }
-  else if((m=t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s*(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})\b/i))){ mo=OCR_MONTHS.indexOf(m[1].toLowerCase())+1; d=+m[2]; y=+m[3]; }
+function ocrDate(text,today){
+  const t=String(text||''), MON='(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)', NOT_TIME='(?![\\d]|[:.]\\d)';
+  let y,mo,d,m;
+  if((m=t.match(new RegExp("(\\d{1,2})(?:st|nd|rd|th)?\\s*[,\\-]?\\s*"+MON+"[a-z]*\\.?,?\\s*['’]?(\\d{4}|\\d{2})"+NOT_TIME,'i')))){ d=+m[1]; mo=OCR_MONTHS.indexOf(m[2].toLowerCase())+1; y=+m[3]; }
+  else if((m=t.match(new RegExp("\\b"+MON+"[a-z]*\\.?\\s*(\\d{1,2})(?:st|nd|rd|th)?,?\\s*(\\d{4})"+NOT_TIME,'i')))){ mo=OCR_MONTHS.indexOf(m[1].toLowerCase())+1; d=+m[2]; y=+m[3]; }
   else if((m=t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/))){ y=+m[1]; mo=+m[2]; d=+m[3]; }
   else if((m=t.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}|\d{2})\b/))){ d=+m[1]; mo=+m[2]; y=+m[3]; }
-  if(!y||!mo||!d) return null; if(y<100) y+=2000; if(mo<1||mo>12||d<1||d>31) return null;
+  else if((m=t.match(new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?\\s*[,\\-]?\\s*"+MON+"[a-z]*\\b",'i')))){ d=+m[1]; mo=OCR_MONTHS.indexOf(m[2].toLowerCase())+1; }
+  if(!mo||!d) return null; if(mo<1||mo>12||d<1||d>31) return null;
+  if(!y){ // UPI apps often print only "2 Dec": use this year, or last year if that would be in the future
+    const ref=/^\d{4}-\d{2}-\d{2}$/.test(today||'')?today:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+    y=+ref.slice(0,4); const p0=n=>String(n).padStart(2,'0'); if(`${y}-${p0(mo)}-${p0(d)}`>ref) y-=1;
+  } else if(y<100) y+=2000;
   let hh=0, mm=0; const tm=t.match(/\b(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?\s*([ap])\.?m\b/i)||t.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
   if(tm){ hh=+tm[1]; mm=+tm[2]; if(tm[3]){ const pm=tm[3].toLowerCase()==='p'; if(hh===12) hh=0; if(pm) hh+=12; } }
   const p=n=>String(n).padStart(2,'0'); const iso=`${y}-${p(mo)}-${p(d)}T${p(hh)}:${p(mm)}:00+05:30`; const dt=new Date(iso); return isNaN(dt)?null:{iso,date:`${y}-${p(mo)}-${p(d)}`,hasTime:!!tm};
+}
+/* the amount written in words ("One Rupees", "Rupee Five Hundred Only"), for screenshots where the big number is not read */
+function amtWords(n){
+  const o=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'], t=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  const below100=x=>x<20?o[x]:t[Math.floor(x/10)]+(x%10?' '+o[x%10]:'');
+  const below1000=x=>{ const h=Math.floor(x/100), r=x%100; return (h?o[h]+' hundred'+(r?' ':''):'')+(r?below100(r):''); };
+  if(!(n>0)||n>=100000) return ''; const th=Math.floor(n/1000), r=n%1000;
+  return ((th?below1000(th)+' thousand'+(r?' ':''):'')+(r?below1000(r):'')).trim();
 }
 function parseUpi(text,exp){
   const raw=String(text||''), t=raw.replace(/[​ ]/g,' '), low=t.toLowerCase(), flat=low.replace(/\s+/g,'');
@@ -3648,6 +3733,12 @@ function parseUpi(text,exp){
   for(const n of nums){ const v=parseFloat(n.s); if(isNaN(v)) continue;
     if(Math.abs(v-want)<0.005){ amountOk=true; amountFound=v; break; }
     if(/^[27]$/.test(n.s[0])&&n.s.length===wantS.length+1&&Math.abs(parseFloat(n.s.slice(1))-want)<0.005&&/[^\d]/.test((t[n.i-1]||' '))){ amountOk=true; amountFound=want; break; } }
+  // a digit right after the rupee sign that OCR read as a letter ("I", "l", "|" for 1, "O" for 0)
+  if(!amountOk){ const fx=[...t.matchAll(/(?:₹|\brs\.?|\binr\b|[%?€])\s*([0-9OoIl|][0-9OoIl|,]*(?:\.[0-9Oo]{1,2})?)/gi)];
+    for(const x of fx){ const v=parseFloat(x[1].replace(/,/g,'').replace(/[Oo]/g,'0').replace(/[Il|]/g,'1')); if(!isNaN(v)&&Math.abs(v-want)<0.005){ amountOk=true; amountFound=want; break; } } }
+  // the amount in words, next to the word rupee(s)
+  if(!amountOk&&Math.abs(want-Math.round(want))<0.005){ const w=amtWords(Math.round(want));
+    if(w){ const lw=low.replace(/[^a-z]+/g,' '); const re=new RegExp('(?:\\brupees?\\s+(?:and\\s+)?'+w+'\\b|\\b'+w+'\\s+rupees?\\b)'); if(re.test(lw)){ amountOk=true; amountFound=want; } } }
   let shown=null; const cm=t.match(/(?:₹|\brs\.?|\binr\b|[%?€])\s*([\d,]+(?:\.\d{1,2})?)/i); if(cm){ shown=parseFloat(cm[1].replace(/,/g,'')); if(isNaN(shown)) shown=null; }
   if(amountFound==null) amountFound=shown;
   // UTR / reference
@@ -3667,7 +3758,7 @@ function parseUpi(text,exp){
   const failed=/\b(failed|failure|declined|reversed|cancell?ed|unsuccessful|timed?\s*out|rejected)\b/i.test(t), pendingWord=/\b(pending|processing|in\s*progress)\b/i.test(t);
   const succ=/\b(successful(?:ly)?|success|completed|paid\s+to|payment\s+done|money\s+sent|sent\s+to)\b/i.test(t);
   const success=succ&&!failed&&!pendingWord;
-  const dt=ocrDate(t); let dateOk=null;
+  const dt=ocrDate(t,exp.today); let dateOk=null;
   if(dt&&exp.today){ const d0=new Date(exp.today+'T00:00:00+05:30'), dd=new Date(dt.date+'T00:00:00+05:30'), diff=Math.round((d0-dd)/86400000); dateOk=diff>=0&&diff<=10; }
   const utrOk=/^\d{12}$/.test(utr);
   const enough=raw.replace(/\s+/g,'').length>=25;
@@ -3720,6 +3811,7 @@ function payDraw(root,after){
     <div class="payqr"><div class="payqrhead">Stock Khata</div>${qr}<div class="payqrfoot nt">${T('Scan with any UPI app','किसी भी UPI ऐप से स्कैन करें','Kisi bhi UPI app se scan karo')}</div></div>
     <div class="payid"><div><small>${T('Pay to','इन्हें भेजें','Pay to')}</small><b class="nt">${esc(s.upi_name)}</b></div><div><small>UPI ID</small><b class="nt" id="payUpi">${esc(s.upi_id)}</b> <button type="button" class="btn sm line" id="payCopy">${T('Copy','कॉपी','Copy')}</button></div></div>
     <a class="btn ghost" href="${esc(upiText(s))}" id="payOpen">${T('Open UPI app','UPI ऐप खोलें','UPI app kholo')}</a>
+    <div class="hint">${T('If your UPI app shows "payment may fail", scan the QR above with the app\'s Scan option, or pay to the UPI ID shown. Both work.','अगर आपका UPI ऐप "पेमेंट फ़ेल हो सकता है" दिखाए तो ऐप के Scan विकल्प से ऊपर का QR स्कैन करें, या दिखाई गई UPI ID पर पेमेंट करें। दोनों चलते हैं।','Agar aapka UPI app "payment fail ho sakta hai" dikhaye to app ke Scan option se upar ka QR scan karo, ya dikhayi gayi UPI ID par payment karo. Dono chalte hain.')}</div>
     <label class="f">${T('Payment screenshot','पेमेंट स्क्रीनशॉट','Payment screenshot')}<input id="payFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
     <div class="warnbox">${esc(PAYWARN)}</div>
     <button type="button" class="btn" id="paySend">${T('Upload screenshot','स्क्रीनशॉट अपलोड करें','Screenshot upload karo')}</button>
@@ -3770,7 +3862,7 @@ async function subSubmit(root,after){
     let text=''; try{ text=await Promise.race([runOcr(oc),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),70000))]); }catch(e){ text=''; }
     /* only three things are checked: who was paid, the amount, and the time of the payment */
     const res=parseUpi(text,{amount:PAYW?PAYW.amount:due.amount,upiId:s.upi_id,name:s.upi_name,today:s.today});
-    const dt=ocrDate(text), txn=dt&&dt.hasTime?dt.iso:null;
+    const dt=ocrDate(text,s.today), txn=dt&&dt.hasTime?dt.iso:null;
     say(T('Uploading...','अपलोड हो रहा है...','Upload ho raha hai...'));
     let blob=file, ext=kind, ct={png:'image/png',jpg:'image/jpeg',webp:'image/webp'}[kind];
     const jp=await new Promise(r=>up.toBlob(r,'image/jpeg',.85)); if(jp&&(jp.size<file.size||file.size>5*1024*1024)){ blob=jp; ext='jpg'; ct='image/jpeg'; }
@@ -3919,7 +4011,7 @@ document.addEventListener('click',async e=>{
 async function enter(check){
   $('#payWall').hidden=true; showGate('loading');
   const r=await sb.rpc('my_context');
-  if(r.error){ showGate('login','Connect nahi ho paya: '+niceErr(r.error.message)); return; }
+  if(r.error){ showGate('login',T('Could not connect: ','कनेक्ट नहीं हो पाया: ','Connect nahi ho paya: ')+niceErr(r.error.message)); return; }
   CTX=r.data;
   if(!CTX||(!CTX.member&&!CTX.is_admin)){ showGate('claim'); return; }
   if(CTX.member&&(!CTX.member.member_active||!CTX.member.business_active)&&!CTX.is_admin){ showGate('blocked'); return; }
@@ -3971,8 +4063,8 @@ function startApp(){
   syncTimer=setTimeout(()=>setSync('bad','Cannot reach data yet'),10000);
   if(!m){ clearTimeout(syncTimer); setSync('ok','Admin'); renderSetup(); return; }
   db=makeStore(sb,m.business_id,ROLE,{state:st=>{ NETST=st; syncUI(); },
-    flushed:n=>{ toast(n+' offline entry sync ho gayi'); setTimeout(fixOffline,2500); },
-    full:()=>toast('Phone ki memory bhar gayi. Jaldi internet chalu karo.'),
+    flushed:n=>{ toast(n+' '+T('offline entries synced','ऑफ़लाइन एंट्री सिंक हो गईं','offline entry sync ho gayi')); setTimeout(fixOffline,2500); },
+    full:()=>toast(T('Phone storage is full. Connect to the internet soon.','फ़ोन की मेमोरी भर गई। जल्दी इंटरनेट चालू करें।','Phone ki memory bhar gayi. Jaldi internet chalu karo.')),
     tag:(n,d)=>(n==='sales'&&d&&d.billPath&&!d.offline)?{...d,offline:true,offDev:DEVID}:d});
   setTimeout(fixOffline,7000);
   DKEY='khata_draft_'+m.business_id+'_'+ROLE; draftLoad();
@@ -4105,12 +4197,14 @@ $('#menuBtn').onclick=async()=>{
 
 /* ---------- setup tab: business, cashier, vendors ---------- */
 const appUrl=()=>location.origin+location.pathname.replace(/index\.html$/,'');
-async function copyText(t,okMsg){ try{ await navigator.clipboard.writeText(t); toast(okMsg||'Copied'); }catch(e){ toast('Copy nahi hua. Text ko dabake select karo.'); } }
+const installUrl=()=>appUrl()+'install.html';
+async function copyText(t,okMsg){ try{ await navigator.clipboard.writeText(t); toast(okMsg||T('Copied','कॉपी हुआ','Copy ho gaya')); }catch(e){ toast(T('Could not copy. Press and hold the text to select it.','कॉपी नहीं हुआ। टेक्स्ट को दबाकर चुनें।','Copy nahi hua. Text ko dabake select karo.')); } }
 function codeBox(el,code,intro){
-  const text=`${intro}\nLink: ${appUrl()}\nCode: ${code}\nLink kholo, "Naya account banana hai" dabao, code aur apna email daalo.`;
-  el.innerHTML=`<div class="codebox"><div class="hint">Code (ek hi baar chalega)</div><div class="bigcode">${esc(code)}</div><pre>${esc(text)}</pre>
-    <div class="row"><button type="button" class="btn sm" data-copy-text="1">Copy</button><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">WhatsApp pe bhejo</a></div></div>`;
-  $('[data-copy-text]',el).onclick=()=>copyText(text,'Message copy ho gaya');
+  const text=`${intro}\n`+T('Install or open the app: ','ऐप इंस्टॉल करें या खोलें: ','App install ya open karo: ')+installUrl()+`\n`+T('Code: ','कोड: ','Code: ')+code+`\n`
+    +T('Open the link, tap "Create a new account", then enter the code and your email.','लिंक खोलें, "नया अकाउंट बनाएँ" दबाएँ, फिर कोड और अपना ईमेल डालें।','Link kholo, "Naya account banana hai" dabao, phir code aur apna email daalo.');
+  el.innerHTML=`<div class="codebox"><div class="hint">${T('Code (works only once)','कोड (सिर्फ़ एक बार चलेगा)','Code (ek hi baar chalega)')}</div><div class="bigcode">${esc(code)}</div><pre>${esc(text)}</pre>
+    <div class="row"><button type="button" class="btn sm" data-copy-text="1">Copy</button><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(text)}">${T('Send on WhatsApp','WhatsApp पर भेजें','WhatsApp pe bhejo')}</a></div></div>`;
+  $('[data-copy-text]',el).onclick=()=>copyText(text,T('Message copied','मैसेज कॉपी हुआ','Message copy ho gaya'));
 }
 async function renderSetup(){
   if(ROLE==='owner'){
@@ -4129,8 +4223,8 @@ $('#bizSave').onclick=async()=>{
 async function loadStaff(){
   const r=await sb.rpc('list_staff'); if(r.error) return;
   const rows=(r.data||[]).filter(x=>x.role==='cashier');
-  $('#staffList').innerHTML=rows.length?rows.map(x=>`<div class="bill"><div><b>${esc(x.login_id||'Staff')}</b><div class="hint">${x.active?'Chalu':'Band'}</div></div>
-    <button type="button" class="btn sm line" data-staff="${esc(x.user_id)}" data-on="${x.active?'0':'1'}">${x.active?'Band karo':'Chalu karo'}</button></div>`).join(''):'<div class="empty">Abhi koi staff nahi hai.</div>';
+  $('#staffList').innerHTML=rows.length?rows.map(x=>`<div class="bill"><div><b>${esc(x.login_id||'Staff')}</b><div class="hint">${x.active?T('Active','चालू','Chalu'):T('Stopped','बंद','Band')}</div></div>
+    <button type="button" class="btn sm line" data-staff="${esc(x.user_id)}" data-on="${x.active?'0':'1'}">${x.active?T('Stop','रोकें','Band karo'):T('Activate','चालू करें','Chalu karo')}</button></div>`).join(''):'<div class="empty">Abhi koi staff nahi hai.</div>';
 }
 $('#staffList').addEventListener('click',async e=>{
   const b=e.target.closest('[data-staff]'); if(!b) return;
@@ -4139,13 +4233,13 @@ $('#staffList').addEventListener('click',async e=>{
 });
 $('#staffInvite').onclick=async()=>{
   const r=await sb.rpc('create_staff_invite'); if(r.error){ toast(niceErr(r.error.message)); return; }
-  codeBox($('#staffCode'),r.data,`${BIZ.name} mein staff ke roop mein judne ke liye.`);
+  codeBox($('#staffCode'),r.data,T(`Join ${BIZ.name} as staff.`,`${BIZ.name} में स्टाफ़ के रूप में जुड़ें।`,`${BIZ.name} mein staff ke roop mein judne ke liye.`));
 };
 async function loadAdmin(){
   const [b,i]=await Promise.all([sb.rpc('admin_list_businesses'),sb.rpc('admin_list_invites')]);
-  if(!b.error) $('#admBiz').innerHTML=(b.data||[]).length?b.data.map(x=>`<div class="bill"><div><b>${esc(x.name)}</b> <span class="chip ${x.active?'ok':'late'}">${x.active?'Chalu':'Band'}</span>
+  if(!b.error) $('#admBiz').innerHTML=(b.data||[]).length?b.data.map(x=>`<div class="bill"><div><b>${esc(x.name)}</b> <span class="chip ${x.active?'ok':'late'}">${x.active?T('Active','चालू','Chalu'):T('Stopped','बंद','Band')}</span>
     <div class="hint">${esc(x.owner_login||'')} · ${esc(x.btype==='manufacturer'?'Manufacturer':'Retailer')} · staff: ${x.staff}</div></div>
-    <button type="button" class="btn sm line" data-biz="${esc(x.id)}" data-on="${x.active?'0':'1'}">${x.active?'Band karo':'Chalu karo'}</button></div>`).join(''):'<div class="empty">Abhi koi vendor nahi.</div>';
+    <button type="button" class="btn sm line" data-biz="${esc(x.id)}" data-on="${x.active?'0':'1'}">${x.active?T('Stop','रोकें','Band karo'):T('Activate','चालू करें','Chalu karo')}</button></div>`).join(''):'<div class="empty">Abhi koi vendor nahi.</div>';
   loadCatReports(); loadAdminPay(); loadAdminErr();
   if(!i.error) $('#admInvites').innerHTML=(i.data||[]).length?i.data.map(x=>`<div class="bill"><div><b class="code">${esc(x.code)}</b><div class="hint">${esc(x.label||'')} · ${esc(x.btype==='manufacturer'?'Manufacturer':'Retailer')}</div></div></div>`).join(''):'<div class="empty">Koi pending code nahi.</div>';
 }
@@ -4156,7 +4250,7 @@ $('#admBiz').addEventListener('click',async e=>{
 });
 $('#admInvite').onclick=async()=>{
   const r=await sb.rpc('admin_create_vendor_invite',{p_label:val('admLabel'),p_type:$('#admType').value}); if(r.error){ toast(niceErr(r.error.message)); return; }
-  codeBox($('#admCode'),r.data,'Aapka Stock Khata account taiyar hai.'); $('#admLabel').value=''; loadAdmin();
+  codeBox($('#admCode'),r.data,T('Your Stock Khata account is ready.','आपका Stock Khata अकाउंट तैयार है।','Aapka Stock Khata account taiyar hai.')); $('#admLabel').value=''; loadAdmin();
 };
 
 async function adminEnroll(){
@@ -4368,7 +4462,7 @@ async function openThread(b,u,s,keep){
 /* ---------- AI chat + voice assistant ---------- */
 const AI_DEV=/[ऀ-ॿ]/;
 const AI_HL=/\b(kitna|kitni|kitne|hai|hain|aaj|kal|bikri|baaki|udhaar|dikhao|batao|karo|kholo|mera|meri|mujhe|ka|ki|ko|mein|me|kaise|kya|nahi|abhi|wala|wali|sab|jodo|daalo|maal|khatam|zyada|paisa|paise|hisaab|dukaan|bacha|mahine|hafte|kisko|kisne)\b/i;
-function aiLang(q){ return AI_DEV.test(q)?'hi':(AI_HL.test(q)?'hl':'en'); }
+function aiLang(q){ return LANG; }
 const aiR=(l,en,hi,hl)=>l==='hi'?hi:(l==='hl'?hl:en);
 const DEV_W=[['आज','aaj'],['कल','kal'],['बिक्री','bikri'],['सेल','sale'],['मुनाफ़ा','profit'],['मुनाफा','profit'],['प्रॉफिट','profit'],['फायदा','profit'],['स्टॉक','stock'],['माल','stock'],['बाकी','udhaar'],['उधारी','udhaar'],['उधार','udhaar'],['ग्राहक','customer'],['कस्टमर','customer'],['सप्लायर','supplier'],['कितना','kitna'],['कितने','kitna'],['कितनी','kitna'],['रिपोर्ट','report'],['एक्सेल','excel'],['डाउनलोड','download'],['खोलो','kholo'],['खोलें','kholo'],['दिखाओ','kholo'],['दिखाइए','kholo'],['ख़त्म','khatam'],['खत्म','khatam'],['कम','kam'],['महीना','month'],['महीने','month'],['हफ्ते','week'],['हफ़्ते','week'],['जोड़ो','add'],['जोड़','add'],['जोडो','add'],['डालो','add'],['ऐड','add'],['बिल','bill'],['लेजर','ledger'],['खाता','ledger'],['सपोर्ट','support'],['मदद','help'],['किसको','kisko'],['लिस्ट','list'],['आइटम','item'],['खरीद','purchase'],['सलाह','saathi'],['मुफ्त','free']];
 const DEV_NUM={'०':'0','१':'1','२':'2','३':'3','४':'4','५':'5','६':'6','७':'7','८':'8','९':'9'};
@@ -4538,7 +4632,7 @@ async function aiRemote(kind,text){
   const msgs=AIH.filter(m=>!m.err).concat([{role:'user',text}]).slice(-8);
   const l=aiLang(text);
   try{
-    const body={kind,messages:msgs.map(m=>({role:m.role,text:m.text})),context:aiContext()};
+    const body={kind,lang:LANG,messages:msgs.map(m=>({role:m.role,text:m.text})),context:aiContext()};
     let r=await sb.functions.invoke(AIFN,{body});
     if(r.error&&AIFN==='AI-Chat'){ const r2=await sb.functions.invoke('ai-chat',{body}); if(!r2.error||(r2.error.context&&r2.error.context.status!==404)){ r=r2; AIFN='ai-chat'; } }
     if(r.error){
@@ -4600,7 +4694,7 @@ async function runHealth(){
   const rows=[]; const add=(name,ok,note)=>rows.push({name,ok,note:note||''});
   openModal(`<h3>${T('Health check','हेल्थ चेक','Health check')}</h3><div class="hint">${T('Checking...','जाँच हो रही है...','Check ho raha hai...')}</div>`);
   add(T('Internet connection','इंटरनेट','Internet connection'),navigator.onLine);
-  add(T('Signed in and account loaded','लॉगिन और अकाउंट लोड','Signed in aur account loaded'),!!(CTX&&CTX.member),CTX&&CTX.member?'':T('Log in again','दोबारा लॉगिन करें','Dobara login karo'));
+  add(T('Signed in and account loaded','लॉगिन और अकाउंट लोड','Signed in aur account loaded'),!!(CTX&&(CTX.member||CTX.is_admin)),CTX&&(CTX.member||CTX.is_admin)?'':T('Log in again','दोबारा लॉगिन करें','Dobara login karo'));
   let ls=false; try{ localStorage.setItem('khata_hc','1'); localStorage.removeItem('khata_hc'); ls=true; }catch(e){}
   add(T('Saving on this device','इस डिवाइस पर सेव','Is device par save'),ls);
   add(T('Entries waiting to sync','सिंक के लिए रुकी एंट्री','Sync ke liye ruki entries'),!NETST.failed,NETST.failed?NETST.failed+' failed':(NETST.pending?NETST.pending+' waiting':''));
@@ -4676,14 +4770,14 @@ async function checkCatNames(){
     }
   }catch(e){ return; }
   catDiffs=diffs; const bn=$('#catBanner');
-  if(diffs.length){ $('#catBannerTxt').textContent=diffs.length+' items ke naam sabke catalogue mein sudhar gaye hain.'; bn.hidden=false; } else bn.hidden=true;
+  if(diffs.length){ $('#catBannerTxt').textContent=T(diffs.length+' item names were corrected in the shared catalogue.',diffs.length+' आइटम के नाम सबकी कैटलॉग में सुधरे हैं।',diffs.length+' items ke naam sabke catalogue mein sudhar gaye hain.'); bn.hidden=false; } else bn.hidden=true;
 }
 let lastCat=0, lastCatN=-1;
 function scheduleCatCheck(){ if(Date.now()-lastCat<600000&&S.products.length===lastCatN) return; clearTimeout(catTimer); catTimer=setTimeout(()=>{ lastCat=Date.now(); lastCatN=S.products.length; checkCatNames(); },6000); }
 $('#catBtn').onclick=()=>{
-  openModal(`<h3>Naam sudhar</h3><div class="hint">Ye naam sabke catalogue mein theek kiye gaye hain. Update karne se aapke item ka naam badal jayega. Stock aur bikri par asar nahi padega.</div>
+  openModal(`<h3>${T('Fix names','नाम सुधारें','Naam sudhar')}</h3><div class="hint">${T('These names were corrected in the shared catalogue. Updating changes your item name. Stock and sales are not affected.','ये नाम सबकी कैटलॉग में ठीक किए गए हैं। अपडेट करने से आपके आइटम का नाम बदल जाएगा। स्टॉक और बिक्री पर असर नहीं पड़ेगा।','Ye naam sabke catalogue mein theek kiye gaye hain. Update karne se aapke item ka naam badal jayega. Stock aur bikri par asar nahi padega.')}</div>
     <div>${catDiffs.map(d=>`<div class="bill"><div><div class="hint">${esc(d.p.name)}</div><b>${esc(d.name)}</b></div></div>`).join('')}</div>
-    <div class="row"><button type="button" class="btn" id="cn_ok">Sab update karo</button><button type="button" class="btn line" id="cn_no">Mere naam rakho</button></div>`);
+    <div class="row"><button type="button" class="btn" id="cn_ok">${T('Update all','सब अपडेट करें','Sab update karo')}</button><button type="button" class="btn line" id="cn_no">${T('Keep my names','मेरे नाम रखें','Mere naam rakho')}</button></div>`);
   $('#cn_no').onclick=()=>{ const sk=catSkip(); catDiffs.forEach(d=>sk.push(d.p.barcode+'|'+d.name)); try{ localStorage.setItem('khata_catskip',JSON.stringify(sk.slice(-500))); }catch(e){} closeModal(); $('#catBanner').hidden=true; };
   $('#cn_ok').onclick=async function(){
     this.disabled=true;
@@ -4727,8 +4821,8 @@ async function boot(){
   const cfg=window.KHATA_CONFIG||{};
   if(cfg.url) cfg.url=String(cfg.url).trim().replace(/\/rest\/v1\/?$/,'').replace(/\/+$/,'');
   if(cfg.key) cfg.key=String(cfg.key).trim();
-  if(!cfg.url||!cfg.key||/PASTE/.test(cfg.url+cfg.key)){ showGate('loading','config.js mein Supabase ka URL aur key daalna baaki hai.'); return; }
-  if(!window.supabase){ showGate('loading','Internet check karo aur page dobara kholo.'); return; }
+  if(!cfg.url||!cfg.key||/PASTE/.test(cfg.url+cfg.key)){ showGate('loading',T('The Supabase URL and key are not set in config.js yet.','config.js में Supabase का URL और key अभी नहीं डाली गई है।','config.js mein Supabase ka URL aur key daalna baaki hai.')); return; }
+  if(!window.supabase){ showGate('loading',T('Check your internet and reopen the page.','इंटरनेट जाँचें और पेज दोबारा खोलें।','Internet check karo aur page dobara kholo.')); return; }
   try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
   sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{storage:SESS_STORE,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   sb.auth.onAuthStateChange(ev=>{ if(ev==='PASSWORD_RECOVERY'){ recovering=true; showGate('recover'); } });
