@@ -33,6 +33,10 @@ const MF=(()=>{
     return true;
   }
   const codeOf=id=>ov&&ov.codes.find(c=>c.id===id);
+  const lowCodes=()=>ov?ov.codes.filter(c=>+c.min_qty>0&&+c.on_hand<=+c.min_qty):[];
+  const pct=b=>{ const a=new Date(b.started_at).getTime(), z=new Date(b.ready_at).getTime(); if(b.status!=='processing') return 100; if(!(z>a)) return 100; return Math.max(0,Math.min(99,Math.floor((Date.now()-a)/(z-a)*100))); };
+  const ring=b=>{ const p=pct(b), C=150.8; return '<svg class="ring'+(p>=100?' done':'')+'" viewBox="0 0 56 56" data-ring="'+esc(b.id)+'" role="img" aria-label="'+p+' percent"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24" stroke-dasharray="'+C+'" stroke-dashoffset="'+(C*(1-p/100)).toFixed(1)+'" transform="rotate(-90 28 28)"/><text x="28" y="32">'+p+'%</text></svg>'; };
+  function tickRings(){ document.querySelectorAll('[data-ring]').forEach(el=>{ const b=ov&&ov.batches.find(x=>x.id===el.dataset.ring); if(!b) return; const p=pct(b); el.querySelector('.fg').setAttribute('stroke-dashoffset',(150.8*(1-p/100)).toFixed(1)); el.querySelector('text').textContent=p+'%'; }); }
   const prodName=id=>{ const p=ov&&ov.products.find(x=>x.id===id); return p?p.name:'(item removed)'; };
   const prodMrp=id=>{ const p=ov&&ov.products.find(x=>x.id===id); return p&&p.mrp!=null?+p.mrp:0; };
   const prodStock=id=>{ const m=SK.stock(), s=m&&m.get(id); return s?s.qty:0; };
@@ -44,6 +48,7 @@ const MF=(()=>{
     s.textContent='#mfSeg{flex-wrap:wrap}#mfBody{max-width:100%;overflow-x:hidden}.mfrow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}.mfin{display:grid;grid-template-columns:1fr 84px 76px 36px;gap:6px;align-items:end;margin-bottom:6px}'
       +'.mfin .code{font-family:var(--f-mono,monospace);word-break:break-all}.mfk{font-variant-numeric:tabular-nums}.mfbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.mfbar i{display:block;height:100%;background:var(--accent)}'
       +'.mftbl{width:100%;border-collapse:collapse;font-size:14px}.mftbl td,.mftbl th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}.mftbl td:first-child,.mftbl th:first-child{text-align:left}';
+    s.textContent+='.ring{width:54px;height:54px;flex:0 0 auto}.ring .bg{fill:none;stroke:var(--line);stroke-width:5}.ring .fg{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 1.2s ease}.ring text{font:700 12px var(--f-head,inherit);fill:var(--ink);text-anchor:middle}.ring.done .fg{stroke:var(--good,#2fbf71)}.mfwip{display:flex;gap:12px;align-items:center}.mfwip>div{min-width:0;flex:1}.chip.low{background:rgba(255,90,90,.16);color:var(--bad,#ff6b6b)}.mfbtns{display:flex;gap:8px;flex-wrap:wrap}.mfview{animation:mfin .28s ease}@keyframes mfin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}';
     document.head.appendChild(s);
   }
   const VIEWS=[['overview','Overview'],['formulas','Formulas'],['wip','Work in progress'],['batches','Production'],['costing','Costing']];
@@ -65,17 +70,18 @@ const MF=(()=>{
     if(!ov){ unavailable(); return; }
     ({overview:pOverview,formulas:pFormulas,wip:pWip,batches:pBatches,costing:pCosting})[view](v);
     v.insertAdjacentHTML('afterbegin',helpBar(view));
+    v.classList.remove('mfview'); void v.offsetWidth; v.classList.add('mfview');
   }
 
 
   /* ---------- short help for each screen (English, Hindi, Hinglish) ---------- */
   const HELP={
     overview:{t:['Overview','ओवरव्यू','Overview'],p:[
-      ['The top boxes show batches being made, batches waiting for your confirmation, and how many raw materials you have.','ऊपर के बॉक्स में बन रहे बैच, आपकी पुष्टि का इंतज़ार करते बैच और कच्चे माल की गिनती दिखती है।','Upar ke boxes mein ban rahe batch, aapki confirmation ka wait karte batch aur raw material ki ginti dikhti hai.'],
-      ['Raw material stock lists each private code with what is available, what is inside running batches and the average buying cost.','कच्चे माल का स्टॉक: हर प्राइवेट कोड की उपलब्ध मात्रा, चालू बैच में लगी मात्रा और औसत ख़रीद लागत।','Raw material stock: har private code ki available quantity, chal rahe batch mein lagi quantity aur average kharid cost.'],
-      ['Buy raw material in the Buy tab, on the same bill as other items. Scan its barcode or type its private code, then enter quantity and cost. Paid, Not paid, Cash and UPI work as usual.','कच्चा माल Buy टैब में, बाक़ी आइटम वाले उसी बिल में ख़रीदें। बारकोड स्कैन करें या प्राइवेट कोड लिखें, फिर मात्रा और लागत डालें। Paid, Not paid, Cash और UPI सामान्य की तरह चलते हैं।','Raw material Buy tab mein, baaki items wale usi bill mein kharido. Barcode scan karo ya private code likho, phir quantity aur cost daalo. Paid, Not paid, Cash aur UPI normal ki tarah chalte hain.'],
-      ['Use Wastage when material is spilled, damaged or expired. Its cost is shown separately and is not added to unit cost.','माल गिरे, ख़राब या एक्सपायर हो तो Wastage दर्ज करें। इसकी लागत अलग दिखती है, यूनिट लागत में नहीं जुड़ती।','Maal gire, kharab ya expire ho to Wastage likho. Iska cost alag dikhta hai, unit cost mein nahi judta.'],
-      ['Finished goods stock is the ready quantity of your products. Sell them from the Sale tab.','तैयार माल का स्टॉक आपके प्रोडक्ट की तैयार मात्रा है। इन्हें Sale टैब से बेचें।','Taiyar maal ka stock aapke products ki ready quantity hai. Inhe Sale tab se becho.']]},
+      ['The top boxes show batches being made, batches waiting for your confirmation, and how many raw materials you have.','ऊपर के बॉक्स में बन रहे बैच, आपकी पुष्टि का इंतज़ार करते बैच और कच्चे माल की गिनती दिखती है।','Upar ke box mein bante batch, aapki confirmation ka intezaar karte batch aur raw material ki ginti dikhti hai.'],
+      ['A red banner appears when a raw material is at or below the minimum level you set. Tap Copy list to share it with your supplier.','जब कोई कच्चा माल आपके तय किए न्यूनतम स्तर पर या उससे कम हो जाए तो लाल बैनर आता है। सप्लायर को भेजने के लिए Copy list दबाएँ।','Jab koi raw material aapke set kiye minimum level par ya usse kam ho jaye to laal banner aata hai. Supplier ko bhejne ke liye Copy list dabao.'],
+      ['Raw material stock and Work in progress are now in the Stock tab, below the item list.','कच्चे माल का स्टॉक और चालू काम अब Stock टैब में, आइटम लिस्ट के नीचे हैं।','Raw material stock aur Work in progress ab Stock tab mein, item list ke neeche hain.'],
+      ['Buy raw material in the Buy tab, on the same bill as other items. Scan its barcode or type its private code, then enter quantity and cost.','कच्चा माल Buy टैब में, दूसरे आइटम के साथ उसी बिल पर खरीदें। बारकोड स्कैन करें या प्राइवेट कोड लिखें, फिर मात्रा और दाम भरें।','Raw material Buy tab mein, dusre items ke saath usi bill par kharido. Barcode scan karo ya private code likho, phir quantity aur cost bharo.'],
+      ['Finished goods stock is the ready quantity of your products. Sell them from the Sale tab.','तैयार माल का स्टॉक आपके प्रोडक्ट की तैयार मात्रा है। इन्हें Sale टैब से बेचें।','Finished goods stock aapke products ki ready quantity hai. Inhe Sale tab se becho.']]},
     formulas:{t:['Formulas','फ़ॉर्मूला','Formulas'],p:[
       ['A formula is the recipe for one set: which raw materials, how much of each, how much it gives and how long it takes.','फ़ॉर्मूला एक सेट की रेसिपी है: कौन सा कच्चा माल, कितना, कितना तैयार माल और कितना समय।','Formula ek set ki recipe hai: kaun sa raw material, kitna, kitna taiyar maal aur kitna time.'],
       ['Tap New formula. Type the product name, barcode, selling price (MRP) and unit. The product is added to Items by itself. If the barcode is already in your Items, that item is used.','New formula दबाएँ। प्रोडक्ट का नाम, बारकोड, बिक्री कीमत (MRP) और यूनिट डालें। प्रोडक्ट अपने-आप Items में जुड़ जाता है। बारकोड पहले से Items में हो तो वही आइटम लिया जाता है।','New formula dabao. Product ka naam, barcode, selling price (MRP) aur unit daalo. Product apne aap Items mein jud jata hai. Barcode pehle se Items mein ho to wahi item liya jata hai.'],
@@ -83,38 +89,44 @@ const MF=(()=>{
       ['Enter the output of one set and the time. Choose if production starts by itself and if the output is added automatically or after you confirm.','एक सेट का तैयार माल और समय डालें। चुनें कि उत्पादन अपने-आप शुरू हो और माल अपने-आप जुड़े या आपकी पुष्टि के बाद।','Ek set ka output aur time daalo. Chuno ki production apne aap shuru ho aur maal apne aap jude ya aapki confirmation ke baad.'],
       ['Changing raw materials, output or time saves a new version. If you press back by mistake your entries are kept. Use Clear the form to start again.','कच्चा माल, तैयार माल या समय बदलने पर नया वर्शन बनता है। ग़लती से back दब जाए तो भरी हुई जानकारी बची रहती है। फिर से शुरू करने के लिए Clear the form दबाएँ।','Raw material, output ya time badalne par naya version banta hai. Galti se back dab jaye to bhari hui jaankari bachi rehti hai. Dobara shuru karne ke liye Clear the form dabao.']]},
     wip:{t:['Work in progress','चालू काम','Work in progress'],p:[
-      ['Being made now lists batches that are running or finished but not yet confirmed.','Being made now में चालू बैच और बने हुए पर पुष्टि बाक़ी बैच दिखते हैं।','Being made now mein chalu batch aur bane hue par confirmation baaki batch dikhte hain.'],
-      ['Running batches show the time left. They finish on their own, even when the app is closed.','चालू बैच में बचा समय दिखता है। ऐप बंद हो तब भी वे अपने-आप पूरे होते हैं।','Chalu batch mein bacha time dikhta hai. App band ho tab bhi wo apne aap poore hote hain.'],
-      ['Confirm output: enter the quantity you really got. It is then added to your stock.','Confirm output: जितना असल में बना वह डालें। फिर वह आपके स्टॉक में जुड़ जाता है।','Confirm output: jitna asal mein bana wo daalo. Phir wo aapke stock mein jud jata hai.'],
-      ['Cancel puts the raw material back in stock and adds nothing to finished goods.','Cancel से कच्चा माल वापस स्टॉक में जाता है और तैयार माल में कुछ नहीं जुड़ता।','Cancel se raw material wapas stock mein jata hai aur taiyar maal mein kuch nahi judta.'],
-      ['Raw material check: tap Show details on a formula. It lists every raw material with what is needed, what is in stock, and how much is short. Change Sets to make to check for more sets.','Raw material check: फ़ॉर्मूले पर Show details दबाएँ। हर कच्चे माल की ज़रूरत, स्टॉक और कितनी कमी है, दिखता है। ज़्यादा सेट के लिए Sets to make बदलें।','Raw material check: formula par Show details dabao. Har raw material ki zaroorat, stock aur kitni kami hai, dikhta hai. Zyada set ke liye Sets to make badlo.']]},
+      ['Each running batch has a circle that fills as time passes. The percentage is worked out from the start time and the time you set in the formula.','हर चालू बैच में एक गोला है जो समय के साथ भरता है। प्रतिशत शुरू होने के समय और फ़ॉर्मूला में दिए समय से निकलता है।','Har chalu batch mein ek circle hai jo time ke saath bharta hai. Percentage start time aur formula mein diye time se nikalta hai.'],
+      ['Running batches finish on their own, even when the app is closed.','चालू बैच अपने आप पूरे होते हैं, ऐप बंद हो तब भी।','Chalu batch apne aap poore hote hain, app band ho tab bhi.'],
+      ['Confirm output: enter the units you made and how many failed the quality check. Only the good units go to stock.','Confirm output: कितने यूनिट बने और कितने क्वालिटी चेक में फेल हुए, यह भरें। सिर्फ़ सही यूनिट स्टॉक में जाते हैं।','Confirm output: kitne unit bane aur kitne quality check mein fail hue, ye bharo. Sirf sahi unit stock mein jaate hain.'],
+      ['Cancel puts the raw material back in stock and adds nothing to finished goods.','Cancel से कच्चा माल वापस स्टॉक में जाता है और तैयार माल में कुछ नहीं जुड़ता।','Cancel se raw material wapas stock mein jaata hai aur finished goods mein kuch nahi judta.'],
+      ['Raw material check: tap Show details on a formula to see what is enough and what is short.','Raw material check: फ़ॉर्मूला पर Show details दबाएँ, कौन सा माल काफ़ी है और कौन सा कम है दिखेगा।','Raw material check: formula par Show details dabao, kaunsa maal kaafi hai aur kaunsa kam hai dikhega.']]},
     batches:{t:['Production','उत्पादन','Production'],p:[
-      ['Start production lists the formulas you start yourself. Choose the number of sets and tap Start.','Start production में वे फ़ॉर्मूले दिखते हैं जिन्हें आप ख़ुद शुरू करते हैं। सेट की संख्या चुनकर Start दबाएँ।','Start production mein wo formula dikhte hain jo aap khud shuru karte ho. Set ki ginti chuno aur Start dabao.'],
-      ['Starting takes the raw material out of stock at once, at your average buying price.','शुरू करते ही कच्चा माल आपकी औसत ख़रीद कीमत पर स्टॉक से निकल जाता है।','Shuru karte hi raw material aapki average kharid price par stock se nikal jata hai.'],
-      ['Formulas set to automatic start by themselves when all raw material has been bought.','ऑटोमैटिक फ़ॉर्मूले सारा कच्चा माल ख़रीदते ही अपने-आप शुरू हो जाते हैं।','Automatic formula saara raw material kharidte hi apne aap shuru ho jate hain.'],
-      ['Production history lists finished and cancelled batches with the raw material cost per unit.','Production history में पूरे और रद्द बैच दिखते हैं, साथ में प्रति यूनिट कच्चे माल की लागत।','Production history mein poore aur cancel batch dikhte hain, saath mein per unit raw material cost.'],
-      ['Finished goods go into normal stock, so you sell and scan them like any other item.','तैयार माल सामान्य स्टॉक में जाता है, इसलिए इसे बाक़ी आइटम की तरह बेचें और स्कैन करें।','Taiyar maal normal stock mein jata hai, isliye ise baaki items ki tarah becho aur scan karo.']]},
+      ['Start production lists the formulas you start yourself. Choose the number of sets and tap Start.','Start production में वे फ़ॉर्मूला हैं जिन्हें आप खुद शुरू करते हैं। सेट की संख्या चुनकर Start दबाएँ।','Start production mein wo formula hain jinhe aap khud shuru karte ho. Sets ki sankhya chun kar Start dabao.'],
+      ['Starting takes the raw material out of stock at once, at your average buying price.','शुरू करते ही कच्चा माल आपके औसत ख़रीद भाव पर स्टॉक से निकल जाता है।','Start karte hi raw material aapke average kharid bhaav par stock se nikal jaata hai.'],
+      ['Formulas set to automatic start by themselves when all raw material has been bought.','ऑटोमैटिक वाले फ़ॉर्मूला सारा कच्चा माल खरीदते ही अपने आप शुरू हो जाते हैं।','Automatic wale formula saara raw material kharidte hi apne aap shuru ho jaate hain.'],
+      ['Production history lists finished and cancelled batches with the cost per unit and any rejected units.','Production history में पूरे और रद्द बैच, प्रति यूनिट लागत और रिजेक्ट यूनिट दिखते हैं।','Production history mein poore aur cancel batch, per unit cost aur reject unit dikhte hain.'],
+      ['Reject units: on a finished batch tap Reject units to take damaged or failed units out of stock, with a reason.','Reject units: पूरे बैच पर Reject units दबाकर ख़राब यूनिट वजह के साथ स्टॉक से हटाएँ।','Reject units: poore batch par Reject units dabakar kharab unit wajah ke saath stock se hatao.']]},
     costing:{t:['Costing','लागत','Costing'],p:[
-      ['Pick a month. For each product you see the raw material cost, the other costs and the total cost of one unit.','महीना चुनें। हर प्रोडक्ट के लिए कच्चे माल की लागत, बाक़ी ख़र्चे और एक यूनिट की कुल लागत दिखती है।','Mahina chuno. Har product ke liye raw material cost, baaki kharche aur ek unit ki total cost dikhti hai.'],
-      ['Raw material uses the average of your real buying prices, fixed when the batch starts.','कच्चे माल की लागत आपकी असली ख़रीद कीमतों का औसत है, जो बैच शुरू होते ही तय हो जाता है।','Raw material cost aapki asli kharid prices ka average hai, jo batch shuru hote hi tay ho jata hai.'],
+      ['Pick a month. For each product you see the raw material cost, the other costs and the total cost of one unit.','महीना चुनें। हर प्रोडक्ट के लिए कच्चे माल की लागत, दूसरे ख़र्चे और एक यूनिट की कुल लागत दिखती है।','Mahina chuno. Har product ka raw material cost, dusre kharche aur ek unit ka total cost dikhta hai.'],
+      ['Raw material uses the average of your real buying prices, fixed when the batch starts.','कच्चा माल आपके असली ख़रीद भाव के औसत पर लगता है, जो बैच शुरू होते ही तय हो जाता है।','Raw material aapke asli kharid bhaav ke average par lagta hai, jo batch shuru hote hi fix ho jaata hai.'],
       ['A monthly cost (rent, salary, electricity) is divided by all units made in that month, sold or not. Rent ₹20,000 and 100 units made = ₹200 on each unit.','मासिक ख़र्च (किराया, वेतन, बिजली) उस महीने बने सभी यूनिट में बँटता है, बिके हों या नहीं। किराया ₹20,000 और 100 यूनिट बने = हर यूनिट पर ₹200।','Monthly kharcha (kiraya, salary, bijli) us mahine bane saare unit mein bantta hai, bike hon ya nahi. Kiraya ₹20,000 aur 100 unit bane = har unit par ₹200.'],
       ['"Every unit" is for an amount added to each unit, like packing ₹2. "One batch" is for the cost of a single batch.','"Every unit" हर यूनिट पर जुड़ने वाली रक़म के लिए है, जैसे पैकिंग ₹2। "One batch" किसी एक बैच के ख़र्च के लिए है।','"Every unit" har unit par judne wali rakam ke liye hai, jaise packing ₹2. "One batch" ek batch ke kharche ke liye hai.'],
-      ['Gross profit = price minus raw material. Net profit = price minus all costs. They are estimates and change as more units are made in the month.','Gross profit = कीमत − कच्चा माल। Net profit = कीमत − सारे ख़र्चे। ये अनुमान हैं और महीने में ज़्यादा यूनिट बनने पर बदलते हैं।','Gross profit = price minus raw material. Net profit = price minus saare kharche. Ye andaza hain aur mahine mein zyada unit bante par badalte hain.']]}
+      ['Download PDF or Download Excel gives a report with your business name, the month, cost per unit for every product and the expenses.','Download PDF या Download Excel से आपके बिज़नेस के नाम, महीने, हर प्रोडक्ट की प्रति यूनिट लागत और ख़र्चों की रिपोर्ट मिलती है।','Download PDF ya Download Excel se aapke business ke naam, mahine, har product ke per unit cost aur kharchon ki report milti hai.']]}
   };
   const helpBar=k=>'<div class="helpbar"><button type="button" class="helpchip" data-mfhelp="'+k+'">Help</button></div>';
 
   /* ---------- overview ---------- */
+  function lowBanner(){
+    const lo=lowCodes(); if(!lo.length) return '';
+    return '<div class="banner low"><span><b>'+lo.length+' raw material(s) are low.</b> '+lo.slice(0,6).map(c=>'<span class="code">'+esc(c.code)+'</span> '+fq(c.on_hand)+' '+esc(c.unit)).join(' · ')+(lo.length>6?' and more':'')+'. Buy more in the Buy tab.</span><button class="btn sm line" data-copylow type="button">Copy list</button></div>';
+  }
+  function copyLow(){
+    const txt='Raw material to order:\n'+lowCodes().map(c=>'- '+c.code+': have '+fq(c.on_hand)+' '+c.unit+', minimum '+fq(c.min_qty)+' '+c.unit).join('\n');
+    (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('List copied'),()=>toast('Could not copy'));
+  }
   function pOverview(v){
     const run=ov.batches.filter(b=>b.status==='processing'), wait=ov.batches.filter(b=>b.status==='awaiting_confirm');
     v.innerHTML='<div class="tiles"><div class="tile"><small>Processing</small><b class="num">'+run.length+'</b></div><div class="tile"><small>Waiting for you</small><b class="num">'+wait.length+'</b></div>'
       +'<div class="tile"><small>Raw materials</small><b class="num">'+ov.codes.length+'</b></div></div>'
       +(wait.length?'<div class="banner"><span>'+wait.length+' batch(es) finished and need the actual output to be confirmed.</span><button class="btn sm" data-go="wip" type="button">Open</button></div>':'')
-      +'<div class="panel"><h2>Raw material stock</h2><div class="hint">Buy raw material in the Buy tab: scan its barcode and the app shows your private code.</div>'+(ov.codes.length?ov.codes.map(c=>{ const res=ov.reserved[c.id]||0;
-        return '<div class="bill" data-c="'+esc(c.id)+'"><div class="mfrow"><div><b class="code">'+esc(c.code)+'</b><div class="hint">Available '+fq(c.on_hand)+' '+esc(c.unit)+' · in production '+fq(res)+' · average cost '+money(c.avg_cost)+' per '+esc(c.unit)+'</div></div>'
-          +'<button class="btn sm line" data-waste type="button">Wastage</button></div></div>'; }).join(''):empty('No raw material yet. Scan one while making a formula.'))+'</div>'
+      +lowBanner()
       +(ov.wastage.length?'<div class="panel"><h2>Wastage records</h2>'+ov.wastage.slice(0,30).map(w=>{ const c=codeOf(w.code_id); return '<div class="bill"><div class="mfrow"><span><b class="code">'+esc(c?c.code:'?')+'</b> '+fq(w.qty)+' '+esc(c?c.unit:'')+(w.reason?' · '+esc(w.reason):'')+'</span><span class="num">'+money(w.cost)+'</span></div><div class="hint">'+esc(ist(w.at))+'</div></div>'; }).join('')+'</div>':'')
       +'<div class="panel"><h2>Finished goods stock</h2>'+(ov.formulas.length?ov.formulas.filter((f,i,a)=>a.findIndex(x=>x.product_id===f.product_id)===i).map(f=>'<div class="bill"><div class="mfrow"><b>'+esc(prodName(f.product_id))+'</b><span class="num">'+fq(prodStock(f.product_id))+'</span></div></div>').join('')+'<div class="hint">Finished goods are sold from the normal Sale screen. They are scanned by the barcode you gave in the formula.</div>':empty('Finished products will show here.'))+'</div>';
-    v.onclick=e=>{ const g=e.target.closest('[data-go]'); if(g){ view=g.dataset.go; shell(); } batchActions(e); const w=e.target.closest('[data-waste]'); if(w) wasteForm(codeOf(w.closest('[data-c]').dataset.c)); };
+    v.onclick=e=>{ const g=e.target.closest('[data-go]'); if(g){ view=g.dataset.go; shell(); } batchActions(e); if(e.target.closest('[data-copylow]')) copyLow(); };
   }
   /* ---------- work in progress ---------- */
   function pWip(v){
@@ -144,28 +156,45 @@ const MF=(()=>{
   }
   function batchCard(b){
     const st={processing:['Processing','chip'],awaiting_confirm:['Confirm output','chip late'],completed:['Completed','chip ok'],cancelled:['Cancelled','chip late']}[b.status]||[b.status,'chip'];
-    return '<div class="bill" data-b="'+esc(b.id)+'"><div class="mfrow"><div><b>'+esc(b.product_name)+'</b> <span class="'+st[1]+'">'+st[0]+'</span>'
-      +'<div class="hint">Batch '+esc(b.id.slice(0,8))+' · v'+b.version+' · '+fq(b.actual_out!=null&&b.status==='completed'?b.actual_out:b.out_qty)+' units · started '+esc(ist(b.started_at))+'</div>'
+    const rj=(+b.qc_reject||0)+(+b.late_reject||0), made=(+b.actual_out||0)+(+b.qc_reject||0);
+    const showRing=b.status==='processing'||b.status==='awaiting_confirm';
+    return '<div class="bill" data-b="'+esc(b.id)+'"><div class="mfwip">'+(showRing?ring(b):'')+'<div><div class="mfrow"><div><b>'+esc(b.product_name)+'</b> <span class="'+st[1]+'">'+st[0]+'</span></div></div>'
+      +'<div class="hint">Batch '+esc(b.id.slice(0,8))+' · '+fq(b.actual_out!=null&&b.status==='completed'?b.actual_out-(+b.late_reject||0):b.out_qty)+' units · started '+esc(ist(b.started_at))+'</div>'
       +(b.status==='processing'?'<div class="hint" data-left="'+esc(b.ready_at)+'">'+esc(left(b.ready_at))+' (ready '+esc(ist(b.ready_at))+')</div>':'')
-      +(b.status==='completed'?'<div class="hint">Completed '+esc(ist(b.completed_at))+' · raw material '+money(b.material_cost)+' · '+money(b.actual_out>0?b.material_cost/b.actual_out:0)+' per unit</div>':'')+'</div>'
-      +'<div class="row">'+(b.status==='awaiting_confirm'?'<button class="btn sm" data-bact="confirm" type="button">Confirm output</button>':'')
-      +((b.status==='processing'||b.status==='awaiting_confirm')?'<button class="btn sm line" data-bact="cancel" type="button">Cancel</button>':'')+'</div></div></div>';
+      +(b.status==='completed'?'<div class="hint">Completed '+esc(ist(b.completed_at))+' · raw material '+money(b.material_cost)+' · '+money(b.actual_out>0?b.material_cost/b.actual_out:0)+' per unit</div>':'')
+      +(rj>0?'<div class="hint"><span class="chip low">Rejected '+fq(rj)+' ('+(made>0?Math.round(rj/made*1000)/10:0)+'%)</span>'+(b.reject_note?' '+esc(b.reject_note):'')+'</div>':'')+'</div></div>'
+      +'<div class="mfbtns">'+(b.status==='awaiting_confirm'?'<button class="btn sm" data-bact="confirm" type="button">Confirm output</button>':'')
+      +(b.status==='completed'&&(+b.actual_out||0)-(+b.late_reject||0)>0?'<button class="btn sm line" data-bact="reject" type="button">Reject units</button>':'')
+      +((b.status==='processing'||b.status==='awaiting_confirm')?'<button class="btn sm line" data-bact="cancel" type="button">Cancel</button>':'')+'</div></div>';
   }
   function batchActions(e){
     const a=e.target.closest('[data-bact]'); if(!a) return;
     const b=ov.batches.find(x=>x.id===a.closest('[data-b]').dataset.b); if(!b) return;
     if(a.dataset.bact==='confirm'){
-      openModal('<h3>Confirm output</h3><div class="hint">'+esc(b.product_name)+' · expected '+fq(b.out_qty)+' units. Enter how many you actually got.</div><label class="f">Actual output<input id="mfAct" type="number" inputmode="decimal" min="0" step="any" value="'+b.out_qty+'"></label><div class="row"><button class="btn" id="mfOk" type="button">Add to stock</button><button class="btn line" id="mfNo" type="button">Back</button></div>');
+      openModal('<h3>Confirm output</h3><div class="hint">'+esc(b.product_name)+' · expected '+fq(b.out_qty)+' units.</div><label class="f">Units made<input id="mfAct" type="number" inputmode="decimal" min="0" step="any" value="'+b.out_qty+'"></label>'
+        +'<label class="f">Failed the quality check<input id="mfRej" type="number" inputmode="decimal" min="0" step="any" value="0"></label><label class="f">Reason (optional)<input id="mfRn" type="text" maxlength="100" placeholder="e.g. cracked, wrong weight"></label>'
+        +'<div class="hint" id="mfGood"></div><div class="row"><button class="btn" id="mfOk" type="button">Add to stock</button><button class="btn line" id="mfNo" type="button">Back</button></div>');
+      const g=()=>{ const t=num(document.getElementById('mfAct').value), r=num(document.getElementById('mfRej').value); document.getElementById('mfGood').textContent='Good units added to stock: '+fq(Math.max(0,t-r))+(r>0?' · rejected '+fq(r):''); };
+      document.getElementById('mfAct').oninput=g; document.getElementById('mfRej').oninput=g; g();
       document.getElementById('mfNo').onclick=closeModal;
-      document.getElementById('mfOk').onclick=async function(){ this.disabled=true;
-        try{ await call('confirm',{batch_id:b.id,actual_out:num(document.getElementById('mfAct').value)}); closeModal(); toast('Added to finished stock'); await refresh(); }catch(x){ toast(msg(x)); this.disabled=false; } };
+      document.getElementById('mfOk').onclick=async function(){ const t=num(document.getElementById('mfAct').value), r=num(document.getElementById('mfRej').value);
+        if(r>t){ toast('Rejected units cannot be more than units made'); return; } this.disabled=true;
+        try{ await call('confirm',{batch_id:b.id,actual_out:t-r,rejected:r,note:document.getElementById('mfRn').value}); closeModal(); toast('Added to finished stock'); await refresh(); }catch(x){ toast(msg(x)); this.disabled=false; } };
+    } else if(a.dataset.bact==='reject'){
+      const can=(+b.actual_out||0)-(+b.late_reject||0);
+      openModal('<h3>Reject units</h3><div class="hint">'+esc(b.product_name)+' · up to '+fq(can)+' units. They are taken out of stock.</div><label class="f">Units to reject<input id="rjQ" type="number" inputmode="decimal" min="0" step="any"></label>'
+        +'<label class="f">Reason<input id="rjN" type="text" maxlength="100" placeholder="e.g. damaged, failed quality check"></label><div class="row"><button class="btn danger" id="mfOk" type="button">Reject</button><button class="btn line" id="mfNo" type="button">Back</button></div>');
+      document.getElementById('mfNo').onclick=closeModal;
+      document.getElementById('mfOk').onclick=async function(){ const q=num(document.getElementById('rjQ').value); if(!(q>0)||q>can){ toast('Enter a quantity up to '+fq(can)); return; } this.disabled=true;
+        try{ await call('reject',{batch_id:b.id,qty:q,note:document.getElementById('rjN').value}); closeModal(); toast('Units rejected'); await refresh(); }catch(x){ toast(msg(x)); this.disabled=false; } };
     } else {
       openModal('<h3>Cancel this batch?</h3><div class="hint">The raw material used goes back to stock. Nothing is added to finished goods.</div><div class="row"><button class="btn danger" id="mfOk" type="button">Cancel batch</button><button class="btn line" id="mfNo" type="button">Keep it</button></div>');
       document.getElementById('mfNo').onclick=closeModal;
       document.getElementById('mfOk').onclick=async function(){ this.disabled=true; try{ await call('cancel',{batch_id:b.id}); closeModal(); toast('Batch cancelled'); await refresh(); }catch(x){ toast(msg(x)); this.disabled=false; } };
     }
   }
-  async function refresh(){ await load(true); paint(); }
+  async function refresh(){ await load(true); paint(); const b=document.getElementById('mfStockBox'); if(b&&b.offsetParent!==null) paintStock(b); alertDot(); }
+  function alertDot(){ try{ if(SK.mfAlert) SK.mfAlert(lowCodes().length+(ov?ov.batches.filter(b=>b.status==='awaiting_confirm').length:0)); }catch(e){} }
 
   /* ---------- formulas ---------- */
   function pFormulas(v){
@@ -200,7 +229,7 @@ const MF=(()=>{
       +'<div class="row"><label class="f">MRP / selling price (₹)<input id="fdMrp" type="number" inputmode="decimal" min="0" step="any" value="'+esc(fd.mrp)+'"></label>'
       +'<label class="f">Unit<select id="fdPU"'+(fd.link?' disabled':'')+'>'+units.map(u=>'<option'+(u===fd.punit?' selected':'')+'>'+esc(u)+'</option>').join('')+'</select></label></div>'
       +'<div class="hint"><b>2. Raw materials for one set</b></div><div id="fdIn"></div>'
-      +'<div class="row"><button class="btn line" id="fdScan" type="button">Scan raw material</button><select id="fdPick"><option value="">Pick a saved one</option>'+ov.codes.filter(c=>!fd.inputs.some(i=>i.code_id===c.id)).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.code)+' ('+esc(c.unit)+')</option>').join('')+'</select></div>'
+      +'<div class="row"><button class="btn line" id="fdScan" type="button">Scan raw material</button><button class="btn line" id="fdNewRaw" type="button">New raw material</button></div><div class="row"><select id="fdPick"><option value="">Pick a saved one</option>'+ov.codes.filter(c=>!fd.inputs.some(i=>i.code_id===c.id)).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.code)+' ('+esc(c.unit)+')</option>').join('')+'</select></div>'
       +'<div class="hint"><b>3. What one set gives, and how long it takes</b></div>'
       +'<div class="row"><label class="f">Output (units)<input id="fdOut" type="number" inputmode="decimal" min="0" step="any" value="'+esc(fd.out)+'"></label>'
       +'<label class="f">Hours<input id="fdHr" type="number" inputmode="numeric" min="0" value="'+esc(fd.hr)+'"></label><label class="f">Minutes<input id="fdMn" type="number" inputmode="numeric" min="0" max="59" value="'+esc(fd.mn)+'"></label></div>'
@@ -216,6 +245,7 @@ const MF=(()=>{
     ['fdName','fdBc','fdMrp','fdPU','fdOut','fdHr','fdMn','fdStart','fdComp'].forEach(id=>{ const el=document.getElementById(id); el.addEventListener('input',sync); el.addEventListener('change',sync); });
     document.getElementById('fdPick').onchange=function(){ sync(); if(this.value){ const c=codeOf(this.value); fd.inputs.push({code_id:c.id,qty:'',unit:c.unit}); editor(); } };
     document.getElementById('fdScan').onclick=()=>{ sync(); openScanner('mfform'); };
+    document.getElementById('fdNewRaw').onclick=()=>{ sync(); registerForm('',r=>{ if(fd&&!fd.inputs.some(i=>i.code_id===r.code_id)) fd.inputs.push({code_id:r.code_id,qty:'',unit:r.unit}); editor(); }); };
     document.getElementById('fdBcScan').onclick=()=>{ sync(); openScanner('mfout'); };
     document.getElementById('fdBack').onclick=()=>{ closeModal(); };
     const clr=document.getElementById('fdClear'); if(clr) clr.onclick=()=>{ fd=null; clearDraft(); closeModal(); toast('Form cleared'); };
@@ -285,21 +315,21 @@ const MF=(()=>{
     if(r.status==='mapped') return onDone({code_id:r.code_id,code:r.code,unit:r.unit});
     registerForm(code,onDone);
   }
-  function registerForm(code,onDone,conflict){
-    const tail=String(code).slice(-4);
-    openModal('<h3>New raw material</h3><div class="hint">Barcode ending '+esc(tail)+' is new. Give this raw material a private code of your own. The barcode itself is not saved on the server.</div>'
+  function registerForm(code,onDone,conflict,pre,fromBuy){
+    const tail=String(code||'').slice(-4);
+    openModal('<h3>New raw material</h3><div class="hint">'+(code?'Barcode ending '+esc(tail)+' is new. Give this raw material a private code of your own. The barcode itself is not saved on the server.':'This raw material has no barcode. Give it a name or a private code of your own. You can pick it by typing this code in the Buy tab.')+'</div>'
       +(conflict?'<div class="banner"><span>This barcode is already linked to another code. Saving will move it to the code below.</span></div>':'')
-      +'<label class="f">Private code<input id="rgCode" type="text" maxlength="40" autocomplete="off" autocapitalize="off" placeholder="e.g. M+$+$!"></label>'
+      +'<label class="f">Private code<input id="rgCode" type="text" maxlength="40" autocomplete="off" autocapitalize="off" placeholder="e.g. M+$+$!" value="'+esc(pre||'')+'"></label>'
       +'<label class="f">Stock is counted in<select id="rgUnit"><option>kg</option><option>g</option><option>l</option><option>ml</option><option value="pcs">pieces</option></select></label>'
-      +'<div class="hint">If you already use this code for another barcode, type the same code and unit. Both barcodes then share one stock.</div>'
+      +(code?'<div class="hint">If you already use this code for another barcode, type the same code and unit. Both barcodes then share one stock.</div>':'')
       +'<div class="row"><button class="btn" id="rgSave" type="button">Save</button><button class="btn line" id="rgNo" type="button">Cancel</button></div>');
-    document.getElementById('rgNo').onclick=()=>{ closeModal(); if(fd) editor(); };
+    document.getElementById('rgNo').onclick=()=>{ closeModal(); if(!fromBuy&&fd) editor(); };
     document.getElementById('rgSave').onclick=async function(){
       const c=document.getElementById('rgCode').value.trim(), u=document.getElementById('rgUnit').value;
       if(!c){ toast('Enter a code'); return; }
       this.disabled=true;
-      try{ const r=await call('register',{barcode:code,code:c,unit:u,force:!!conflict}); await load(true); onDone({code_id:r.code_id,code:c,unit:u}); }
-      catch(x){ this.disabled=false; if(x.message==='mapping_conflict'){ registerForm(code,onDone,true); toast(msg(x)); } else toast(msg(x)); }
+      try{ const r=await call('register',{barcode:code||'',code:c,unit:u,force:!!conflict}); await load(true); onDone({code_id:r.code_id,code:c,unit:u}); }
+      catch(x){ this.disabled=false; if(x.message==='mapping_conflict'){ registerForm(code,onDone,true,c,fromBuy); toast(msg(x)); } else toast(msg(x)); }
     };
   }
   // barcode came from the camera
@@ -310,6 +340,29 @@ const MF=(()=>{
   }
   function afterScanClosed(ctx){ if((ctx==='mfform'||ctx==='mfout')&&fd) editor(); }
 
+  function minForm(c){
+    openModal('<h3>Minimum level</h3><div class="hint"><b class="code">'+esc(c.code)+'</b> · available '+fq(c.on_hand)+' '+esc(c.unit)+'. You get a low alert when stock is at or below this. Enter 0 to switch it off.</div>'
+      +'<label class="f">Minimum ('+esc(c.unit)+')<input id="mnQ" type="number" inputmode="decimal" min="0" step="any" value="'+(+c.min_qty||'')+'"></label><div class="row"><button class="btn" id="mnOk" type="button">Save</button><button class="btn line" id="mnNo" type="button">Back</button></div>');
+    document.getElementById('mnNo').onclick=closeModal;
+    document.getElementById('mnOk').onclick=async function(){ this.disabled=true; try{ await call('set_min',{code_id:c.id,min:num(document.getElementById('mnQ').value)}); closeModal(); toast('Saved'); await refresh(); }catch(x){ toast(msg(x)); this.disabled=false; } };
+  }
+  function rawCards(){
+    if(!ov.codes.length) return empty('No raw material yet. Buy it in the Buy tab, or create it in a formula.');
+    return ov.codes.map(c=>{ const res=ov.reserved[c.id]||0, low=+c.min_qty>0&&+c.on_hand<=+c.min_qty;
+      return '<div class="bill" data-c="'+esc(c.id)+'"><div class="mfrow"><div><b class="code">'+esc(c.code)+'</b> '+(low?'<span class="chip low">Low</span>':'')+'<div class="hint">Available '+fq(c.on_hand)+' '+esc(c.unit)+' · in production '+fq(res)+' · average cost '+money(c.avg_cost)+' per '+esc(c.unit)+(+c.min_qty>0?' · minimum '+fq(c.min_qty):'')+'</div></div>'
+        +'<div class="mfbtns"><button class="btn sm line" data-min type="button">Minimum</button><button class="btn sm line" data-waste type="button">Wastage</button></div></div></div>'; }).join('');
+  }
+  // shown at the bottom of the normal Stock tab for manufacturers
+  async function paintStock(box,force){
+    if(!box) return;
+    if(!ov||force){ await load(true); }
+    if(!ov){ box.innerHTML=''; return; }
+    const open=ov.batches.filter(b=>b.status==='processing'||b.status==='awaiting_confirm');
+    box.innerHTML='<div class="panel"><h2>Raw material stock</h2>'+lowBanner()+rawCards()+'</div><div class="panel"><h2>Work in progress</h2>'+(open.length?open.map(batchCard).join(''):empty('Nothing is being made right now.'))+'</div>';
+    if(!box._mf){ box._mf=1; box.addEventListener('click',e=>{ batchActions(e); if(e.target.closest('[data-copylow]')) copyLow();
+      const c=e.target.closest('[data-c]'); if(!c) return; const code=codeOf(c.dataset.c); if(!code) return; if(e.target.closest('[data-waste]')) wasteForm(code); if(e.target.closest('[data-min]')) minForm(code); }); }
+    startTick();
+  }
   function wasteForm(c){
     openModal('<h3>Record wastage</h3><div class="hint"><b class="code">'+esc(c.code)+'</b> · available '+fq(c.on_hand)+' '+esc(c.unit)+'</div>'
       +'<div class="row"><label class="f">Quantity lost<input id="wsQ" type="number" inputmode="decimal" min="0" step="any"></label><label class="f">Unit<select id="wsU">'+(FAM[c.unit]||[c.unit]).map(u=>'<option'+(u===c.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></label></div>'
@@ -351,12 +404,13 @@ const MF=(()=>{
   /* ---------- costing ---------- */
   function costReport(o,ym){
     const done=o.batches.filter(b=>b.status==='completed'&&istMonth(b.completed_at)===ym);
-    const units=done.reduce((s,b)=>s+(+(b.actual_out!=null?b.actual_out:b.out_qty)),0);
+    const good=b=>+(b.actual_out!=null?b.actual_out:b.out_qty)-(+b.late_reject||0);
+    const units=done.reduce((s,b)=>s+good(b),0);
     const monthly=o.expenses.filter(e=>e.scope==='monthly'&&String(e.month).slice(0,7)===ym), perUnit=o.expenses.filter(e=>e.scope==='per_unit'&&String(e.month).slice(0,7)===ym);
     const waste=o.wastage.filter(w=>istMonth(w.at)===ym).reduce((s,w)=>s+(+w.cost||0),0);
     const prods=new Map();
     for(const b of done){
-      const u=+(b.actual_out!=null?b.actual_out:b.out_qty); let p=prods.get(b.product_id);
+      const u=good(b); let p=prods.get(b.product_id);
       if(!p){ const pr=o.products.find(x=>x.id===b.product_id); p={id:b.product_id,name:b.product_name,units:0,material:0,kinds:{},price:pr&&pr.mrp!=null?+pr.mrp:0}; prods.set(b.product_id,p); }
       p.units+=u; p.material+=+b.material_cost;
       for(const e of o.expenses) if(e.scope==='batch'&&e.batch_id===b.id) p.kinds[e.kind]=(p.kinds[e.kind]||0)+ +e.amount;
@@ -367,9 +421,83 @@ const MF=(()=>{
       return {...p,extra,total,unitCost:p.units>0?total/p.units:0,unitMat:p.units>0?p.material/p.units:0,gross:p.price-(p.units>0?p.material/p.units:0),net:p.price-(p.units>0?total/p.units:0)}; });
     return {units,rows,waste,monthlyTotal:monthly.reduce((s,e)=>s+ +e.amount,0)};
   }
+
+  /* ---------- costing report: PDF and Excel ---------- */
+  const MONTHN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const monthLabel=ym=>{ const [y,mm]=ym.split('-').map(Number); return MONTHN[mm-1]+' '+y; };
+  const inr=n=>(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function reportData(){
+    const rep=costReport(ov,month), B=SK.biz()||{};
+    const exp=ov.expenses.filter(e=>e.scope==='batch'?true:String(e.month).slice(0,7)===month);
+    return {rep,B,exp};
+  }
+  const SCOPE_NAME={monthly:'Monthly',batch:'One batch',per_unit:'Every unit'};
+  function exportPdf(){
+    if(!window.jspdf){ toast('PDF tool did not load. Check the internet and reload.'); return; }
+    const {rep,B,exp}=reportData(), A=SK.ascii||(x=>String(x||'')), d=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+    const W=210,L=14,R=W-14; let y=16;
+    const ensure=h=>{ if(y+h>282){ d.addPage(); y=16; } };
+    d.setFillColor(30,41,82); d.rect(0,0,W,30,'F');
+    d.setTextColor(255,255,255); d.setFont('helvetica','bold'); d.setFontSize(17); d.text(A(B.name)||'Business',L,13);
+    d.setFont('helvetica','normal'); d.setFontSize(9);
+    const line2=[B.address,B.phone?'Ph: '+B.phone:'',B.gstin?'GSTIN: '+B.gstin:''].filter(Boolean).map(A).join('   |   ');
+    if(line2) d.text(d.splitTextToSize(line2,W-28)[0],L,19.5);
+    d.setFont('helvetica','bold'); d.setFontSize(11); d.text('Manufacturing Cost Report',L,26);
+    d.text(monthLabel(month),R,26,{align:'right'});
+    d.setTextColor(40,40,40); y=38;
+    d.setFont('helvetica','normal'); d.setFontSize(9);
+    d.text('Units made in the month: '+fq(rep.units)+'    Raw material wastage: Rs '+inr(rep.waste)+'    Monthly costs: Rs '+inr(rep.monthlyTotal),L,y); y+=8;
+    if(!rep.rows.length){ d.text('No completed batch in this month.',L,y); y+=6; }
+    for(const p of rep.rows){
+      const rows=[['Raw material',p.unitMat]].concat(KINDS.filter(k=>p.kinds[k]).map(k=>[KIND_NAME[k],p.kinds[k]/p.units]));
+      ensure(16+rows.length*6+30);
+      d.setFillColor(238,241,250); d.rect(L,y-4.5,R-L,7,'F');
+      d.setFont('helvetica','bold'); d.setFontSize(10.5); d.text(A(p.name),L+2,y); d.text(fq(p.units)+' units',R-2,y,{align:'right'}); y+=7;
+      d.setFont('helvetica','normal'); d.setFontSize(9.5);
+      for(const r of rows){ d.text(A(r[0]),L+2,y); d.text('Rs '+inr(r[1]),R-2,y,{align:'right'}); y+=5.5; d.setDrawColor(225,228,238); d.line(L,y-3.8,R,y-3.8); }
+      d.setFont('helvetica','bold'); d.text('Total cost per unit',L+2,y); d.text('Rs '+inr(p.unitCost),R-2,y,{align:'right'}); y+=6;
+      d.setFont('helvetica','normal');
+      d.text('Selling price per unit',L+2,y); d.text('Rs '+inr(p.price),R-2,y,{align:'right'}); y+=5.5;
+      d.text('Gross profit per unit (price - raw material)',L+2,y); d.text('Rs '+inr(p.gross),R-2,y,{align:'right'}); y+=5.5;
+      d.text('Estimated net profit per unit (price - all costs)',L+2,y); d.text('Rs '+inr(p.net),R-2,y,{align:'right'}); y+=5.5;
+      d.setFontSize(8.5); d.setTextColor(110,110,110); d.text('Total manufacturing cost for the month: Rs '+inr(p.total),L+2,y); d.setTextColor(40,40,40); y+=9;
+    }
+    ensure(24);
+    d.setFont('helvetica','bold'); d.setFontSize(11); d.text('Expenses',L,y); y+=6;
+    d.setFontSize(9); d.text('Type',L+2,y); d.text('How counted',90,y); d.text('Amount',R-2,y,{align:'right'}); y+=2; d.setDrawColor(150,155,175); d.line(L,y,R,y); y+=5; d.setFont('helvetica','normal');
+    if(!exp.length){ d.text('No expenses added.',L+2,y); y+=6; }
+    for(const e of exp){ ensure(7); d.text(A(KIND_NAME[e.kind]||e.kind)+(e.title?' - '+A(e.title):''),L+2,y); d.text(SCOPE_NAME[e.scope]||'',90,y); d.text('Rs '+inr(e.amount),R-2,y,{align:'right'}); y+=5.5; }
+    y+=4; ensure(14); d.setFontSize(8); d.setTextColor(110,110,110);
+    d.text(d.splitTextToSize('Raw material is costed at the average of actual purchase prices. Monthly costs are divided by all units made in the month. Profit figures are estimates and change as more units are made.',R-L),L,y);
+    const n=d.getNumberOfPages?d.getNumberOfPages():1;
+    for(let i=1;i<=n;i++){ if(d.setPage) d.setPage(i); d.setFontSize(8); d.setTextColor(130,130,130); d.text('Generated on '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+' from Stock Khata',L,291); d.text('Page '+i+' of '+n,R,291,{align:'right'}); }
+    SK.download(d.output('blob'),'cost-report-'+month+'.pdf'); toast('PDF ready');
+  }
+  function exportXlsx(){
+    if(!window.XLSX){ toast('Excel tool did not load. Check the internet and reload.'); return; }
+    const {rep,B,exp}=reportData(), X=window.XLSX, rows=[], merges=[];
+    const head=(t)=>{ rows.push([t]); merges.push({s:{r:rows.length-1,c:0},e:{r:rows.length-1,c:6}}); };
+    head(B.name||'Business'); if(B.address) head(B.address); if(B.phone||B.gstin) head([B.phone?'Phone: '+B.phone:'',B.gstin?'GSTIN: '+B.gstin:''].filter(Boolean).join('    '));
+    head('Manufacturing Cost Report - '+monthLabel(month)); rows.push([]);
+    rows.push(['Units made in the month',rep.units,'','Raw material wastage',rep.waste,'','']); rows.push(['Monthly costs',rep.monthlyTotal]); rows.push([]);
+    const hr=rows.length; rows.push(['Product','Units made','Raw material / unit','Other costs / unit','Total cost / unit','Selling price','Net profit / unit']);
+    for(const p of rep.rows) rows.push([p.name,p.units,+p.unitMat.toFixed(2),+((p.units>0?p.extra/p.units:0)).toFixed(2),+p.unitCost.toFixed(2),p.price,+p.net.toFixed(2)]);
+    rows.push([]); const dr=rows.length; rows.push(['Cost per unit by type']); 
+    rows.push(['Product'].concat(KINDS.map(k=>KIND_NAME[k])));
+    for(const p of rep.rows) rows.push([p.name].concat(KINDS.map(k=>p.kinds[k]?+(p.kinds[k]/p.units).toFixed(2):0)));
+    rows.push([]); rows.push(['Expenses']); rows.push(['Type','Note','How counted','Amount']);
+    for(const e of exp) rows.push([KIND_NAME[e.kind]||e.kind,e.title||'',SCOPE_NAME[e.scope]||'',+e.amount]);
+    rows.push([]); rows.push(['Raw material is costed at the average of actual purchase prices. Monthly costs are divided by all units made in the month. Profit figures are estimates.']);
+    const ws=X.utils.aoa_to_sheet(rows); ws['!cols']=[{wch:30},{wch:14},{wch:18},{wch:18},{wch:16},{wch:14},{wch:16}]; ws['!merges']=merges;
+    rows.forEach((r,ri)=>r.forEach((v,ci)=>{ if(typeof v==='number'&&!(ri<hr&&ci===1&&ri>=5)){ const c=ws[X.utils.encode_cell({r:ri,c:ci})]; if(c) c.z='#,##0.00'; } }));
+    const wb=X.utils.book_new(); X.utils.book_append_sheet(wb,ws,'Cost report');
+    const out=X.write(wb,{type:'array',bookType:'xlsx'});
+    SK.download(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),'cost-report-'+month+'.xlsx'); toast('Excel ready');
+  }
   function pCosting(v){
     const rep=costReport(ov,month);
     v.innerHTML='<div class="panel"><div class="mfrow"><h2>Cost per unit</h2><input id="mfMonth" type="month" value="'+esc(month)+'" aria-label="Month"></div>'
+      +'<div class="mfbtns" style="margin:8px 0"><button class="btn sm line" id="mfPdf" type="button">Download PDF</button><button class="btn sm line" id="mfXls" type="button">Download Excel</button></div>'
       +'<div class="hint">Raw material uses the average of your actual purchase prices, frozen when a batch starts. Monthly costs such as rent are shared across the units made in the month.</div>'
       +(rep.rows.length?rep.rows.map(p=>'<div class="bill"><div class="mfrow"><b>'+esc(p.name)+'</b><span class="num">'+fq(p.units)+' units</span></div><table class="mftbl"><tr><td>Raw material</td><td>'+money(p.unitMat)+'</td></tr>'
         +KINDS.filter(k=>p.kinds[k]).map(k=>'<tr><td>'+KIND_NAME[k]+'</td><td>'+money(p.kinds[k]/p.units)+'</td></tr>').join('')
@@ -381,6 +509,7 @@ const MF=(()=>{
       +(ov.expenses.length?ov.expenses.slice(0,60).map(e=>'<div class="bill" data-e="'+esc(e.id)+'"><div class="mfrow"><div><b>'+esc(KIND_NAME[e.kind]||e.kind)+'</b>'+(e.title?' · '+esc(e.title):'')+'<div class="hint">'+({monthly:'Monthly ('+esc(String(e.month).slice(0,7))+')',batch:'One batch',per_unit:'On every unit ('+esc(String(e.month).slice(0,7))+')'})[e.scope]+'</div></div><div class="row"><span class="num">'+money(e.amount)+'</span><button class="btn sm line" data-edel type="button">Delete</button></div></div></div>').join(''):empty('No expenses added.'))+'</div>';
     document.getElementById('mfMonth').onchange=function(){ if(this.value){ month=this.value; paint(); } };
     document.getElementById('mfExp').onclick=expenseForm;
+    document.getElementById('mfPdf').onclick=exportPdf; document.getElementById('mfXls').onclick=exportXlsx;
     v.onclick=async e=>{ const d=e.target.closest('[data-edel]'); if(!d) return; try{ await call('expense_del',{id:d.closest('[data-e]').dataset.e}); toast('Deleted'); await refresh(); }catch(x){ toast(msg(x)); } };
   }
   function expenseForm(){
@@ -410,12 +539,15 @@ const MF=(()=>{
   async function show(){
     style(); view=view||'overview'; shell();
     await load(); paint();
-    clearInterval(tick); tick=setInterval(()=>{ document.querySelectorAll('[data-left]').forEach(el=>{ const b=el.dataset.left, t=left(b); el.textContent=t+' (ready '+ist(b)+')'; }); },30000);
+    startTick();
     clearInterval(poll); poll=setInterval(()=>{ if(SK.tab()==='make'&&!document.hidden&&document.getElementById('modal').hidden&&navigator.onLine) refresh(); },60000);
   }
+  function startTick(){ clearInterval(tick); tick=setInterval(()=>{ document.querySelectorAll('[data-left]').forEach(el=>{ const b=el.dataset.left, t=left(b); el.textContent=t+' (ready '+ist(b)+')'; }); tickRings(); },5000); }
   function hide(){ clearInterval(tick); clearInterval(poll); }
   // raw materials whose private code matches what was typed in the Buy tab
   const matchCodes=q=>{ q=String(q||'').trim().toLowerCase(); return q.length<1||!ov?[]:ov.codes.filter(c=>String(c.code).toLowerCase().includes(q)).slice(0,5).map(c=>({code_id:c.id,code:c.code,unit:c.unit})); };
-  const preload=()=>{ if(!ov) load(true).catch(()=>{}); };
-  return {show,hide,onScan,afterScanClosed,probe,buyRaw,showStarted,errText:e=>msg(e),costReport,matchCodes,preload,_set:o=>{ ov=o; }};
+  const preload=()=>{ (ov?Promise.resolve():load(true)).then(alertDot).catch(()=>{}); };
+  async function ping(){ try{ await call('overview'); return true; }catch(e){ return e.message||'error'; } }
+  function registerRaw(code,pre,onDone){ registerForm(code,onDone,false,pre,true); }
+  return {show,hide,ping,paintStock,lowCount:()=>lowCodes().length,onScan,registerRaw,afterScanClosed,probe,buyRaw,showStarted,errText:e=>msg(e),costReport,matchCodes,preload,_set:o=>{ ov=o; }};
 })();

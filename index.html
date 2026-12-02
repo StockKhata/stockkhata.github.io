@@ -80,6 +80,7 @@ input::placeholder{color:var(--muted)}
 .sug{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--surface);border:1px solid var(--line);border-radius:8px;z-index:4;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.14)}
 .sug button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 12px}
 .sug button:last-child{border-bottom:0}
+.sug .newopt{color:var(--accent);font-weight:600}
 .sug button:hover{background:var(--tint)}
 .hint{font-size:12px;color:var(--muted)}
 
@@ -337,6 +338,16 @@ textarea{border-radius:10px;padding:10px 12px;color:var(--ink);width:100%;font:i
 .gtag{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.35}
 .gfeat{width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px;margin-bottom:auto}
 .gfeat h3{margin:6px 2px 0;font:700 18px var(--f-head);letter-spacing:-.01em}
+.flist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
+.flist li{padding:12px 14px 12px 38px;position:relative;border-top:1px solid var(--line);opacity:0;transform:translateY(8px);animation:fup .5s ease forwards}
+.flist li:first-child{border-top:0}
+.flist li::before{content:"";position:absolute;left:14px;top:17px;width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b))}
+.flist li b{display:block;font:700 14px var(--f-head)}
+.flist li span{display:block;font-size:12.5px;color:var(--muted);line-height:1.45;margin-top:2px}
+.flist li:nth-child(2){animation-delay:.06s}.flist li:nth-child(3){animation-delay:.12s}.flist li:nth-child(4){animation-delay:.18s}.flist li:nth-child(5){animation-delay:.24s}.flist li:nth-child(6){animation-delay:.3s}.flist li:nth-child(7){animation-delay:.36s}.flist li:nth-child(8){animation-delay:.42s}
+@keyframes fup{to{opacity:1;transform:none}}
+.pickbt .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));flex:0 0 auto}
+.pickbt{transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}.pickbt:hover{border-color:var(--btn-b);box-shadow:0 8px 20px -12px var(--glow)}.pickbt:active{transform:scale(.985)}
 .fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .fcard{border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:7px;min-width:0}
 .fcard .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:18px;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));box-shadow:0 6px 14px -6px var(--btn-b)}
@@ -356,6 +367,9 @@ main{padding-bottom:130px}
 #aiList{max-height:38vh;min-height:140px}
 .aichips{display:flex;flex-wrap:wrap;gap:6px}
 .vbox{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0;text-align:center}
+.nav .mfdot::after{content:'';position:absolute;top:6px;right:calc(50% - 22px);width:8px;height:8px;border-radius:50%;background:var(--bad,#ff6b6b)}
+.payclock{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:12px;margin:10px 0}.payclock b{font-size:26px;letter-spacing:.04em}
+.camwrap{position:relative;overflow:hidden;border-radius:12px;background:#000;max-height:46vh}.camwrap video{width:100%;max-height:46vh;object-fit:cover;display:block;transform-origin:center}.camline{position:absolute;left:8%;right:8%;top:50%;height:2px;background:rgba(255,80,80,.75);box-shadow:0 0 10px rgba(255,80,80,.8);animation:camscan 1.8s ease-in-out infinite alternate;pointer-events:none}@keyframes camscan{from{top:30%}to{top:70%}}
 .micbig{width:84px;height:84px;border-radius:50%;border:0;font-size:34px;color:#fff;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));box-shadow:0 10px 24px -8px var(--glow)}
 .micbig.on{animation:pulse 1.1s ease-in-out infinite;background:linear-gradient(135deg,#ff6b81,#e0334f)}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,129,.5)}50%{box-shadow:0 0 0 16px rgba(255,107,129,0)}}
@@ -365,14 +379,14 @@ main{padding-bottom:130px}
 .helpbar{display:flex;justify-content:flex-end;margin:0 0 8px}
 .helplist{margin:8px 0 14px;padding-left:20px;display:flex;flex-direction:column;gap:8px;line-height:1.45}
 .pickbt{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);margin:10px 0;cursor:pointer}
-.pickbt .ic{font-size:30px}.pickbt b{display:block;font-size:18px}.pickbt span{color:var(--muted);font-size:14px}
+.pickbt b{display:block;font-size:18px}.pickbt span{color:var(--muted);font-size:14px}
 .btbadge{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 
 html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
 .refbtn{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);padding:0 2px;cursor:pointer}
 .refbtn i{display:block;width:20px;height:20px;background:currentColor;-webkit-mask:url(refresh.png) center/contain no-repeat;mask:url(refresh.png) center/contain no-repeat}
 .refbtn span{font-size:10px;line-height:1;color:var(--muted)}
-@media(max-width:430px){.top .sync span{display:none}.topr{gap:8px}}
+.brandrow{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}.top .sync span{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:430px){.topr{gap:8px}.top .brand{font-size:18px}.top{gap:8px}}
 .helpinline{margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .helpinline ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
 </style>
@@ -392,14 +406,14 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
   <div class="gatebox">
     <div class="langsw" id="langSw"><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button><button type="button" data-lang="en" aria-pressed="false">English</button><button type="button" data-lang="hl" aria-pressed="false">Hinglish</button></div>
     <div class="btbadge" id="btBadge" hidden><span id="btName"></span><button type="button" class="linkbtn" id="btChange">Change</button></div>
-    <div class="gbrand"><div class="logotile"><img src="logo.png" alt="" width="52" height="40"></div><div><div class="gname">Stock Khata</div><div class="gtag">Stock, bills and khata for your shop</div></div></div>
+    <div class="gbrand"><div class="logotile"><img src="logo.png" alt="" width="52" height="40"></div><div><div class="gname">Stock Khata</div><div class="gtag">Stock, billing and accounts for your business</div></div></div>
     <div id="gLoading" class="hint">Loading...</div>
 
     <div id="gChoose" hidden>
       <h2 style="margin:0 0 4px;font-family:var(--f-head)">Welcome</h2>
       <div class="hint">Who are you? Tap one to continue.</div>
-      <button type="button" class="pickbt" data-pickbt="retailer"><span class="ic">🏪</span><div><b>Retailer</b><span>Shop: billing, stock, purchases and khata</span></div></button>
-      <button type="button" class="pickbt" data-pickbt="manufacturer"><span class="ic">🏭</span><div><b>Manufacturer</b><span>Make products from raw material, with costing, plus all shop features</span></div></button>
+      <button type="button" class="pickbt" data-pickbt="retailer"><span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.5 2.5 0 005 0 2.5 2.5 0 005 0 2.5 2.5 0 005 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg></span><div><b>Retailer</b><span>Shop: billing, stock, purchases and khata</span></div></button>
+      <button type="button" class="pickbt" data-pickbt="manufacturer"><span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10l6 4V10l6 4V6h3v15z"/><path d="M3 21h18"/><path d="M8 17h2M13 17h2"/></svg></span><div><b>Manufacturer</b><span>Make products from raw material, with costing, plus all shop features</span></div></button>
     </div>
 
     <form id="gLogin" hidden>
@@ -470,18 +484,18 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
     <div class="gmsg" id="gMsg" role="status"></div>
   </div>
   <div class="gfeat" id="gFeat" hidden>
-    <h3>Everything your shop needs</h3>
-    <div class="fgrid">
-      <div class="fcard"><div class="ic">📦</div><b>Manage Stock</b><span class="d">Scan barcodes, see live stock and get low-stock alerts.</span></div>
-      <div class="fcard"><div class="ic">🧾</div><b>Create Bills</b><span class="d">Fast billing with PDF bills you can send on WhatsApp.</span></div>
-      <div class="fcard"><div class="ic">📒</div><b>Customer and Supplier Ledger</b><span class="d">Track udhaar, payments and who owes whom, with WhatsApp reminders.</span></div>
-      <div class="fcard"><div class="ic">💡</div><b>Business Saathi</b><span class="d">Free, simple advice from your own sales, stock and profit.</span></div>
-      <div class="fcard"><div class="ic">📈</div><b>Reports and Profit</b><span class="d">Daily sales, profit, expenses and Excel downloads.</span></div>
-      <div class="fcard"><div class="ic">👥</div><b>Staff Accounts</b><span class="d">Give your staff their own login with limited access.</span></div>
-      <div class="fcard"><div class="ic">💬</div><b>Customer Support</b><span class="d">Type, speak or send a photo or voice note to our team.</span></div>
-      <div class="fcard"><div class="ic">📱</div><b>Works on any phone</b><span class="d">Install it like an app. Hindi, Hinglish and English.</span></div>
-    </div>
-    <div class="gfoot">Your shop's data stays private to your shop.</div>
+    <h3>What you get</h3>
+    <ul class="flist">
+      <li><b>Stock control</b><span>Scan barcodes, see live stock and get low-stock alerts.</span></li>
+      <li><b>Billing</b><span>Fast bills as PDF, ready to send on WhatsApp.</span></li>
+      <li><b>Customer and supplier ledger</b><span>Track credit, payments and who owes whom, with reminders.</span></li>
+      <li><b>Manufacturing</b><span>Formulas, raw material, production, wastage and cost per unit.</span></li>
+      <li><b>Business Saathi</b><span>Plain advice from your own sales, stock and profit.</span></li>
+      <li><b>Reports</b><span>Daily sales, profit and expenses, with Excel downloads.</span></li>
+      <li><b>Staff accounts</b><span>Separate logins with limited access for your staff.</span></li>
+      <li><b>Works on any phone or computer</b><span>Install it like an app. Hindi, Hinglish and English.</span></li>
+    </ul>
+    <div class="gfoot">Your business data stays private to your business.</div>
   </div>
 </div>
 
@@ -489,11 +503,10 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
 
 <div class="app">
   <header class="top">
-    <div class="brand" id="brandName">Stock Khata</div>
+    <div class="brandrow"><div class="brand" id="brandName">Stock Khata</div><button type="button" class="refbtn" id="refreshBtn" aria-label="Refresh"><i></i><span>Refresh</span></button></div>
     <div class="topr">
       <span class="rolechip" id="roleChip"></span>
       <span class="sync" id="sync"><i></i><span>Connecting</span></span>
-      <button type="button" class="refbtn" id="refreshBtn" aria-label="Refresh"><i></i><span>Refresh</span></button>
       <button type="button" class="iconbtn" id="menuBtn" aria-label="Account">&#8942;</button>
     </div>
   </header>
@@ -536,6 +549,8 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
         <div id="saleCart"></div>
         <div class="row">
           <label class="f">Customer WhatsApp number (optional)<input id="salPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="10 digits"></label>
+          <label class="f">Invoice number<input id="salInv" type="text" maxlength="30" autocomplete="off" placeholder="e.g. INV-0001"></label>
+          <div class="hint" id="salInvHint"></div>
           <label class="f">Customer name (optional)<input id="salParty" type="text" autocomplete="off" list="dlCust"></label>
         </div>
         <div class="row">
@@ -629,6 +644,7 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
         <div id="stockList"></div>
         <button type="button" class="btn line" id="stockMore" hidden>Show more</button>
       </div>
+      <div id="mfStockBox"></div>
     </section>
 
     <!-- LEDGER -->
@@ -756,10 +772,10 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
         <div id="supPend" class="suppend" hidden></div>
         <textarea id="supTxt" rows="3" maxlength="2000" placeholder="Write your problem here, or tap Speak"></textarea>
         <div class="suptools">
-          <button type="button" class="btn sm line" id="supAtt"><span aria-hidden="true">📎</span> Attach</button>
-          <button type="button" class="btn sm line" id="supMic"><span aria-hidden="true">🎤</span> Speak</button>
+          <button type="button" class="btn sm line" id="supAtt">Attach</button>
+          <button type="button" class="btn sm line" id="supMic">Speak</button>
           <select id="supSrL" aria-label="Speaking language"><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option></select>
-          <button type="button" class="btn sm line" id="supRec"><span aria-hidden="true">⏺</span> Voice note</button>
+          <button type="button" class="btn sm line" id="supRec">Voice note</button>
         </div>
         <button type="button" class="btn" id="supSend">Send to support</button>
         <input type="file" id="supFile" hidden accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv">
@@ -787,6 +803,11 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
         <h2>Subscription</h2>
         <div id="subStatus"></div><div class="hint" id="subNext"></div>
         <button class="btn" id="subPayBtn" hidden>Pay now</button>
+      </div>
+      <div class="panel">
+        <h2>Health check</h2>
+        <div class="hint">Checks that the parts of the app are present and reachable: internet, sign-in, server functions, camera, PDF and Excel tools, and the manufacturing service. It cannot check that your numbers are right.</div>
+        <button class="btn line" id="healthRun" type="button">Run health check</button>
       </div>
       <div class="panel owner-only">
         <h2>Staff</h2>
@@ -823,12 +844,18 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
         <div id="admSubs"></div>
         <h2 style="margin-top:10px">Price and UPI settings</h2>
         <div class="row"><label class="f">Retailer monthly price (₹)<input id="admSetPriceR" type="number" inputmode="numeric" min="1"></label><label class="f">Manufacturer monthly price (₹)<input id="admSetPriceM" type="number" inputmode="numeric" min="1"></label></div>
-        <div class="row"><label class="f">Admin contact (phone)<input id="admSetContact" type="tel"></label></div>
+        <div class="row"><label class="f">Admin contact (phone)<input id="admSetContact" type="tel"></label><label class="f">Free trial days for new accounts<input id="admSetTrial" type="number" inputmode="numeric" min="1" max="365"></label></div>
         <div class="row"><label class="f">UPI ID<input id="admSetUpi" type="text" autocomplete="off"></label><label class="f">UPI name<input id="admSetName" type="text" autocomplete="off"></label></div>
         <button class="btn" id="admSetSave">Save settings</button>
         <h2 style="margin-top:14px">Two-step login for admin</h2>
         <div class="hint">Use an authenticator app (Google Authenticator, Microsoft Authenticator). First set it up and test it, then turn the requirement on. The server refuses to turn it on unless you have just signed in with a code.</div>
         <div class="row"><button class="btn line" id="admMfaSet" type="button">Set up authenticator</button><label class="f">Require at admin login<select id="admMfaReq"><option value="off">Off</option><option value="on">On</option></select></label></div>
+      </div>
+      <div class="panel admin-only">
+        <h2>Error record</h2>
+        <div class="hint">Failures reported by the app on vendors' devices. Newest first.</div>
+        <div class="row"><button class="btn sm line" id="admErrRef" type="button">Refresh</button><button class="btn sm line" id="admErrCopy" type="button">Copy all</button><button class="btn sm danger" id="admErrClr" type="button">Clear all</button></div>
+        <div id="admErr"></div>
       </div>
       <div class="panel admin-only">
         <h2>Saare vendors</h2>
@@ -847,7 +874,7 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-11-30.2';
+const APP_V='2026-12-01.1';
 let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
@@ -921,13 +948,18 @@ function bindScan(ctx,input,sug,onPickCtx){
     const list = findProducts(input.value);
     // a manufacturer typing in Buy also sees the raw materials, shown by their private code
     const raws = ctx==='purchase'&&mfrOwner() ? MF.matchCodes(input.value) : [];
-    if(!list.length&&!raws.length){ hide(); return; }
+    const v0=input.value.trim(), canNew=(ctx==='sale'||ctx==='purchase')&&v0.length>=2&&!/^\d{6,}$/.test(v0)&&!list.some(p=>(p.name||'').toLowerCase()===v0.toLowerCase());
+    if(!list.length&&!raws.length&&!canNew){ hide(); return; }
     sug.innerHTML = raws.map(r=>`<button type="button" data-raw="${esc(r.code_id)}"><span>${esc(r.code)}</span><span class="code">${T('Raw material','कच्चा माल','Raw material')}</span></button>`).join('')
-      + list.map(p=>`<button type="button" data-id="${esc(p.id)}"><span>${esc(p.name)}</span><span class="code">${esc(p.barcode||'')}</span></button>`).join('');
+      + list.map(p=>`<button type="button" data-id="${esc(p.id)}"><span>${esc(p.name)}</span><span class="code">${esc(p.barcode||'')}</span></button>`).join('')
+      + (canNew&&ctx==='purchase'&&mfrOwner()?`<button type="button" data-newraw="1" class="newopt"><span>${esc(T('Create raw material "'+v0+'"','कच्चा माल "'+v0+'" बनाएँ','Raw material "'+v0+'" banao'))}</span><span class="code">${T('no barcode needed','बारकोड ज़रूरी नहीं','barcode zaroori nahi')}</span></button>`:'')
+      + (canNew?`<button type="button" data-new="1" class="newopt"><span>${esc(T('Create "'+v0+'" as a new item','"'+v0+'" को नया आइटम बनाएँ','"'+v0+'" ko naya item banao'))}</span><span class="code">${T('no barcode needed','बारकोड ज़रूरी नहीं','barcode zaroori nahi')}</span></button>`:'');
     sug.hidden=false;
   });
   if(sug) sug.addEventListener('click',e=>{
     const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.newraw){ const nm=input.value.trim(); input.value=''; hide(); MF.registerRaw('',nm,r=>{ closeModal(); purCart.addRaw(r); }); return; }
+    if(b.dataset.new){ const nm=input.value.trim(); input.value=''; hide(); newNamed(ctx,nm); return; }
     if(b.dataset.raw){ const r=MF.matchCodes(input.value).find(x=>x.code_id===b.dataset.raw); input.value=''; hide(); if(r) purCart.addRaw(r); return; }
     const p=S.products.find(x=>x.id===b.dataset.id); input.value=''; hide(); if(p) pick(ctx,p); input.focus();
   });
@@ -940,7 +972,7 @@ function bindScan(ctx,input,sug,onPickCtx){
       const list=findProducts(v);
       if(list.length===1){ input.value=''; hide(); pick(ctx,list[0]); return; }
       if(/^\d{6,}$/.test(v)){ input.value=''; hide(); handleCode(ctx,v); return; }
-      if(!list.length) toast('No item found. Use Add item to create it.');
+      if(!list.length){ input.value=''; hide(); if(ctx==='purchase'&&mfrOwner()) MF.registerRaw('',v,r=>{ closeModal(); purCart.addRaw(r); }); else newNamed(ctx,v); }
     };
     // a manufacturer's raw material barcode is recognised before the normal item search
     if(ctx==='purchase'&&mfrOwner()&&/^[0-9A-Za-z]{4,}$/.test(v)){
@@ -950,6 +982,11 @@ function bindScan(ctx,input,sug,onPickCtx){
     normal();
   });
   input.addEventListener('blur',()=>setTimeout(hide,150));
+}
+/* an item typed by name that does not exist yet: create it right here, no barcode needed */
+function newNamed(ctx,name){
+  openProduct(null,{name,barcode:'',hint:T('This item has no barcode. Enter the MRP and unit. You can add a barcode later.','इस आइटम का बारकोड नहीं है। MRP और यूनिट भरें। बारकोड बाद में जोड़ सकते हैं।','Is item ka barcode nahi hai. MRP aur unit daalo. Barcode baad mein bhi jod sakte ho.'),
+    after:np=>{ if(ctx==='sale') saleCart.add(np); else if(ctx==='purchase') purCart.add(np); }});
 }
 function pick(ctx,p){
   if(ctx==='sale') saleCart.add(p);
@@ -989,10 +1026,20 @@ async function bcName(code){
   return db[code]||(code.length===12?db['0'+code]:'')||(code.length===14?db[code.slice(1)]:'')||'';
 }
 /* ---------- barcode found ---------- */
-async function handleCode(ctx,raw){
+async function handleCode(ctx,raw,asItem){
   const code=String(raw).trim(); if(!code) return;
   const p=findByCode(code);
   if(p){ beep(true); pick(ctx,p); return; }
+  if(ctx==='purchase'&&mfrOwner()&&!asItem){
+    beep(false);
+    openModal(`<h3>${T('New barcode','नया बारकोड','Naya barcode')}</h3><div class="hint">${T('This barcode is not in your items or raw materials. What is it?','यह बारकोड आपके आइटम या कच्चे माल में नहीं है। यह क्या है?','Ye barcode aapke items ya raw material mein nahi hai. Ye kya hai?')}</div>
+      <div class="row"><button type="button" class="btn" id="nbRaw">${T('Raw material','कच्चा माल','Raw material')}</button><button type="button" class="btn line" id="nbItem">${T('Other item','दूसरा आइटम','Doosra item')}</button></div>
+      <button type="button" class="btn line" id="nbNo">${T('Cancel','रद्द करें','Cancel')}</button>`);
+    $('#nbNo').onclick=closeModal;
+    $('#nbItem').onclick=()=>{ closeModal(); handleCode(ctx,code,true); };
+    $('#nbRaw').onclick=()=>{ MF.registerRaw(code,'',r=>{ closeModal(); purCart.addRaw(r); }); };
+    return;
+  }
   beep(false);
   toast('Naya barcode. Naam dhoondh raha hoon...');
   let cat=null, src='';
@@ -1045,11 +1092,83 @@ async function decodePhoto(file){
   return null;
 }
 
+/* ---------- built-in EAN/UPC decoder (for browsers without BarcodeDetector: laptop Chrome, iPad, iPhone) ---------- */
+const EAN_L=['3211','2221','2122','1411','1132','1231','1114','1312','1213','3112'];
+const EAN_G=['1123','1222','2212','1141','2311','1321','4111','2131','3121','2113'];
+const EAN_PAR=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function eanDigit(r,i,tabs){
+  const s=r[i]+r[i+1]+r[i+2]+r[i+3]; if(s<4) return null;
+  let best=null,bs=1e9;
+  for(const [kind,tab] of tabs){
+    for(let d=0;d<10;d++){
+      const p=tab[d]; let e=0;
+      for(let j=0;j<4;j++) e+=Math.abs(r[i+j]/s*7-(+p[j]));
+      if(e<bs){ bs=e; best={d,kind}; }
+    }
+  }
+  return bs<3.0?best:null;
+}
+function eanSum(code){
+  const d=code.split('').map(Number), chk=d.pop(); let s=0;
+  for(let i=d.length-1,k=0;i>=0;i--,k++) s+=d[i]*(k%2===0?3:1);
+  return (10-s%10)%10===chk;
+}
+function eanFromRuns(r,k,n){
+  /* r[k] is a bar. n=13 -> 59 runs, n=8 -> 43 runs */
+  const half=n===13?6:4, need=n===13?59:43;
+  if(k+need>r.length) return null;
+  const u=(r[k]+r[k+1]+r[k+2])/3; if(u<1) return null;
+  for(let j=0;j<3;j++) if(r[k+j]<u*0.55||r[k+j]>u*1.7) return null;
+  let i=k+3, digits=[], par='';
+  for(let c=0;c<half;c++,i+=4){
+    const x=eanDigit(r,i,n===13?[['L',EAN_L],['G',EAN_G]]:[['L',EAN_L]]); if(!x) return null;
+    digits.push(x.d); par+=x.kind;
+  }
+  for(let j=0;j<5;j++) if(r[i+j]<u*0.5||r[i+j]>u*1.8) return null;
+  i+=5;
+  for(let c=0;c<half;c++,i+=4){ const x=eanDigit(r,i,[['R',EAN_L]]); if(!x) return null; digits.push(x.d); }
+  for(let j=0;j<3;j++) if(r[i+j]<u*0.5||r[i+j]>u*1.8) return null;
+  let code;
+  if(n===13){ const f=EAN_PAR.indexOf(par); if(f<0) return null; code=String(f)+digits.join(''); }
+  else code=digits.join('');
+  return eanSum(code)?code:null;
+}
+function eanRow(g,w,y,h){
+  /* average three rows, then threshold against a sliding local mean */
+  const row=new Float32Array(w), y0=Math.max(0,y-1), y1=Math.min(h-1,y+1), cnt=y1-y0+1;
+  for(let x=0;x<w;x++){ let s=0; for(let yy=y0;yy<=y1;yy++) s+=g[yy*w+x]; row[x]=s/cnt; }
+  const pre=new Float32Array(w+1); for(let x=0;x<w;x++) pre[x+1]=pre[x]+row[x];
+  const win=Math.max(24,(w/6)|0), hw=win>>1, bin=new Uint8Array(w);
+  let lo=255,hi=0; for(let x=0;x<w;x++){ if(row[x]<lo) lo=row[x]; if(row[x]>hi) hi=row[x]; }
+  if(hi-lo<40) return null;
+  for(let x=0;x<w;x++){ const a=Math.max(0,x-hw), b=Math.min(w,x+hw+1), m=(pre[b]-pre[a])/(b-a); bin[x]=row[x]<m*0.9?1:0; }
+  const runs=[]; let cur=bin[0], len=1, first=bin[0];
+  for(let x=1;x<w;x++){ if(bin[x]===cur) len++; else { runs.push(len); cur=bin[x]; len=1; } }
+  runs.push(len);
+  return {runs,first};
+}
+function ownDecode(img){
+  const w=img.width,h=img.height,d=img.data,g=new Uint8Array(w*h);
+  for(let i=0,p=0;i<g.length;i++,p+=4) g[i]=(d[p]*77+d[p+1]*150+d[p+2]*29)>>8;
+  const ys=[0.5,0.42,0.58,0.34,0.66,0.26,0.74,0.46,0.54,0.38,0.62,0.3,0.7,0.2,0.8];
+  for(const f of ys){
+    const rr=eanRow(g,w,Math.round(f*(h-1)),h); if(!rr) continue;
+    for(const flip of [false,true]){
+      let r=rr.runs, firstBar=rr.first===1;
+      if(flip){ r=r.slice().reverse(); firstBar=(rr.runs.length%2===1)?firstBar:!firstBar; }
+      for(let k=firstBar?0:1;k+43<=r.length;k+=2){
+        const c=eanFromRuns(r,k,13)||eanFromRuns(r,k,8); if(c) return c;
+      }
+    }
+  }
+  return null;
+}
+
 /* ---------- live camera scanner ---------- */
 let camStream=null, camOn=false, camZx=null, camSeen={};
 function stopCam(){
   camOn=false;
-  if(camZx){ try{camZx.reset()}catch(e){} camZx=null; }
+  
   if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
 }
 /* barcode matching: UPC-A (12) and EAN-13 (13) of the same item match, leading zeros ignored */
@@ -1091,89 +1210,91 @@ function onCamCode(ctx,code,force){
 }
 async function openScanner(ctx){
   ensureAudio(); camSeen={};
-  openModal(`<h3>Barcode scan</h3>
-    <video id="camV" playsinline muted style="width:100%;border-radius:8px;background:#000;max-height:46vh;object-fit:cover"></video>
-    <div class="hint" id="camMsg">Camera khul raha hai...</div>
-    <label class="f" id="camZoomRow" hidden>Zoom<input type="range" id="camZoom" min="1" max="4" step="0.1" value="1"></label>
-    <div class="hint">Barcode par tap karo, camera focus karega. Blur ho to phone thoda peeche karo ya Switch camera dabao.</div>
-    <div class="row"><button type="button" class="btn line" id="camClose">Band karo</button><button type="button" class="btn line" id="camTorch" hidden>Light</button><button type="button" class="btn line" id="camSwitch" hidden>Switch camera</button>
-      <label class="btn ghost camphoto">Photo se scan<input id="camPhoto" type="file" accept="image/*" capture="environment"></label></div>
-    ${ctx==='stock'?'':'<div class="hint">Ek ke baad ek scan karte jao. Ho jaye to Band karo.</div>'}`);
+  openModal(`<h3>${T('Barcode scan','बारकोड स्कैन','Barcode scan')}</h3>
+    <div class="camwrap"><video id="camV" playsinline muted></video><div class="camline"></div></div>
+    <div class="hint" id="camMsg">${T('Opening camera...','कैमरा खुल रहा है...','Camera khul raha hai...')}</div>
+    <label class="f" id="camZoomRow" hidden>${T('Zoom','ज़ूम','Zoom')}<input type="range" id="camZoom" min="1" max="4" step="0.1" value="1"></label>
+    <div class="hint">${T('Fill the screen with the barcode. On a laptop, hold it 20 to 30 cm from the camera and use Zoom. Tap the barcode to focus.','बारकोड से स्क्रीन भरें। लैपटॉप पर बारकोड कैमरे से 20 से 30 सेमी दूर रखें और ज़ूम का इस्तेमाल करें। फोकस के लिए बारकोड पर टैप करें।','Barcode se screen bharo. Laptop par barcode ko camera se 20 se 30 cm door rakho aur Zoom use karo. Focus ke liye barcode par tap karo.')}</div>
+    <div class="row"><button type="button" class="btn line" id="camClose">${T('Close','बंद करें','Band karo')}</button><button type="button" class="btn line" id="camTorch" hidden>${T('Light','लाइट','Light')}</button><button type="button" class="btn line" id="camSwitch" hidden>${T('Switch camera','कैमरा बदलें','Camera badlo')}</button>
+      <label class="btn ghost camphoto">${T('Scan from photo','फोटो से स्कैन','Photo se scan')}<input id="camPhoto" type="file" accept="image/*" capture="environment"></label></div>
+    ${ctx==='stock'?'':'<div class="hint">'+T('Keep scanning one after another. Tap Close when you are done.','एक के बाद एक स्कैन करते जाएँ। हो जाए तो बंद करें।','Ek ke baad ek scan karte jao. Ho jaye to Band karo.')+'</div>'}`);
   const msg=t=>{ const m=$('#camMsg'); if(m) m.textContent=t; };
   $('#camClose').onclick=()=>{ closeModal(); if(ctx==='ret'&&RETST) openReturn(RETST.kind,true); if(String(ctx).indexOf('mf')===0&&typeof MF!=='undefined') MF.afterScanClosed(ctx); };
   $('#camPhoto').addEventListener('change',async e=>{
     const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return;
-    msg('Photo padh rahe hain...');
+    msg(T('Reading the photo...','फोटो पढ़ रहे हैं...','Photo padh rahe hain...'));
     const code=await decodePhoto(f);
-    if(code&&!eanOk(code)) msg('Barcode galat padha gaya. Dobara photo lo, barcode ko saaf aur bada rakho.');
-    else if(code) onCamCode(ctx,code,true); else msg('Photo se barcode nahi padha. Sirf barcode ko poora bhar ke, seedhi photo lo.');
+    if(code&&!eanOk(code)) msg(T('The barcode was read wrongly. Take the photo again with the barcode clear and large.','बारकोड गलत पढ़ा गया। फोटो दोबारा लें, बारकोड साफ़ और बड़ा रखें।','Barcode galat padha gaya. Dobara photo lo, barcode ko saaf aur bada rakho.'));
+    else if(code) onCamCode(ctx,code,true); else msg(T('Could not read a barcode from the photo. Fill the picture with only the barcode and take it straight.','फोटो से बारकोड नहीं पढ़ा गया। सिर्फ बारकोड से तस्वीर भरें और सीधी फोटो लें।','Photo se barcode nahi padha. Sirf barcode ko poora bhar ke, seedhi photo lo.'));
   });
-  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ msg('Is browser mein live camera nahi chal raha. Photo se scan karo.'); return; }
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ msg(T('Live camera does not work in this browser. Use Scan from photo.','इस ब्राउज़र में लाइव कैमरा नहीं चल रहा। फोटो से स्कैन करें।','Is browser mein live camera nahi chal raha. Photo se scan karo.')); return; }
   try{
     let det=null;
     if('BarcodeDetector' in window){ try{ det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39']}); }catch(e){ det=null; } }
-    if(det){
-      let pref=''; try{ pref=localStorage.getItem('khata_cam')||''; }catch(e){}
-      const vc={width:{ideal:1920},height:{ideal:1080}}; if(pref) vc.deviceId={ideal:pref}; else vc.facingMode={ideal:'environment'};
-      const stream=await navigator.mediaDevices.getUserMedia({video:vc,audio:false});
-      const v=$('#camV');
-      if(!v){ stream.getTracks().forEach(t=>t.stop()); return; }
-      camStream=stream;
-      const tr=stream.getVideoTracks()[0];
-      try{
-        const caps=tr.getCapabilities?tr.getCapabilities():{};
-        if(caps.focusMode&&caps.focusMode.indexOf('continuous')>=0) await tr.applyConstraints({advanced:[{focusMode:'continuous'}]});
-        if(caps.torch){ const tb=$('#camTorch'); tb.hidden=false; let on=false; tb.onclick=async()=>{ on=!on; try{ await tr.applyConstraints({advanced:[{torch:on}]}); }catch(e){} }; }
-      }catch(e){}
-      try{
-        const caps2=tr.getCapabilities?tr.getCapabilities():{};
-        if(caps2.zoom&&caps2.zoom.max>caps2.zoom.min){ const zr=$('#camZoom'); zr.min=caps2.zoom.min; zr.max=Math.min(caps2.zoom.max,6); zr.step=caps2.zoom.step||0.1; zr.value=caps2.zoom.min; $('#camZoomRow').hidden=false; zr.oninput=()=>{ tr.applyConstraints({advanced:[{zoom:+zr.value}]}).catch(()=>{}); }; }
-        const refocus=async(ev)=>{
-          if(!(caps2.focusMode&&caps2.focusMode.length)) return;
-          try{
-            const adv={focusMode:caps2.focusMode.indexOf('single-shot')>=0?'single-shot':'continuous'};
-            if(ev&&caps2.pointsOfInterest!==undefined){ const rc=v.getBoundingClientRect(); adv.pointsOfInterest=[{x:Math.min(1,Math.max(0,(ev.clientX-rc.left)/rc.width)),y:Math.min(1,Math.max(0,(ev.clientY-rc.top)/rc.height))}]; }
-            await tr.applyConstraints({advanced:[adv]});
-            setTimeout(()=>{ if(camOn&&caps2.focusMode.indexOf('continuous')>=0) tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{}); },1500);
-          }catch(e){}
-        };
-        v.addEventListener('click',refocus);
-        const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
-        if(devs.length>1){ const sb2=$('#camSwitch'); sb2.hidden=false; sb2.onclick=()=>{
-          const cur=(tr.getSettings&&tr.getSettings().deviceId)||'', i=devs.findIndex(d=>d.deviceId===cur), nx=devs[(i+1)%devs.length];
-          try{ localStorage.setItem('khata_cam',nx.deviceId); }catch(e){}
-          stopCam(); openScanner(ctx); }; }
-      }catch(e){}
-      v.srcObject=stream; await v.play(); camOn=true;
-      msg('Barcode ko screen mein bhar ke pakdo. Tedha ya ulta bhi chalega.');
-      (async()=>{
-        /* also try the frame tilted and upside down, so the barcode can be held at any angle */
-        const cv=document.createElement('canvas'), cx2=cv.getContext('2d'), ANG=[0.35,-0.35,0.7,-0.7,1.5708,3.1416,-1.5708,1.05,-1.05]; let tick=0;
-        while(camOn){
-          try{ if(v.readyState>=2){
-            let r=await det.detect(v);
-            if(!(r&&r.length)&&(++tick%2===0)){
-              const w=v.videoWidth,h=v.videoHeight; if(w&&h){
-                const a=ANG[((tick/2)|0)%ANG.length], d=Math.ceil(Math.hypot(w,h)), sc=Math.min(1,1280/d);
-                cv.width=Math.ceil(d*sc); cv.height=cv.width; cx2.setTransform(1,0,0,1,0,0); cx2.fillStyle='#fff'; cx2.fillRect(0,0,cv.width,cv.height);
-                cx2.translate(cv.width/2,cv.height/2); cx2.rotate(a); cx2.scale(sc,sc); cx2.drawImage(v,-w/2,-h/2,w,h);
-                r=await det.detect(cv);
-              }
-            }
-            if(r&&r.length) onCamCode(ctx,r[0].rawValue);
-          } }catch(e){}
-          await new Promise(r=>setTimeout(r,70));
-        }
-      })();
-    } else if(window.ZXing){
-      const H=ZXing.BarcodeFormat,hints=new Map();
-      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[H.EAN_13,H.EAN_8,H.UPC_A,H.UPC_E,H.CODE_128,H.CODE_39]);
-      hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
-      camZx=new ZXing.BrowserMultiFormatReader(hints); camOn=true;
-      await camZx.decodeFromConstraints({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}},$('#camV'),r=>{ if(r) onCamCode(ctx,r.getText()); });
-      msg('Barcode ko screen mein bhar ke pakdo. Tedha ya ulta bhi chalega.');
-    } else msg('Scanner load nahi hua. Internet check karo, ya photo se scan karo.');
-  }catch(e){ msg('Camera nahi khula ('+((e&&e.name)||'error')+'). Permission allow karo, ya photo se scan karo.'); }
+    let pref=''; try{ pref=localStorage.getItem('khata_cam')||''; }catch(e){}
+    const vc={width:{ideal:1920},height:{ideal:1080}}; if(pref) vc.deviceId={ideal:pref}; else vc.facingMode={ideal:'environment'};
+    let stream; try{ stream=await navigator.mediaDevices.getUserMedia({video:vc,audio:false}); }
+    catch(e){ if(pref){ try{ localStorage.removeItem('khata_cam'); }catch(x){} stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}); } else throw e; }
+    const v=$('#camV');
+    if(!v){ stream.getTracks().forEach(t=>t.stop()); return; }
+    camStream=stream;
+    const tr=stream.getVideoTracks()[0];
+    let swZoom=1, hwZoom=false, caps2={};
+    try{ caps2=tr.getCapabilities?tr.getCapabilities():{}; }catch(e){}
+    try{ if(caps2.focusMode&&caps2.focusMode.indexOf('continuous')>=0) await tr.applyConstraints({advanced:[{focusMode:'continuous'}]}); }catch(e){}
+    try{ if(caps2.torch){ const tb=$('#camTorch'); tb.hidden=false; let on=false; tb.onclick=async()=>{ on=!on; try{ await tr.applyConstraints({advanced:[{torch:on}]}); }catch(e){} }; } }catch(e){}
+    /* zoom: real camera zoom where the camera has it, otherwise a digital zoom (laptops, iPad) */
+    const zr=$('#camZoom'), zrow=$('#camZoomRow');
+    if(caps2.zoom&&caps2.zoom.max>caps2.zoom.min){
+      hwZoom=true; zr.min=caps2.zoom.min; zr.max=Math.min(caps2.zoom.max,6); zr.step=caps2.zoom.step||0.1; zr.value=caps2.zoom.min;
+      zr.oninput=()=>{ tr.applyConstraints({advanced:[{zoom:+zr.value}]}).catch(()=>{}); };
+    } else {
+      zr.min=1; zr.max=4; zr.step=0.1; zr.value=1;
+      zr.oninput=()=>{ swZoom=+zr.value; v.style.transform='scale('+swZoom+')'; };
+    }
+    zrow.hidden=false;
+    try{
+      v.addEventListener('click',async ev=>{
+        if(!(caps2.focusMode&&caps2.focusMode.length)) return;
+        try{
+          const adv={focusMode:caps2.focusMode.indexOf('single-shot')>=0?'single-shot':'continuous'};
+          if(caps2.pointsOfInterest!==undefined){ const rc=v.getBoundingClientRect(); adv.pointsOfInterest=[{x:Math.min(1,Math.max(0,(ev.clientX-rc.left)/rc.width)),y:Math.min(1,Math.max(0,(ev.clientY-rc.top)/rc.height))}]; }
+          await tr.applyConstraints({advanced:[adv]});
+          setTimeout(()=>{ if(camOn&&caps2.focusMode.indexOf('continuous')>=0) tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{}); },1500);
+        }catch(e){}
+      });
+      const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+      if(devs.length>1){ const sb2=$('#camSwitch'); sb2.hidden=false; sb2.onclick=()=>{
+        const cur=(tr.getSettings&&tr.getSettings().deviceId)||'', i=devs.findIndex(d=>d.deviceId===cur), nx=devs[(i+1)%devs.length];
+        try{ localStorage.setItem('khata_cam',nx.deviceId); }catch(e){}
+        stopCam(); openScanner(ctx); }; }
+    }catch(e){}
+    v.srcObject=stream; await v.play(); camOn=true;
+    msg(T('Hold the barcode so it fills the screen. Tilted or upside down also works.','बारकोड को स्क्रीन में भरकर पकड़ें। तिरछा या उल्टा भी चलेगा।','Barcode ko screen mein bhar ke pakdo. Tedha ya ulta bhi chalega.'));
+    (async()=>{
+      /* every frame is also tried tilted and upside down, so the barcode can be held at any angle */
+      const cv=document.createElement('canvas'), cx2=cv.getContext('2d',{willReadFrequently:true}), ANG=[0,0.35,0,-0.35,0,1.5708,0,3.1416,0,-1.5708,0,0.7,0,-0.7]; let tick=0;
+      while(camOn){
+        try{ if(v.readyState>=2&&v.videoWidth){
+          const w=v.videoWidth,h=v.videoHeight, z=hwZoom?1:swZoom, sw=w/z, sh=h/z, sx=(w-sw)/2, sy=(h-sh)/2;
+          const a=ANG[(tick++)%ANG.length];
+          let code=null;
+          if(a===0){
+            const sc=Math.min(1,1280/sw); cv.width=Math.max(8,Math.round(sw*sc)); cv.height=Math.max(8,Math.round(sh*sc));
+            cx2.setTransform(1,0,0,1,0,0); cx2.drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height);
+          } else {
+            const d=Math.ceil(Math.hypot(sw,sh)), sc=Math.min(1,1280/d);
+            cv.width=cv.height=Math.max(8,Math.ceil(d*sc)); cx2.setTransform(1,0,0,1,0,0); cx2.fillStyle='#fff'; cx2.fillRect(0,0,cv.width,cv.height);
+            cx2.translate(cv.width/2,cv.height/2); cx2.rotate(a); cx2.scale(sc,sc); cx2.drawImage(v,sx,sy,sw,sh,-sw/2,-sh/2,sw,sh);
+          }
+          if(det){ const r=await det.detect(cv); if(r&&r.length) code=r[0].rawValue; }
+          if(!code) code=ownDecode(cx2.getImageData(0,0,cv.width,cv.height));
+          if(code) onCamCode(ctx,code);
+        } }catch(e){}
+        await new Promise(r=>setTimeout(r,60));
+      }
+    })();
+  }catch(e){ msg(T('Camera did not open','कैमरा नहीं खुला','Camera nahi khula')+' ('+((e&&e.name)||'error')+'). '+T('Allow the camera permission, or use Scan from photo.','कैमरा की अनुमति दें, या फोटो से स्कैन करें।','Permission allow karo, ya photo se scan karo.')); }
 }
 $$('[data-cam]').forEach(b=>b.addEventListener('click',()=>openScanner(b.dataset.cam)));
 
@@ -1415,6 +1536,19 @@ function openCount(p){
 /* ---------- saving bills ---------- */
 /* ---------- sale totals, saving and bill ---------- */
 const billLabel=n=>typeof n==='string'?n:'INV-'+String(n).padStart(4,'0');
+/* invoice number: the owner types it. The fixed part (prefix) of the latest invoice is shown and only the last number is counted up */
+function invSuggest(){
+  let last=null; for(const x of S.sales){ if(x.billNo!=null&&x.billNo!==''&&(!last||(x.ts||0)>(last.ts||0))) last=x; }
+  if(!last) return '';
+  const m=billLabel(last.billNo).match(/^(.*?)(\d+)(\D*)$/); if(!m) return '';
+  return m[1]+String(+m[2]+1).padStart(m[2].length,'0')+m[3];
+}
+function invPaint(force){
+  const el=$('#salInv'); if(!el) return;
+  if(force||!el.dataset.touched){ el.value=invSuggest(); }
+  $('#salInvHint').textContent=S.sales.length&&invSuggest()?T('Suggested from your last invoice. Change it if you want a different number.','पिछले इनवॉइस से सुझाया गया है। दूसरा नंबर चाहिए तो बदल दें।','Pichhle invoice se suggest hua hai. Alag number chahiye to badal do.'):T('First invoice: type the number you want, for example INV-0001. After this, only the last number changes.','पहला इनवॉइस: जो नंबर चाहें लिखें, जैसे INV-0001। इसके बाद सिर्फ़ आख़िरी नंबर बदलेगा।','Pehla invoice: jo number chahiye likho, jaise INV-0001. Iske baad sirf aakhri number badlega.');
+}
+document.addEventListener('input',e=>{ if(e.target&&e.target.id==='salInv') e.target.dataset.touched='1'; });
 /* ---------- offline mode: entries are saved on the phone and sent when the internet is back ---------- */
 const isNetErr=e=>{ if(!navigator.onLine) return true; const m=String((e&&(e.message||e.details))||e||'');
   return /failed to fetch|networkerror|network error|load failed|fetch failed|timeout|timed out|offline|internet|aborted|network request/i.test(m); };
@@ -1618,15 +1752,17 @@ $('#saveSale').onclick=async function(){
   const c=saleCalc(); if(c.total<=0){ toast('Total zero hai. Discount check karo.'); return; }
   this.disabled=true;
   try{
-    const billNo=await nextBillNo();
+    const billNo=$('#salInv').value.trim();
+    if(!billNo){ toast(T('Enter the invoice number','इनवॉइस नंबर भरें','Invoice number daalo')); $('#salInv').focus(); this.disabled=false; return; }
+    if(S.sales.some(x=>String(billLabel(x.billNo)).toLowerCase()===billNo.toLowerCase())){ toast(T('This invoice number is already used. Change the number.','यह इनवॉइस नंबर पहले इस्तेमाल हो चुका है। नंबर बदलें।','Ye invoice number pehle use ho chuka hai. Number badlo.')); $('#salInv').focus(); this.disabled=false; return; }
     const tok=Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>b.toString(16).padStart(2,'0')).join('');
-    const path=CTX.member.business_id+'/'+billNo+'-'+tok+'.pdf';
+    const path=CTX.member.business_id+'/'+String(billNo).replace(/[^A-Za-z0-9_-]/g,'_')+'-'+tok+'.pdf';
     const billUrl=sb.storage.from('bills').getPublicUrl(path).data.publicUrl;
     const doc={billNo,date:todayStr(),ts:Date.now(),items:baseItems(items),
       subtotal:c.sub,discount:c.disc,gstMode:c.mode,gstRate:c.mode==='none'?0:c.rate,gstAmt:c.gst,taxable:c.taxable,total:c.total,
       paid:!credit,credit,payMode,party,phone:phone10(rawPhone),billPath:path,billUrl,by:CTX.member.login_id||''};
     const ref=db.collection('sales').doc(); await ref.set(doc);
-    saleCart.clear(); $('#salParty').value=''; $('#salPhone').value=''; $('#saleDisc').value=''; $('#saleGst').value='none';
+    saleCart.clear(); $('#salParty').value=''; $('#salPhone').value=''; delete $('#salInv').dataset.touched; setTimeout(()=>invPaint(true),400); $('#saleDisc').value=''; $('#saleGst').value='none';
     renderSaleTotals();
     showBill({id:ref.id,...doc});
   }catch(e){ toast('Could not save ('+((e&&(e.code||e.message))||'error')+')'); }
@@ -1686,6 +1822,7 @@ document.addEventListener('click',e=>{
 });
 
 let stockFilter='all', stockLimit=60;
+function mfDot(n){ const b=$('#navBar .mf-tab'); if(b) b.classList.toggle('mfdot',n>0); }
 function renderStock(){
   const q=$('#stockFind').value.trim().toLowerCase();
   const rows=[...STOCK.values()].sort((a,b)=>(a.p.name||'').localeCompare(b.p.name||''));
@@ -1706,6 +1843,7 @@ function renderStock(){
       <div><div class="pqty num ${cls}">${qtyFmt(r.qty)} <small>${esc(p.unit||'pcs')}</small></div><div class="pval num owner-only">${money(r2(r.value))}</div></div>
       <div class="pbtns"><button class="btn sm ghost" data-pc="${esc(p.id)}">Count stock</button><button class="btn sm line owner-only" data-pe="${esc(p.id)}">Edit</button><button class="btn sm line owner-only" data-pp="${esc(p.id)}">Prices</button></div></div>`;
   }).join('') : `<div class="empty">${rows.length?'No item matches.':'No items yet. Tap Add item or scan a barcode.'}</div>`;
+  if(curTab==='stock'&&mfrOwner()) MF.paintStock($('#mfStockBox'));
 }
 $('#stockSeg').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(!b) return; stockFilter=b.dataset.v; stockLimit=60;
   $$('#stockSeg [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); renderStock(); });
@@ -2350,10 +2488,10 @@ document.addEventListener('click',e=>{ const g=e.target.closest('[data-go]'); if
 /* ---------- short help for every screen (at most five points each) ---------- */
 const HELP={
  sale:{t:['Sale','बिक्री','Sale'],p:[
-  ['Scan the item barcode with the scanner or Camera, or type the name and tap it. Name and MRP come by themselves.','स्कैनर या Camera से बारकोड स्कैन करें, या नाम लिखकर आइटम दबाएँ। नाम और MRP अपने-आप आ जाते हैं।','Scanner ya Camera se barcode scan karo, ya naam likhkar item dabao. Naam aur MRP apne aap aa jate hain.'],
+  ['Scan the item barcode with the scanner or Camera, or type the name and tap it. Name and MRP come by themselves. If the name is new, tap Create item in the list to add it without a barcode.','स्कैनर या Camera से बारकोड स्कैन करें, या नाम लिखकर आइटम दबाएँ। नाम और MRP अपने-आप आ जाते हैं। नाम नया हो तो लिस्ट में Create item दबाकर बिना बारकोड के जोड़ें।','Scanner ya Camera se barcode scan karo, ya naam likhkar item dabao. Naam aur MRP apne aap aa jate hain. Naam naya ho to list mein Create item dabakar bina barcode ke jodo.'],
   ['Change quantity or rate in the list if needed. Add a discount or GST if the bill has one.','ज़रूरत हो तो सूची में मात्रा या रेट बदलें। बिल में छूट या GST हो तो डालें।','Zaroorat ho to list mein quantity ya rate badlo. Bill mein discount ya GST ho to daalo.'],
   ['Choose Paid now (Cash or UPI) or Udhaar. For Udhaar type the customer name.','Paid now (Cash या UPI) या Udhaar चुनें। उधार में ग्राहक का नाम लिखें।','Paid now (Cash ya UPI) ya Udhaar chuno. Udhaar mein customer ka naam likho.'],
-  ['Tap Save and make bill. You can send the PDF bill on WhatsApp.','Save and make bill दबाएँ। PDF बिल WhatsApp पर भेज सकते हैं।','Save and make bill dabao. PDF bill WhatsApp par bhej sakte ho.'],
+  ['Tap Save and make bill. You can send the PDF bill on WhatsApp. The invoice number is yours: the fixed part is repeated, change only the last number. The first time, type the whole number.','Save and make bill दबाएँ। PDF बिल WhatsApp पर भेज सकते हैं। इनवॉइस नंबर आपका है: आगे का तय हिस्सा दोहराया जाता है, सिर्फ़ आख़िरी नंबर बदलें। पहली बार पूरा नंबर लिखें।','Save and make bill dabao. PDF bill WhatsApp par bhej sakte ho. Invoice number aapka hai: aage ka fixed hissa repeat hota hai, sirf aakhri number badlo. Pehli baar poora number likho.'],
   ['Customer brought goods back? Use the Sales return button at the bottom.','ग्राहक ने माल लौटाया? नीचे Sales return बटन दबाएँ।','Customer ne maal lautaya? Neeche Sales return button dabao.']]},
  newitem:{t:['New item','नया आइटम','Naya item'],p:[
   ['Type the item name. Scan or type the barcode: a known barcode fills the name by itself. Leave the barcode empty for loose items.','आइटम का नाम लिखें। बारकोड स्कैन करें या लिखें: जाना-पहचाना बारकोड नाम अपने-आप भर देता है। खुले सामान के लिए बारकोड ख़ाली छोड़ें।','Item ka naam likho. Barcode scan karo ya likho: jaana-pehchana barcode naam apne aap bhar deta hai. Khule saaman ke liye barcode khaali chhodo.'],
@@ -2363,13 +2501,13 @@ const HELP={
   ['Mark low when stock is at or below this number, the item appears in the Low stock list. Products made in Make are added here by themselves.','Mark low: स्टॉक इस संख्या या उससे कम हो तो आइटम Low stock सूची में आता है। Make में बने प्रोडक्ट यहाँ अपने-आप जुड़ जाते हैं।','Mark low: stock is number ya usse kam ho to item Low stock list mein aata hai. Make mein bane product yahan apne aap jud jate hain.']]},
  buy:{t:['Buy (purchase)','खरीद','Buy (purchase)'],p:[
   ['Fill the supplier, bill number and date from the supplier bill.','सप्लायर के बिल से सप्लायर, बिल नंबर और तारीख़ भरें।','Supplier ke bill se supplier, bill number aur date bharo.'],
-  ['Scan each item or type its name. A new barcode asks for the name and MRP once.','हर आइटम स्कैन करें या नाम लिखें। नया बारकोड हो तो नाम और MRP एक बार पूछता है।','Har item scan karo ya naam likho. Naya barcode ho to naam aur MRP ek baar poochta hai.'],
+  ['Scan each item or type its name. A new barcode asks for the name and MRP once. If the name is new, tap Create item (manufacturers can also create a raw material) without a barcode.','हर आइटम स्कैन करें या नाम लिखें। नया बारकोड हो तो नाम और MRP एक बार पूछता है। नाम नया हो तो Create item दबाएँ (निर्माता कच्चा माल भी बना सकते हैं), बारकोड ज़रूरी नहीं।','Har item scan karo ya naam likho. Naya barcode ho to naam aur MRP ek baar poochta hai. Naam naya ho to Create item dabao (manufacturer raw material bhi bana sakte hain), barcode zaroori nahi.'],
   ['Manufacturers: scan a raw material barcode or type its private code. It joins the same bill as Raw material. Enter quantity, unit and cost.','निर्माता: कच्चे माल का बारकोड स्कैन करें या प्राइवेट कोड लिखें। वह उसी बिल में Raw material की तरह जुड़ता है। मात्रा, यूनिट और लागत डालें।','Manufacturer: raw material ka barcode scan karo ya private code likho. Wo usi bill mein Raw material ki tarah judta hai. Quantity, unit aur cost daalo.'],
   ['Choose Paid or Not paid yet. Not paid goes to the supplier ledger. Manufacturers also choose Cash or UPI when paid.','Paid या Not paid yet चुनें। बाक़ी रक़म सप्लायर के खाते में जाती है। निर्माता Paid में Cash या UPI भी चुनते हैं।','Paid ya Not paid yet chuno. Baaki rakam supplier ke khate mein jati hai. Manufacturer Paid mein Cash ya UPI bhi chunte hain.'],
   ['Tap Save purchase. Stock goes up. Raw material stock and average cost are updated, and a formula may start by itself.','Save purchase दबाएँ। स्टॉक बढ़ता है। कच्चे माल का स्टॉक और औसत लागत अपडेट होती है और फ़ॉर्मूला अपने-आप शुरू हो सकता है।','Save purchase dabao. Stock badhta hai. Raw material ka stock aur average cost update hoti hai aur formula apne aap shuru ho sakta hai.']]},
  stock:{t:['Stock (items)','स्टॉक (आइटम)','Stock (items)'],p:[
   ['This page lists every item with the quantity you have. The boxes on top show the totals.','इस पेज पर हर आइटम और उसकी मौजूदा मात्रा दिखती है। ऊपर के बॉक्स में कुल जोड़ है।','Is page par har item aur uski maujooda quantity dikhti hai. Upar ke boxes mein total hai.'],
-  ['Find an item by name or barcode. Scan to open an item, or to add a new one.','नाम या बारकोड से आइटम ढूँढें। स्कैन करके आइटम खोलें या नया जोड़ें।','Naam ya barcode se item dhundo. Scan karke item kholo ya naya jodo.'],
+  ['Find an item by name or barcode. Scan to open an item, or to add a new one. Manufacturers: Raw material stock and Work in progress are listed below the items.','नाम या बारकोड से आइटम ढूँढें। स्कैन करके आइटम खोलें या नया जोड़ें। निर्माता: कच्चे माल का स्टॉक और चालू काम आइटम के नीचे दिखते हैं।','Naam ya barcode se item dhundo. Scan karke item kholo ya naya jodo. Manufacturer: Raw material stock aur Work in progress items ke neeche dikhte hain.'],
   ['All items, Low stock and Out of stock filter the list.','All items, Low stock और Out of stock से सूची छाँटें।','All items, Low stock aur Out of stock se list chhanto.'],
   ['Tap an item to change its price or low-stock level, or to count the stock on the shelf.','आइटम दबाकर उसका दाम या कम-स्टॉक स्तर बदलें, या शेल्फ़ का स्टॉक गिनें।','Item dabakar uska daam ya low-stock level badlo, ya shelf ka stock gino.'],
   ['The low stock list suggests how much to order. Download list gives an Excel file.','Low stock सूची बताती है कितना मँगाना है। Download list से Excel फ़ाइल मिलती है।','Low stock list batati hai kitna mangana hai. Download list se Excel file milti hai.']]},
@@ -2492,7 +2630,7 @@ function renderSaathi(){
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-topic]'); if(b){ saathiTopic=b.dataset.topic; renderSaathi(); } });
 
-function renderAll(){ compute(); renderSaathi(); renderRecent(); renderStock(); renderLow(); renderDue(); renderToday(); if(repView==='export') renderExpPreview(); else if(repView==='profit') renderItemProfit(); else if(repView==='pay') renderPayRep(); else if(repView==='stk') renderStockCheck(); renderFin(); renderDemo(); }
+function renderAll(){ compute(); invPaint(); renderSaathi(); renderRecent(); renderStock(); renderLow(); renderDue(); renderToday(); if(repView==='export') renderExpPreview(); else if(repView==='profit') renderItemProfit(); else if(repView==='pay') renderPayRep(); else if(repView==='stk') renderStockCheck(); renderFin(); renderDemo(); }
 
 /* ---------- phase 1: item profit, stock check, payment report, price history ---------- */
 const periodBounds=k=>{ const t=todayStr(); if(k==='today') return [t,t]; if(k==='7') return [addDays(t,-6),t]; if(k==='30') return [addDays(t,-29),t]; return [t.slice(0,8)+'01',t]; };
@@ -2694,7 +2832,7 @@ function buyHint(it){
   const h=buyHistory(it.pid)[0]; if(!h) return null;
   const f=+it.uf||1, last=r2(h.rate*f), cur=+it.rate||0;
   let txt=T('Last','पिछली','Pichli')+' '+money(last)+' ('+shortDate(h.d)+(h.sup?', '+h.sup:'')+')', up=false;
-  if(cur>0&&Math.abs(cur-last)>0.004){ const d=r2(cur-last); up=d>0; txt+=' · '+(d>0?'▲ +':'▼ -')+money(Math.abs(d)); }
+  if(cur>0&&Math.abs(cur-last)>0.004){ const d=r2(cur-last); up=d>0; txt+=' · '+(d>0?'up ':'down ')+money(Math.abs(d)); }
   return {txt,up};
 }
 function openPriceHistory(p){
@@ -2706,7 +2844,7 @@ function openPriceHistory(p){
   const sl=[...sup.values()].sort((a,b)=>a.rate-b.rate), best=sl.length>1?sl[0].rate:null;
   openModal(`<h3>${esc(p.name)}</h3><div class="hint">${T('Buying price history','ख़रीद भाव का इतिहास','Kharid bhav ka itihaas')} (${esc(unitOf(p.unit))})</div>
     <div class="tiles"><div class="tile"><small>${T('Last price','पिछला भाव','Pichla bhav')}</small><b class="num">${money(last.rate)}</b></div>
-      <div class="tile"><small>${T('Change from before','पहले से बदलाव','Pehle se badlaav')}</small><b class="num" style="color:${diff>0?'var(--bad)':diff<0?'var(--ok)':'inherit'}">${prev?(diff>0?'▲ +':diff<0?'▼ -':'')+money(Math.abs(diff)):'-'}</b></div>
+      <div class="tile"><small>${T('Change from before','पहले से बदलाव','Pehle se badlaav')}</small><b class="num" style="color:${diff>0?'var(--bad)':diff<0?'var(--ok)':'inherit'}">${prev?(diff>0?'up ':diff<0?'down ':'')+money(Math.abs(diff)):'-'}</b></div>
       <div class="tile"><small>${T('Lowest','सबसे कम','Sabse kam')}</small><b class="num">${money(min)}</b></div>
       <div class="tile"><small>${T('Highest','सबसे ज़्यादा','Sabse zyada')}</small><b class="num">${money(max)}</b></div>
       <div class="tile"><small>${T('Average','औसत','Average')}</small><b class="num">${money(r2(avg))}</b></div>
@@ -2730,7 +2868,7 @@ function showTab(name){
   curTab=name;
   $$('.nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===name)));
   $$('.tab').forEach(t=>t.hidden = t.id!=='tab-'+name);
-  scrollTo(0,0); if(name==='purchase'&&mfrOwner()) MF.preload(); if(name==='today') setRep(repView); if(name==='setup' && typeof renderSetup==='function') renderSetup(); if(name==='saathi') renderSaathi();
+  scrollTo(0,0); if(name==='purchase'&&mfrOwner()) MF.preload(); if(name==='stock'&&mfrOwner()) MF.paintStock($('#mfStockBox'),true); if(name==='today') setRep(repView); if(name==='setup' && typeof renderSetup==='function') renderSetup(); if(name==='saathi') renderSaathi();
   if(name==='make' && typeof MF!=='undefined') MF.show();
   if(name==='support' && typeof renderSupport==='function') renderSupport(); if(name==='inbox' && typeof renderInbox==='function') renderInbox();
   if(matchMedia('(pointer:fine)').matches){ const f={sale:'#saleScan',purchase:'#purScan',stock:'#stockScan'}[name]; if(f) $(f).focus(); }
@@ -2850,7 +2988,7 @@ function makeStore(client,bid,role,hooks){
 }
 
 /* [English, Hindi, Hinglish] */
-const D={
+const D={'Banao':['Production','उत्पादन','Banao'],
 /* navigation */
 "Sale":["Sale","बिक्री","Sale"],"Bikri":["Billing","बिल","Bikri"],
 "Buy":["Buy","खरीद","Buy"],"Kharidi":["Purchase","माल आया","Kharidi"],
@@ -2926,7 +3064,7 @@ const D={
 "Items total":["Items total","आइटम का कुल","Items ka total"],
 "Total":["Total","कुल","Total"],
 "Paid now":["Paid now","अभी चुकाया","Abhi paid"],
-"Udhaar (credit)":["Credit (udhaar)","उधार","Udhaar (credit)"],
+"Udhaar (credit)":["Credit","उधार","Udhaar (credit)"],
 "Payment":["Payment","भुगतान","Payment"],
 "Save and make bill":["Save and make bill","सेव करें और बिल बनाएँ","Save karo aur bill banao"],
 "Recent sales":["Recent sales","हाल की बिक्री","Recent sales"],
@@ -3141,7 +3279,7 @@ Object.assign(D,{
 "Update karo":["Update","अपडेट करें","Update karo"],"Dekho":["View","देखें","Dekho"],
 "Customers":["Customers","ग्राहक","Customers"],"Suppliers":["Suppliers","सप्लायर","Suppliers"],"Find party":["Find party","पार्टी खोजें","Party dhoondo"],"Name":["Name","नाम","Naam"],
 "Add party":["Add party","पार्टी जोड़ें","Party jodo"],"Show settled parties too":["Show settled parties too","चुकता पार्टियाँ भी दिखाएँ","Chukta parties bhi dikhao"],
-"No customers to show. Udhaar bills and added parties appear here.":["No customers to show. Udhaar bills and added parties appear here.","दिखाने को कोई ग्राहक नहीं। उधार बिल और जोड़ी गई पार्टियाँ यहाँ दिखेंगी।","Dikhane ko koi customer nahi. Udhaar bill aur jodi gayi parties yahan dikhengi."],
+"No customers to show. Udhaar bills and added parties appear here.":["No customers to show. Credit bills and added parties appear here.","दिखाने को कोई ग्राहक नहीं। उधार बिल और जोड़ी गई पार्टियाँ यहाँ दिखेंगी।","Dikhane ko koi customer nahi. Udhaar bill aur jodi gayi parties yahan dikhengi."],
 "No suppliers to show. Unpaid purchases and added parties appear here.":["No suppliers to show. Unpaid purchases and added parties appear here.","दिखाने को कोई सप्लायर नहीं। बिना चुकाई खरीद और जोड़ी गई पार्टियाँ यहाँ दिखेंगी।","Dikhane ko koi supplier nahi. Na chukayi kharidi aur jodi gayi parties yahan dikhengi."],
 "Advance":["Advance","एडवांस","Advance"],"Settled":["Settled","चुकता","Chukta"],"Phone number not added":["Phone number not added","फ़ोन नंबर नहीं जुड़ा","Phone number nahi joda"],
 "You will receive":["You will receive","आपको मिलना है","Aapko milna hai"],"You have to pay":["You have to pay","आपको देना है","Aapko dena hai"],
@@ -3399,19 +3537,31 @@ function showGate(view,msg,ok){
   $('#btBadge').hidden=!(view==='login'||view==='signup'); if(view==='login'||view==='signup') setBT(BT);
   gateMsg(msg||'',ok);
 }
+/* ---------- error record: failures are saved for the admin ---------- */
+let errCount=0; const errSeen=new Set();
+function reportErr(kind,msg,detail){
+  try{
+    msg=String(msg||''); if(!msg||/ResizeObserver|^Script error|Load failed|Failed to fetch|NetworkError|AbortError/i.test(msg)) return;
+    const key=kind+'|'+msg.slice(0,80); if(errSeen.has(key)||errCount>=12||!sb||!CTX||!CTX.member) return; errSeen.add(key); errCount++;
+    sb.rpc('log_error',{p_kind:kind,p_msg:msg.slice(0,400),p_detail:String(detail||'').slice(0,1500),p_screen:curTab,p_v:APP_V,p_agent:navigator.userAgent.slice(0,200)}).then(()=>{},()=>{});
+  }catch(e){}
+}
+window.addEventListener('error',e=>reportErr('js',e.message,(e.filename||'')+':'+e.lineno+':'+e.colno+' '+((e.error&&e.error.stack)||'')));
+window.addEventListener('unhandledrejection',e=>{ const r=e.reason; reportErr('promise',(r&&r.message)||r,(r&&r.stack)||''); });
 const niceErr=m=>{
   m=String(m||'');
-  if(/invalid login/i.test(m)) return 'Email ya password galat hai.';
-  if(/already registered|already been registered/i.test(m)) return 'Ye email pehle se registered hai. Login karo.';
-  if(/at least 6|weak/i.test(m)) return 'Password kam se kam 6 akshar ka rakho.';
-  if(/valid email|invalid format|is invalid/i.test(m)) return 'Sahi email daalo.';
-  if(/rate limit|too many/i.test(m)) return 'Thodi der baad dobara try karo.';
-  if(/otp.*(expired|invalid)|token.*(expired|invalid)|expired or is invalid/i.test(m)) return 'Code galat hai ya purana ho gaya. Naya code mangwao.';
-  if(/bad_code/.test(m)) return 'Code galat hai ya pehle use ho chuka hai.';
-  if(/name_required/.test(m)) return 'Business ka naam daalo.';
+  if(/invalid login/i.test(m)) return T('Wrong email or password.','ईमेल या पासवर्ड गलत है।','Email ya password galat hai.');
+  if(/already registered|already been registered/i.test(m)) return T('This email is already registered. Please log in.','यह ईमेल पहले से रजिस्टर्ड है। लॉगिन करें।','Ye email pehle se registered hai. Login karo.');
+  if(/at least 6|weak/i.test(m)) return T('Use a password of at least 6 characters.','पासवर्ड कम से कम 6 अक्षर का रखें।','Password kam se kam 6 akshar ka rakho.');
+  if(/valid email|invalid format|is invalid/i.test(m)) return T('Enter a valid email.','सही ईमेल डालें।','Sahi email daalo.');
+  if(/rate limit|too many/i.test(m)) return T('Please try again after a little while.','थोड़ी देर बाद फिर कोशिश करें।','Thodi der baad dobara try karo.');
+  if(/otp.*(expired|invalid)|token.*(expired|invalid)|expired or is invalid/i.test(m)) return T('The code is wrong or expired. Ask for a new code.','कोड गलत है या पुराना हो गया। नया कोड मँगवाएँ।','Code galat hai ya purana ho gaya. Naya code mangwao.');
+  if(/bad_code/.test(m)) return T('The code is wrong or already used.','कोड गलत है या पहले इस्तेमाल हो चुका है।','Code galat hai ya pehle use ho chuka hai.');
+  if(/name_required/.test(m)) return T('Enter the business name.','बिज़नेस का नाम डालें।','Business ka naam daalo.');
   if(/mfa_needed_first/.test(m)) return 'First set up the authenticator and sign in with its code, then turn this on.';
-  if(/already_member/.test(m)) return 'Ye account pehle se kisi business se juda hai.';
-  return m||'Kuch gadbad hui. Dobara try karo.';
+  if(/already_member/.test(m)) return T('This account is already linked to a business.','यह अकाउंट पहले से किसी बिज़नेस से जुड़ा है।','Ye account pehle se kisi business se juda hai.');
+  if(m&&!isNetErr(m)) reportErr('rpc',m);
+  return m||T('Something went wrong. Please try again.','कुछ गड़बड़ हुई। फिर कोशिश करें।','Kuch gadbad hui. Dobara try karo.');
 };
 
 /* ---------- tiny QR code maker (byte mode, error level M, versions 1-10) for the UPI payment QR ---------- */
@@ -3510,7 +3660,7 @@ function parseUpi(text,exp){
   // receiver: UPI id, phone, or the name
   const id=String(exp.upiId||'').toLowerCase(), idDigits=(id.match(/^\d+/)||[''])[0], nameTok=String(exp.name||'').toLowerCase().split(/\s+/).filter(Boolean);
   const words=low.split(/[^a-z0-9@._-]+/).filter(Boolean);
-  const nameHit=nameTok.length>0&&nameTok.every(tk=>words.some(w=>w===tk||(tk.length>=4&&lev(w,tk)<=1)));
+  const nameHit=nameTok.length>0&&nameTok.filter(tk=>tk.length>=3).some(tk=>words.some(w=>w===tk||(tk.length>=4&&lev(w,tk)<=1)));
   const idHit=!!id&&(flat.includes(id)||(idDigits.length>=8&&flat.includes(idDigits))||words.some(w=>w.includes('@')&&lev(w,id)<=2));
   const receiverOk=nameHit||idHit;
   // status
@@ -3535,28 +3685,54 @@ const MSG_PAUSED='Your account has been paused due to payment verification failu
 const inr=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
 const subDate=d=>{ const x=new Date(d+'T00:00:00+05:30'); return x.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'}); };
 const istStamp=t=>t?new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}):'';
-function upiText(s,due){ return 'upi://pay?pa='+s.upi_id+'&pn='+encodeURIComponent(s.upi_name)+'&am='+Number(due.amount).toFixed(2)+'&cu=INR&tn='+encodeURIComponent('Stock Khata'); }
+function upiText(s){ return 'upi://pay?pa='+s.upi_id+'&pn='+encodeURIComponent(s.upi_name)+'&cu=INR&tn='+encodeURIComponent('Stock Khata'); }
+let PAYW=null, payTimer=null, PAYBUSY=false;
 function payHtml(s,opts){
-  opts=opts||{}; const due=s.due;
-  if(!due) return '';
-  const qr=QR.svg(upiText(s,due));
+  const due=s.due; if(!due) return '';
   const period=subDate(due.start)+' to '+subDate(due.end)+' ('+due.days+' day'+(due.days===1?'':'s')+')';
-  const head=`<div class="tile"><small>Payable amount · ${esc(period)}</small><b class="num" style="font-size:30px">${inr(due.amount)}</b>${due.days<28&&!due.full&&+due.amount<+s.price?`<small>Part of the month only (full month is ${inr(s.price)})</small>`:''}</div>`;
-  const qrBox=`<div class="payqr"><div class="payqrhead">Stock Khata</div>${qr}<div class="payqrfoot nt">Scan with any UPI app</div></div>
-    <div class="payid"><div><small>Pay to</small><b class="nt">${esc(s.upi_name)}</b></div><div><small>UPI ID</small><b class="nt" id="payUpi">${esc(s.upi_id)}</b> <button type="button" class="btn sm line" id="payCopy">Copy</button></div></div>
-    <a class="btn ghost" href="${esc(upiText(s,due))}" id="payOpen">Open UPI app</a>`;
-  if(s.pending) return head+`<div class="banner" style="background:var(--good-tint);color:var(--good)">Payment screenshot submitted successfully. Your account is active while the admin reviews your payment.</div>`;
-  return head+qrBox+`<div class="hint">Pehle upar diye amount ka payment karo, phir screenshot upload karo.</div>
-    <label class="f">Payment screenshot<input id="payFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
-    <label class="f">UTR / UPI reference number (12 digit)<input id="payUtr" type="text" inputmode="numeric" autocomplete="off" placeholder="Agar screenshot se padha na jaye to yahan likho"></label>
+  const head=`<div class="tile"><small>${T('Payable amount','देय रक़म','Payable amount')} · ${esc(period)}</small><b class="num" style="font-size:30px">${inr(due.amount)}</b>${due.days<28&&!due.full&&+due.amount<+s.price?`<small>${T('Part of the month only (full month is '+inr(s.price)+')','सिर्फ़ महीने का कुछ हिस्सा (पूरा महीना '+inr(s.price)+')','Sirf mahine ka hissa (poora mahina '+inr(s.price)+')')}</small>`:''}</div>`;
+  if(s.pending) return head+`<div class="banner" style="background:var(--good-tint);color:var(--good)">${T('Payment screenshot submitted. Your account stays active while the admin reviews your payment.','पेमेंट स्क्रीनशॉट जमा हो गया। एडमिन की जाँच तक आपका अकाउंट चालू रहेगा।','Payment screenshot jama ho gaya. Admin ki jaanch tak aapka account chalu rahega.')}</div>`;
+  return head+'<div id="payBox"></div>';
+}
+const fmtClock=sec=>String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+async function payStart(root,after,fresh){
+  const box=$('#payBox',root); if(!box) return;
+  clearInterval(payTimer);
+  box.innerHTML=`<div class="hint">${T('Starting the payment window...','पेमेंट विंडो शुरू हो रही है...','Payment window shuru ho rahi hai...')}</div>`;
+  const r=await sb.rpc('start_pay_window',{p_new:!!fresh});
+  if(r.error){ box.innerHTML=`<div class="banner">${esc(payErr(r.error.message))}</div>`; reportErr('rpc','start_pay_window: '+r.error.message); return; }
+  PAYW={...r.data,deadline:Date.now()+(+r.data.seconds_left||0)*1000};
+  payDraw(root,after);
+}
+function payDraw(root,after){
+  clearInterval(payTimer);
+  const box=$('#payBox',root); if(!box||!PAYW) return; const w=PAYW, s=CTX.sub;
+  if(w.status!=='open'||(Date.now()>=w.deadline&&!PAYBUSY)){
+    box.innerHTML=`<div class="banner">${T('The payment window has closed.','पेमेंट विंडो बंद हो गई है।','Payment window band ho gayi hai.')}</div>
+      <div class="hint">${T('If you have made the payment, contact the admin. If you have not, retry the payment.','अगर आपने पेमेंट कर दिया है तो एडमिन से संपर्क करें। अगर नहीं किया है तो पेमेंट दोबारा करें।','Agar aapne payment kar diya hai to admin se contact karo. Agar nahi kiya to payment dobara karo.')}</div>
+      ${s.contact?`<div class="hint">${T('Admin','एडमिन','Admin')}: <b class="nt">${esc(s.contact)}</b></div>`:''}
+      <button type="button" class="btn" id="payRetry">${T('Retry payment','पेमेंट दोबारा करें','Payment dobara karo')}</button>`;
+    $('#payRetry',root).onclick=()=>payStart(root,after,true); return;
+  }
+  const qr=QR.svg(upiText(s));
+  box.innerHTML=`<div class="payclock"><small>${T('Time left to pay','पेमेंट के लिए बचा समय','Payment ke liye bacha time')}</small><b class="num" id="payClock">${fmtClock(Math.max(0,Math.ceil((w.deadline-Date.now())/1000)))}</b></div>
+    <div class="hint">${T('Scan the QR, enter exactly '+inr(w.amount)+' in your UPI app and pay. Then attach the screenshot here before the time ends.','QR स्कैन करें, अपने UPI ऐप में ठीक '+inr(w.amount)+' भरकर पेमेंट करें। फिर समय खत्म होने से पहले यहाँ स्क्रीनशॉट जोड़ें।','QR scan karo, apne UPI app mein theek '+inr(w.amount)+' daalke payment karo. Phir time khatam hone se pehle yahan screenshot lagao.')}</div>
+    <div class="payqr"><div class="payqrhead">Stock Khata</div>${qr}<div class="payqrfoot nt">${T('Scan with any UPI app','किसी भी UPI ऐप से स्कैन करें','Kisi bhi UPI app se scan karo')}</div></div>
+    <div class="payid"><div><small>${T('Pay to','इन्हें भेजें','Pay to')}</small><b class="nt">${esc(s.upi_name)}</b></div><div><small>UPI ID</small><b class="nt" id="payUpi">${esc(s.upi_id)}</b> <button type="button" class="btn sm line" id="payCopy">${T('Copy','कॉपी','Copy')}</button></div></div>
+    <a class="btn ghost" href="${esc(upiText(s))}" id="payOpen">${T('Open UPI app','UPI ऐप खोलें','UPI app kholo')}</a>
+    <label class="f">${T('Payment screenshot','पेमेंट स्क्रीनशॉट','Payment screenshot')}<input id="payFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
     <div class="warnbox">${esc(PAYWARN)}</div>
-    <button type="button" class="btn" id="paySend">Upload screenshot</button>
+    <button type="button" class="btn" id="paySend">${T('Upload screenshot','स्क्रीनशॉट अपलोड करें','Screenshot upload karo')}</button>
     <div class="hint" id="payMsg" role="status"></div>`;
+  const cp=$('#payCopy',root); if(cp) cp.onclick=async()=>{ try{ await navigator.clipboard.writeText($('#payUpi',root).textContent); toast(T('UPI ID copied','UPI ID कॉपी हुई','UPI ID copy hui')); }catch(e){ toast(T('Could not copy. Type the ID yourself.','कॉपी नहीं हुआ। ID खुद लिखें।','Copy nahi hua. ID khud likho.')); } };
+  $('#paySend',root).onclick=()=>subSubmit(root,after);
+  payTimer=setInterval(()=>{
+    const el=$('#payClock',root); if(!el||!document.body.contains(el)){ clearInterval(payTimer); return; }
+    const sec=Math.max(0,Math.ceil((w.deadline-Date.now())/1000)); el.textContent=fmtClock(sec);
+    if(sec<=0&&!PAYBUSY){ clearInterval(payTimer); w.status='expired'; payDraw(root,after); }
+  },500);
 }
-function bindPay(root,after){
-  const cp=$('#payCopy',root); if(cp) cp.onclick=async()=>{ try{ await navigator.clipboard.writeText($('#payUpi',root).textContent); toast('UPI ID copied'); }catch(e){ toast('Copy nahi hua. ID khud likh lo.'); } };
-  const sd=$('#paySend',root); if(sd) sd.onclick=()=>subSubmit(root,after);
-}
+function bindPay(root,after){ if($('#payBox',root)) payStart(root,after,false); }
 async function fileKind(f){
   const b=new Uint8Array(await f.slice(0,12).arrayBuffer());
   if(b[0]===0x89&&b[1]===0x50&&b[2]===0x4E&&b[3]===0x47) return 'png';
@@ -3579,36 +3755,41 @@ async function runOcr(canvas){
   if(!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
   const w=await Tesseract.createWorker('eng'); try{ const r=await w.recognize(canvas); return (r&&r.data&&r.data.text)||''; } finally{ try{ await w.terminate(); }catch(e){} }
 }
-const PAYERR={utr_used:'Ye UTR pehle hi submit ho chuka hai. Sahi UTR likho.',bad_utr:'UTR sahi nahi lag raha. 12 akshar ka reference number likho.',already_pending:'Aapka payment pehle se review mein hai.',nothing_due:'Abhi koi payment due nahi hai.',bad_path:'File upload mein dikkat aayi. Dobara try karo.',not_allowed:'Sirf owner payment submit kar sakta hai.'};
+const PAYERR={already_pending:['Your payment is already under review.','आपका पेमेंट पहले से जाँच में है।','Aapka payment pehle se review mein hai.'],nothing_due:['No payment is due right now.','अभी कोई पेमेंट बाकी नहीं है।','Abhi koi payment due nahi hai.'],bad_path:['The file could not be uploaded. Try again.','फ़ाइल अपलोड नहीं हुई। फिर कोशिश करें।','File upload nahi hui. Dobara try karo.'],not_allowed:['Only the owner can submit a payment.','सिर्फ़ ओनर पेमेंट जमा कर सकता है।','Sirf owner payment submit kar sakta hai.'],window_expired:['The payment window has closed.','पेमेंट विंडो बंद हो गई है।','Payment window band ho gayi hai.'],window_used:['This payment window was already used. Retry the payment.','यह पेमेंट विंडो इस्तेमाल हो चुकी है। पेमेंट दोबारा करें।','Ye payment window use ho chuki hai. Payment dobara karo.'],no_window:['Payment window not found. Retry the payment.','पेमेंट विंडो नहीं मिली। पेमेंट दोबारा करें।','Payment window nahi mili. Payment dobara karo.']};
+function payErr(m){ const k=Object.keys(PAYERR).find(x=>String(m||'').indexOf(x)>=0); return k?T(...PAYERR[k]):T('Could not continue ('+niceErr(m)+'). Try again.','आगे नहीं बढ़ पाया ('+niceErr(m)+')। फिर कोशिश करें।','Aage nahi badh paya ('+niceErr(m)+'). Dobara try karo.'); }
 async function subSubmit(root,after){
   const s=CTX&&CTX.sub, due=s&&s.due, msg=$('#payMsg',root), btn=$('#paySend',root), file=$('#payFile',root).files[0];
   const say=t=>{ msg.textContent=t; };
-  if(!file){ say('Pehle screenshot chuno.'); return; }
-  if(file.size>5*1024*1024*2){ say('File bahut badi hai. Screenshot chuno (5 MB se chhoti).'); return; }
-  const kind=await fileKind(file); if(!kind){ say('Sirf PNG, JPG ya WEBP screenshot chalega.'); return; }
-  btn.disabled=true;
+  if(!file){ say(T('Attach the payment screenshot first.','पहले पेमेंट का स्क्रीनशॉट जोड़ें।','Pehle payment ka screenshot lagao.')); return; }
+  if(file.size>5*1024*1024*2){ say(T('The file is too large. Choose a screenshot under 5 MB.','फ़ाइल बहुत बड़ी है। 5 MB से छोटा स्क्रीनशॉट चुनें।','File bahut badi hai. 5 MB se chhota screenshot chuno.')); return; }
+  const kind=await fileKind(file); if(!kind){ say(T('Only PNG, JPG or WEBP screenshots are accepted.','सिर्फ़ PNG, JPG या WEBP स्क्रीनशॉट चलेगा।','Sirf PNG, JPG ya WEBP screenshot chalega.')); return; }
+  btn.disabled=true; PAYBUSY=true;
   try{
-    say('Screenshot padh raha hoon… (pehli baar thoda time lag sakta hai)');
+    say(T('Reading the screenshot... (the first time can take a little longer)','स्क्रीनशॉट पढ़ रहे हैं... (पहली बार थोड़ा समय लग सकता है)','Screenshot padh raha hoon... (pehli baar thoda time lag sakta hai)'));
     const {up,oc}=await shotCanvases(file);
     let text=''; try{ text=await Promise.race([runOcr(oc),new Promise((_,no)=>setTimeout(()=>no(new Error('slow')),70000))]); }catch(e){ text=''; }
-    const res=parseUpi(text,{amount:due.amount,upiId:s.upi_id,name:s.upi_name,today:s.today});
-    const typed=($('#payUtr',root).value||'').replace(/[^A-Za-z0-9]/g,'').toUpperCase(), ocrU=(res.utr||'').toUpperCase();
-    const utr=typed||ocrU;
-    if(!utr){ say('Screenshot se UTR nahi padha gaya. Upar UTR / reference number khud likho aur dobara dabao.'); btn.disabled=false; return; }
-    say('Upload ho raha hai…');
+    /* only three things are checked: who was paid, the amount, and the time of the payment */
+    const res=parseUpi(text,{amount:PAYW?PAYW.amount:due.amount,upiId:s.upi_id,name:s.upi_name,today:s.today});
+    const dt=ocrDate(text), txn=dt&&dt.hasTime?dt.iso:null;
+    say(T('Uploading...','अपलोड हो रहा है...','Upload ho raha hai...'));
     let blob=file, ext=kind, ct={png:'image/png',jpg:'image/jpeg',webp:'image/webp'}[kind];
     const jp=await new Promise(r=>up.toBlob(r,'image/jpeg',.85)); if(jp&&(jp.size<file.size||file.size>5*1024*1024)){ blob=jp; ext='jpg'; ct='image/jpeg'; }
-    if(blob.size>5*1024*1024){ say('File bahut badi hai. Chhota screenshot lo.'); btn.disabled=false; return; }
+    if(blob.size>5*1024*1024){ say(T('The file is too large. Take a smaller screenshot.','फ़ाइल बहुत बड़ी है। छोटा स्क्रीनशॉट लें।','File bahut badi hai. Chhota screenshot lo.')); btn.disabled=false; PAYBUSY=false; return; }
     const bid=CTX.member.business_id, tok=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
     const path=bid+'/'+Date.now().toString(36)+'_'+tok+'.'+ext;
     const up1=await sb.storage.from('paypics').upload(path,blob,{contentType:ct,upsert:false}); if(up1.error) throw up1.error;
-    const r=await sb.rpc('submit_sub_payment',{p_path:path,p_utr:utr,p_utr_ocr:ocrU,p_txn_at:res.date||null,p_ocr_text:text.slice(0,20000),p_ocr:res});
+    const r=await sb.rpc('submit_sub_payment2',{p_window:PAYW.id,p_path:path,p_txn_at:txn,p_ocr_text:text.slice(0,20000),p_ocr:{amount:res.amount,amount_ok:res.amount_ok,receiver_ok:res.receiver_ok,success:res.success},p_utr:''});
     if(r.error){ try{ await sb.storage.from('paypics').remove([path]); }catch(e){} throw r.error; }
-    toast('Payment screenshot submitted successfully. Your account is active while the admin reviews your payment.');
+    PAYBUSY=false; clearInterval(payTimer);
+    const ok=r.data&&r.data.ocr_status==='passed';
+    toast(ok?T('Payment details matched. Your account stays active while the admin confirms.','पेमेंट की जानकारी मिल गई। एडमिन की पुष्टि तक आपका अकाउंट चालू रहेगा।','Payment ki details match ho gayin. Admin ki confirmation tak account chalu rahega.')
+      :T('Screenshot submitted. Some details could not be matched automatically, so the admin will check it. Your account stays active meanwhile.','स्क्रीनशॉट जमा हो गया। कुछ जानकारी अपने-आप नहीं मिली, इसलिए एडमिन जाँचेगा। तब तक अकाउंट चालू रहेगा।','Screenshot jama ho gaya. Kuch details apne aap match nahi huin, isliye admin check karega. Tab tak account chalu rahega.'));
     closeModal(); $('#payWall').hidden=true; if(after) after(); else await subRefresh(true);
   }catch(e){
-    const code=String((e&&e.message)||'').replace(/^.*?(utr_used|bad_utr|already_pending|nothing_due|bad_path|not_allowed).*$/s,'$1');
-    say(PAYERR[code]||('Upload nahi hua ('+niceErr(e&&e.message)+'). Dobara try karo.')); btn.disabled=false;
+    PAYBUSY=false; reportErr('payment',String((e&&e.message)||e));
+    const m=String((e&&e.message)||'');
+    if(/window_expired|window_used|no_window/.test(m)){ if(PAYW) PAYW.status='expired'; payDraw(root,after); return; }
+    say(payErr(m)); btn.disabled=false;
   }
 }
 function showPayWall(){
@@ -3619,7 +3800,7 @@ function showPayWall(){
     h+=`<h2>Account paused</h2><div class="banner">${esc(manual?'Your account has been paused by the admin. Please contact the Stock Khata admin.':MSG_PAUSED)}</div>${manual?`<div class="hint">${esc(s.pause_reason)}</div>`:''}`;
     if(s.contact) h+=`<div class="hint">Admin: <b class="nt">${esc(s.contact)}</b></div>`;
   } else if(owner){
-    h+=`<h2>${s.in_trial===false&&!s.last_status?'Free trial ended':'Subscription ended'}</h2><div class="hint">App dobara chalu karne ke liye payment karo. Aapka sara data safe hai.</div>${payHtml(s)}`;
+    h+=`<h2>${s.in_trial===false&&!s.last_status?'Free trial ended':'Subscription ended'}</h2><div class="hint">${T('Pay to start using the app again. All your data is safe.','ऐप फिर से चलाने के लिए पेमेंट करें। आपका सारा डेटा सुरक्षित है।','App dobara chalu karne ke liye payment karo. Aapka sara data safe hai.')}</div>${payHtml(s)}`;
   } else {
     h+=`<h2>Subscription pending</h2><div class="banner">Owner ka subscription abhi pending hai. Owner se payment karne ko kaho.</div>`;
   }
@@ -3629,7 +3810,7 @@ function showPayWall(){
 }
 function openPay(){
   const s=CTX&&CTX.sub; if(!s||!s.due){ return; }
-  openModal(`<h3>Subscription</h3>${payHtml(s)}<button type="button" class="btn line" id="payClose">Band karo</button>`); bindPay($('#sheet')); $('#payClose').onclick=closeModal;
+  openModal(`<h3>Subscription</h3>${payHtml(s)}<button type="button" class="btn line" id="payClose">${T('Close','बंद करें','Band karo')}</button>`); bindPay($('#sheet')); $('#payClose').onclick=closeModal;
 }
 async function subRefresh(force){
   if(!sb||!CTX||!CTX.member) return;
@@ -3642,8 +3823,8 @@ function subUI(){
   if(!s||ROLE!=='owner') return;
   const d=s.due, open=!!(d&&d.open&&!s.pending);
   let t='', status='';
-  if(s.pending){ t='Payment screenshot admin review mein hai. Tab tak app chalu hai.'; status='Payment under review'; }
-  else if(s.in_trial&&!s.skip){ status='Free trial · day '+s.trial_day+' of 7 (ends '+subDate(s.trial_end)+')'; if(open) t='Your free trial expires today. Subscribe now to continue using Stock Khata.'; }
+  if(s.pending){ t=T('Your payment screenshot is with the admin for review. The app stays on meanwhile.','आपका पेमेंट स्क्रीनशॉट एडमिन की जाँच में है। तब तक ऐप चालू है।','Aapka payment screenshot admin ke review mein hai. Tab tak app chalu hai.'); status='Payment under review'; }
+  else if(s.in_trial&&!s.skip){ status='Free trial · day '+s.trial_day+' of '+(s.trial_days||7)+' (ends '+subDate(s.trial_end)+')'; if(open) t='Your free trial expires today. Subscribe now to continue using Stock Khata.'; }
   else if(s.in_trial&&s.skip){ status='Free until '+subDate(s.covered); if(open) t='Free period ends '+subDate(s.covered)+'. Renew for '+inr(d.amount)+'.'; }
   else { status='Active until '+subDate(s.covered); if(open) t='Subscription ends '+subDate(s.covered)+'. Renew for '+inr(d.amount)+'.'; }
   if(t){ $('#subBarTxt').textContent=t; $('#subBarBtn').hidden=!open; bar.hidden=false; }
@@ -3662,7 +3843,7 @@ function subRemind(){
   try{ localStorage.setItem(key,String(idx)); }catch(e){}
   const text='Your free trial expires today. Subscribe now to continue using Stock Khata.';
   try{ if(window.Notification&&Notification.permission==='granted') new Notification('Stock Khata',{body:text}); }catch(e){}
-  openModal(`<h3>Free trial ends today</h3><div class="hint">${esc(text)}</div><div class="row"><button class="btn" id="remPay">Subscribe now</button><button class="btn line" id="remLater">Baad mein</button></div>`);
+  openModal(`<h3>Free trial ends today</h3><div class="hint">${esc(text)}</div><div class="row"><button class="btn" id="remPay">Subscribe now</button><button class="btn line" id="remLater">${T('Later','बाद में','Baad mein')}</button></div>`);
   $('#remLater').onclick=closeModal; $('#remPay').onclick=()=>{ closeModal(); openPay(); };
 }
 $('#subBarBtn').onclick=openPay; $('#subPayBtn').onclick=openPay;
@@ -3671,14 +3852,14 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) subRefre
 
 /* ----- admin: payment verification ----- */
 const ADM_STATUS=p=>p.status==='approved'?['Approved','ok']:p.status==='rejected'?['Rejected','late']:p.ocr_status==='passed'?['OCR Checks Passed','ok']:p.ocr_status==='failed'?['OCR Checks Failed','late']:['Pending Review',''];
-const FLAGTXT={amount_not_matched:'Amount not matched',date_not_read:'Date not read',date_in_future:'Date in future',date_too_old:'Date too old',utr_mismatch:'Typed UTR differs from screenshot',utr_not_read:'UTR not read from screenshot',receiver_not_matched:'Receiver not matched',success_not_seen:'Success status not seen'};
+const FLAGTXT={time_outside_window:'Screenshot time is outside the 10-minute window',time_not_read:'Time not read from screenshot',amount_not_matched:'Amount not matched',date_not_read:'Date not read',date_in_future:'Date in future',date_too_old:'Date too old',utr_mismatch:'Typed UTR differs from screenshot',utr_not_read:'UTR not read from screenshot',receiver_not_matched:'Receiver not matched',success_not_seen:'Success status not seen'};
 let admPayAll=false, admPayData=[];
 async function loadAdminPay(){
   const box=$('#admPay'); if(!box) return;
   const [p,l,st]=await Promise.all([sb.rpc('admin_sub_payments'),sb.rpc('admin_sub_list'),sb.rpc('admin_get_settings')]);
   if(p.error){ box.innerHTML='<div class="empty">Payment list nahi khuli. update5.sql chalaya?</div>'; return; }
   admPayData=p.data||[];
-  const set=st.data||{}; if($('#admSetPriceR')&&!$('#admSetPriceR').dataset.t){ $('#admSetPriceR').value=set.sub_price_retailer||set.sub_price||''; $('#admSetPriceM').value=set.sub_price_manufacturer||set.sub_price||''; $('#admSetUpi').value=set.upi_id||''; $('#admSetName').value=set.upi_name||''; $('#admSetContact').value=set.admin_contact||''; $('#admSetPriceR').dataset.t='1'; if($('#admMfaReq')) $('#admMfaReq').value=set.admin_mfa_required==='on'?'on':'off'; }
+  const set=st.data||{}; if($('#admSetPriceR')&&!$('#admSetPriceR').dataset.t){ $('#admSetPriceR').value=set.sub_price_retailer||set.sub_price||''; $('#admSetPriceM').value=set.sub_price_manufacturer||set.sub_price||''; $('#admSetUpi').value=set.upi_id||''; $('#admSetName').value=set.upi_name||''; $('#admSetContact').value=set.admin_contact||''; $('#admSetTrial').value=set.trial_days||'7'; $('#admSetPriceR').dataset.t='1'; if($('#admMfaReq')) $('#admMfaReq').value=set.admin_mfa_required==='on'?'on':'off'; }
   const rows=admPayAll?admPayData:admPayData.filter(x=>x.status==='pending');
   const paths=rows.slice(0,30).map(x=>x.file_path), urls={};
   if(paths.length){ const su=await sb.storage.from('paypics').createSignedUrls(paths,900); (su.data||[]).forEach(u=>{ if(u.signedUrl) urls[u.path]=u.signedUrl; }); }
@@ -3688,22 +3869,23 @@ async function loadAdminPay(){
     const fl=(x.flags||[]).map(f=>`<span class="chip late">${esc(FLAGTXT[f]||f)}</span>`).join(' ');
     return `<div class="apc" data-pid="${esc(x.id)}" data-biz="${esc(x.business_id)}">
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(x.store)}</b><div class="hint">${esc(x.email)}</div></div><div><span class="chip ${cls}">${lab}</span>${x.paused?' <span class="chip late">Account Paused</span>':''}</div></div>
-      <div class="tiles"><div class="tile"><small>Amount</small><b class="num">${inr(x.amount)}</b></div><div class="tile"><small>UTR</small><b class="num nt" style="font-size:15px">${esc(x.utr)}</b></div></div>
+      <div class="tiles"><div class="tile"><small>Amount</small><b class="num">${inr(x.amount)}</b></div>${x.utr?`<div class="tile"><small>UTR</small><b class="num nt" style="font-size:15px">${esc(x.utr)}</b></div>`:''}</div>
       <div class="hint">Period ${esc(subDate(x.period_start))} to ${esc(subDate(x.period_end))} · Paid on ${esc(x.txn_at?istStamp(x.txn_at):'not read')} · Submitted ${esc(istStamp(x.submitted_at))}</div>
       ${urls[x.file_path]?`<a href="${esc(urls[x.file_path])}" target="_blank" rel="noopener"><img src="${esc(urls[x.file_path])}" alt="Payment screenshot" loading="lazy"></a>`:'<div class="hint">Screenshot preview not available</div>'}
       <div class="chips">${fl||'<span class="chip ok">No mismatch found by OCR (still not proof of payment)</span>'}</div>
-      <details><summary class="hint">OCR details</summary><div class="hint">Amount read: ${esc(o.amount||'-')} · Receiver ${o.receiver_ok?'matched':'not matched'} · Status ${o.success?'success seen':'not seen'} · UTR from screenshot: ${esc(x.utr_ocr||'-')}</div><pre class="ocrtxt nt">${esc(x.ocr_text||'')}</pre></details>
+      <details><summary class="hint">OCR details</summary><div class="hint">Amount read: ${esc(o.amount||'-')} · Receiver ${o.receiver_ok?'matched':'not matched'} · Status ${o.success?'success seen':'not seen'} </div><pre class="ocrtxt nt">${esc(x.ocr_text||'')}</pre></details>
       <div class="hint">${x.reviewed_at?'Reviewed by '+esc(x.reviewed_by||'admin')+' on '+esc(istStamp(x.reviewed_at)):x.checked_at?'Checked by '+esc(x.checked_by||'admin')+' on '+esc(istStamp(x.checked_at)):'Not reviewed yet'}${x.note?' · '+esc(x.note):''}</div>
       <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-ap="approve">Approve Payment</button><button class="btn sm danger" data-ap="reject">Reject Payment</button><button class="btn sm line" data-ap="check">Mark checked</button>
       <button class="btn sm line" data-ap="${x.paused?'restore':'pause'}">${x.paused?'Restore Account':'Pause Account'}</button></div></div>`; }).join(''):'<div class="empty">Koi payment submission nahi.</div>';
   const subs=l.data||[];
-  $('#admSubs').innerHTML=subs.length?subs.map(x=>`<div class="bill" data-biz="${esc(x.business_id)}"><div><b>${esc(x.store)}</b> ${x.paused?'<span class="chip late">Paused</span>':x.blocked?'<span class="chip late">Expired</span>':'<span class="chip ok">Active</span>'}${x.pending?' <span class="chip">Review pending</span>':''}<div class="hint">${esc(x.email)} · trial ends ${esc(subDate(x.trial_end))} · access till ${esc(subDate(x.covered))}</div></div>
+  $('#admSubs').innerHTML=subs.length?subs.map(x=>`<div class="bill" data-biz="${esc(x.business_id)}"><div><b>${esc(x.store)}</b> ${x.paused?'<span class="chip late">Paused</span>':x.blocked?'<span class="chip late">Expired</span>':'<span class="chip ok">Active</span>'}${x.pending?' <span class="chip">Review pending</span>':''}<div class="hint">${esc(x.email)} · ${esc(x.btype||'')} · trial ${x.trial_days||7} days, ends ${esc(subDate(x.trial_end))} · access till ${esc(subDate(x.covered))}</div>
+    <div class="row" style="margin-top:6px"><label class="f" style="flex:0 0 110px">Trial days<input type="number" min="1" max="365" class="trialin" value="${x.trial_days||7}"></label><button class="btn sm line" data-ap="trial" style="align-self:flex-end">Set</button></div></div>
     <button class="btn sm line" data-ap="${x.paused?'restore':'pause'}">${x.paused?'Restore':'Pause'}</button></div>`).join(''):'<div class="empty">Abhi koi naya (trial wala) vendor nahi.</div>';
 }
 document.addEventListener('click',async e=>{
   if(e.target.closest('#admMfaSet')){ adminEnroll(); return; }
   const sv=e.target.closest('#admSetSave'); if(sv){
-    const kv={sub_price_retailer:$('#admSetPriceR').value.trim(),sub_price_manufacturer:$('#admSetPriceM').value.trim(),upi_id:$('#admSetUpi').value.trim(),upi_name:$('#admSetName').value.trim(),admin_contact:$('#admSetContact').value.trim()};
+    const kv={sub_price_retailer:$('#admSetPriceR').value.trim(),sub_price_manufacturer:$('#admSetPriceM').value.trim(),upi_id:$('#admSetUpi').value.trim(),upi_name:$('#admSetName').value.trim(),admin_contact:$('#admSetContact').value.trim(),trial_days:$('#admSetTrial').value.trim()||'7'};
     kv.admin_mfa_required=$('#admMfaReq').value;
     for(const [k,v] of Object.entries(kv)){ if(k.indexOf('sub_price')===0&&!v) continue; const r=await sb.rpc('admin_set_setting',{p_key:k,p_val:v}); if(r.error){ toast(niceErr(r.error.message)); return; } }
     toast('Settings saved'); return; }
@@ -3714,10 +3896,24 @@ document.addEventListener('click',async e=>{
     let r;
     if(a==='approve'||a==='reject') r=await sb.rpc('admin_pay_decide',{p_id:pid,p_action:a,p_note:''});
     else if(a==='check') r=await sb.rpc('admin_pay_check',{p_id:pid});
+    else if(a==='trial'){ const dv=parseInt($('.trialin',card).value,10); if(!(dv>=1&&dv<=365)){ toast('Enter 1 to 365 days'); return; } r=await sb.rpc('admin_set_trial',{p_business:biz,p_days:dv}); }
     else r=await sb.rpc('admin_sub_pause',{p_business:biz,p_pause:a==='pause',p_note:''});
     if(r.error){ toast(niceErr(r.error.message)); return; } toast('Done'); loadAdminPay();
   };
   if(a==='reject'||a==='pause') confirmTap(b,'Tap again to confirm',go); else go();
+});
+/* ----- admin: error record ----- */
+let admErrData=[];
+async function loadAdminErr(){
+  const box=$('#admErr'); if(!box) return;
+  const r=await sb.rpc('admin_errors',{p_limit:100}); if(r.error){ box.innerHTML='<div class="empty">Error list could not be loaded. Has update7.sql been run?</div>'; return; }
+  admErrData=r.data||[];
+  box.innerHTML=admErrData.length?admErrData.map(x=>`<div class="bill"><div><b>${esc(x.message)}</b><div class="hint">${esc(x.kind)} · ${esc(x.screen)} · v${esc(x.app_v)} · ${esc(x.store||'')} · ${esc(istStamp(x.at))}</div>${x.detail?`<details><summary class="hint">Details</summary><pre class="ocrtxt nt">${esc(x.detail)}\n${esc(x.agent)}</pre></details>`:''}</div></div>`).join(''):'<div class="empty">No errors recorded.</div>';
+}
+document.addEventListener('click',async e=>{
+  if(e.target.closest('#admErrRef')){ loadAdminErr(); return; }
+  if(e.target.closest('#admErrCopy')){ const t=admErrData.map(x=>[istStamp(x.at),x.store,x.kind,x.screen,'v'+x.app_v,x.message,x.detail].join(' | ')).join('\n'); try{ await navigator.clipboard.writeText(t||'No errors'); toast('Copied'); }catch(er){ toast('Could not copy'); } return; }
+  const c=e.target.closest('#admErrClr'); if(c) confirmTap(c,'Tap again to clear all',async()=>{ const r=await sb.rpc('admin_errors_clear'); if(r.error){ toast(niceErr(r.error.message)); return; } toast('Cleared'); loadAdminErr(); });
 });
 
 async function enter(check){
@@ -3745,7 +3941,7 @@ async function enter(check){
 let mfLoading=null;
 function loadMfModule(){
   if(typeof MF!=='undefined'||mfLoading) return;
-  window.SK={esc,money,toast,openModal,closeModal,openScanner,units:()=>UNITS,sb:()=>sb,stock:()=>STOCK,tab:()=>curTab,lang:()=>LANG,help:h=>showHelp(h),find:findByCode,
+  window.SK={biz:()=>BIZ,ascii:asciiPdf,download:downloadBlob,mfAlert:n=>mfDot(n),esc,money,toast,openModal,closeModal,openScanner,units:()=>UNITS,sb:()=>sb,stock:()=>STOCK,tab:()=>curTab,lang:()=>LANG,help:h=>showHelp(h),find:findByCode,
     // name of a barcode from the shared catalogue or the product list (no price is known there)
     nameOf:async code=>{ try{ const r=await sb.from('catalogue').select('name,unit').eq('barcode',code).maybeSingle(); if(r.data) return r.data; }catch(e){} const n=await bcName(code); return n?{name:n,unit:'pcs'}:null; }};
   mfLoading=new Promise(res=>{ const sc=document.createElement('script'); sc.src='manufacturing.js?v='+encodeURIComponent(APP_V); sc.onload=res; sc.onerror=()=>{ mfLoading=null; toast('Could not load the Manufacturing section'); res(); }; document.head.appendChild(sc); });
@@ -3763,7 +3959,7 @@ function startApp(){
   $('#navBar').hidden=false;
   ['sale','purchase','stock'].forEach(t=>{ $('#navBar [data-tab='+t+']').hidden=!ROLE; });
   $('#navBar .setup-tab').hidden=!!ROLE;
-  $('#navBar .mf-tab').hidden=!(ROLE==='owner'&&BTYPE==='manufacturer'); purModeShow();
+  $('#navBar .mf-tab').hidden=!(ROLE==='owner'&&BTYPE==='manufacturer'); purModeShow(); if(mfrOwner()) MF.preload();
   if(ROLE==='owner'&&BTYPE==='manufacturer') loadMfModule();
   $('#navBar .support-tab').hidden=!ROLE; $('#navBar .inbox-tab').hidden=!(CTX&&CTX.is_admin);
   $('#fabChat').hidden=!ROLE;
@@ -3950,7 +4146,7 @@ async function loadAdmin(){
   if(!b.error) $('#admBiz').innerHTML=(b.data||[]).length?b.data.map(x=>`<div class="bill"><div><b>${esc(x.name)}</b> <span class="chip ${x.active?'ok':'late'}">${x.active?'Chalu':'Band'}</span>
     <div class="hint">${esc(x.owner_login||'')} · ${esc(x.btype==='manufacturer'?'Manufacturer':'Retailer')} · staff: ${x.staff}</div></div>
     <button type="button" class="btn sm line" data-biz="${esc(x.id)}" data-on="${x.active?'0':'1'}">${x.active?'Band karo':'Chalu karo'}</button></div>`).join(''):'<div class="empty">Abhi koi vendor nahi.</div>';
-  loadCatReports(); loadAdminPay();
+  loadCatReports(); loadAdminPay(); loadAdminErr();
   if(!i.error) $('#admInvites').innerHTML=(i.data||[]).length?i.data.map(x=>`<div class="bill"><div><b class="code">${esc(x.code)}</b><div class="hint">${esc(x.label||'')} · ${esc(x.btype==='manufacturer'?'Manufacturer':'Retailer')}</div></div></div>`).join(''):'<div class="empty">Koi pending code nahi.</div>';
 }
 $('#admBiz').addEventListener('click',async e=>{
@@ -4051,7 +4247,7 @@ $('#supFile').onchange=e=>{
   if(f.size>SUP_MAX){ toast(T('File is too big (max 25 MB)','फ़ाइल बहुत बड़ी है (अधिकतम 25 MB)','File bahut badi hai (max 25 MB)')); return; }
   supSetPend(f);
 };
-function supBtnLabel(id,icon,en,hi,hl){ $(id).innerHTML=`<span aria-hidden="true">${icon}</span> ${T(en,hi,hl)}`; }
+function supBtnLabel(id,icon,en,hi,hl){ $(id).textContent=T(en,hi,hl); }
 /* speak -> text (browser dictation) */
 const SR_API=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(!SR_API){ $('#supMic').hidden=true; $('#supSrL').hidden=true; }
@@ -4062,8 +4258,8 @@ $('#supMic').onclick=()=>{
   r.onresult=e=>{ let it=''; fin=''; for(let i=0;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=t; else it+=t; }
     ta.value=(base+(base&&!/\s$/.test(base)?' ':'')+fin+it).slice(0,2000); };
   r.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed') toast(T('Microphone is blocked. Allow it in browser settings.','माइक्रोफ़ोन बंद है। ब्राउज़र सेटिंग में अनुमति दें।','Microphone band hai. Browser settings mein allow karo.')); else if(e.error!=='no-speech'&&e.error!=='aborted') toast(T('Could not hear. Please try again or type.','सुन नहीं पाया। दोबारा कोशिश करें या टाइप करें।','Sun nahi paya. Dobara try karo ya type karo.')); };
-  r.onend=()=>{ supSR=null; $('#supMic').classList.remove('rec'); supBtnLabel('#supMic','🎤','Speak','बोलें','Bolo'); };
-  try{ r.start(); supSR=r; $('#supMic').classList.add('rec'); supBtnLabel('#supMic','⏹','Stop','रोकें','Roko'); }catch(e){}
+  r.onend=()=>{ supSR=null; $('#supMic').classList.remove('rec'); supBtnLabel('#supMic','','Speak','बोलें','Bolo'); };
+  try{ r.start(); supSR=r; $('#supMic').classList.add('rec'); supBtnLabel('#supMic','','Stop','रोकें','Roko'); }catch(e){}
 };
 /* voice note recording */
 if(!(navigator.mediaDevices&&window.MediaRecorder)) $('#supRec').hidden=true;
@@ -4076,13 +4272,13 @@ $('#supRec').onclick=async()=>{
   rec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
   rec.onstop=()=>{
     clearInterval(supRecT); supRecr=null; stream.getTracks().forEach(t=>t.stop());
-    $('#supRec').classList.remove('rec'); supBtnLabel('#supRec','⏺','Voice note','वॉइस नोट','Voice note');
+    $('#supRec').classList.remove('rec'); supBtnLabel('#supRec','','Voice note','वॉइस नोट','Voice note');
     const type=(rec.mimeType||mt||'audio/webm').split(';')[0]; const ext=type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm';
     const blob=new Blob(chunks,{type}); if(blob.size<800){ return; }
     supSetPend(new File([blob],'voice-note-'+Date.now()+'.'+ext,{type}));
   };
   supRecr=rec; rec.start(); $('#supRec').classList.add('rec');
-  const tick=()=>{ const s=Math.floor((Date.now()-t0)/1000); supBtnLabel('#supRec','⏹',T('Stop','रोकें','Roko')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),T('Stop','रोकें','Roko')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),T('Stop','रोकें','Roko')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')); if(s>=180) supRecStop(); };
+  const tick=()=>{ const s=Math.floor((Date.now()-t0)/1000); supBtnLabel('#supRec','',T('Stop','रोकें','Roko')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),T('Stop','रोकें','Roko')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),T('Stop','रोकें','Roko')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')); if(s>=180) supRecStop(); };
   tick(); supRecT=setInterval(tick,500);
 };
 $('#supSend').onclick=async()=>{
@@ -4242,6 +4438,7 @@ function aiContext(){
       const slow=items.filter(r=>r.qty>0&&!sold30.has(r.p.id)).slice(0,6).map(r=>r.p.name+' ('+qtyFmt(r.qty)+' in stock)'); if(slow.length) lines.push('Not sold in the last 30 days: '+slow.join(', ')+'.');
       const ls=ledgerStats(); lines.push('Customers owe the shop in total: Rs '+ls.recv+'. Shop owes suppliers in total: Rs '+ls.pay+'.');
     }
+    lines.unshift('Account type: '+(mfrOwner()?'manufacturer':'retailer')+'. User role: '+ROLE+'. Screen open now: '+curTab+'.');
     return lines.join('\n');
   }catch(e){ return ''; }
 }
@@ -4335,15 +4532,6 @@ function aiLocal(q){
   }
   return null;
 }
-/* ----- speech out ----- */
-function aiSpeak(text,lang){
-  try{
-    if(!window.speechSynthesis) return;
-    speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(String(text).replace(/[*_#]/g,'').replace(/₹\s?/g,'rupees ').slice(0,500));
-    u.lang=lang==='en'?'en-IN':'hi-IN'; u.rate=1; speechSynthesis.speak(u);
-  }catch(e){}
-}
 /* ----- remote AI (free Gemini through the Supabase function) ----- */
 const AIH=[]; let AIFN='AI-Chat';
 async function aiRemote(kind,text){
@@ -4378,15 +4566,14 @@ async function aiAnswer(text,kind){
 /* ----- chat panel ----- */
 function aiChips(){ return aiOwner()
   ? [T("Today's sales","आज की बिक्री","Aaj ki bikri"),T('Low stock list','कम स्टॉक की लिस्ट','Kam stock ki list'),T('Who owes me money?','किसका बाकी है?','Kisko udhaar dena hai?'),T('How can I increase profit?','मुनाफ़ा कैसे बढ़ाऊँ?','Profit kaise badhaun?'),T('What is GST?','GST क्या है?','GST kya hai?')]
-  : [T('Low stock list','कम स्टॉक की लिस्ट','Kam stock ki list'),T('How do I speak to the assistant?','असिस्टेंट से कैसे बात करूँ?','Assistant se kaise baat karun?')]; }
+  : [T('Low stock list','कम स्टॉक की लिस्ट','Kam stock ki list'),T('How do I use this app?','इस ऐप को कैसे चलाऊँ?','Is app ko kaise chalaun?')]; }
 function aiBubble(m){ return `<div class="sb ${m.role==='user'?'me':'them'}"><div class="nt" style="white-space:pre-wrap">${aiFmt(m.text)}</div></div>`; }
 function aiFmt(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^[ \t]*[-*] /gm,'• ').replace(/\*/g,''); }
 function openAiChat(){
   openModal(`<h3>${T('AI Assistant','AI असिस्टेंट','AI Assistant')}</h3>
     <div class="suplist" id="aiList"></div>
     <div class="aichips" id="aiChips"></div>
-    <div class="scanbar"><input id="aiIn" type="text" autocomplete="off" maxlength="500" placeholder="${esc(T('Ask about sales, stock, GST, profit...','बिक्री, स्टॉक, GST, मुनाफ़ा पूछें...','Bikri, stock, GST, profit pucho...'))}"><button type="button" class="btn line" id="aiMic" aria-label="Speak" title="Speak">🎤</button><button type="button" class="btn" id="aiSend">${T('Send','भेजें','Bhejo')}</button></div>
-    <div class="f"><span class="hint">${T('Speaking language (mic)','बोलने की भाषा (माइक)','Bolne ki bhasha (mic)')}</span><select id="vLang"><option value="hi-IN">हिन्दी / Hinglish</option><option value="en-IN">English</option></select></div>
+    <div class="scanbar"><input id="aiIn" type="text" autocomplete="off" maxlength="500" placeholder="${esc(T('Ask about sales, stock, GST, profit...','बिक्री, स्टॉक, GST, मुनाफ़ा पूछें...','Bikri, stock, GST, profit pucho...'))}"><button type="button" class="btn" id="aiSend">${T('Send','भेजें','Bhejo')}</button></div>
     <div class="hint" id="aiNote">${T('Questions about your own sales, stock and dues are answered on your phone. For general business advice, only a short summary of your shop (no customer names or numbers) is sent to Google Gemini. Free limit: 10 AI answers per shop per day.','आपकी अपनी बिक्री, स्टॉक और बाकी के सवालों के जवाब आपके फ़ोन पर ही बनते हैं। सामान्य बिज़नेस सलाह के लिए आपकी दुकान का सिर्फ़ छोटा सारांश (बिना ग्राहक के नाम या नंबर के) Google Gemini को जाता है। मुफ़्त सीमा: हर दुकान को रोज़ 10 AI जवाब।','Aapke apne bikri, stock aur baaki ke sawal ka jawab aapke phone par hi banta hai. General business salah ke liye aapki dukaan ka sirf chhota summary (bina customer ke naam ya number ke) Google Gemini ko jaata hai. Free limit: har dukaan ko roz 10 AI jawab.')}</div>
     <button type="button" class="btn line" id="aiClose">${T('Close','बंद करें','Band karo')}</button>`);
   const list=$('#aiList');
@@ -4394,34 +4581,58 @@ function openAiChat(){
   paint();
   $('#aiChips').innerHTML=aiChips().map(c=>`<button type="button" class="chipbtn nt">${esc(c)}</button>`).join('');
   let busy=false;
-  let vl='hi-IN'; try{ vl=localStorage.getItem('khata_vlang')||(LANG==='en'?'en-IN':'hi-IN'); }catch(e){}
-  $('#vLang').value=vl; $('#vLang').onchange=()=>{ try{ localStorage.setItem('khata_vlang',$('#vLang').value); }catch(e){} };
-  const send=async(t,viaMic)=>{
+  const send=async t=>{
     t=String(t||'').trim(); if(!t||busy) return; busy=true; $('#aiIn').value='';
     list.insertAdjacentHTML('beforeend',aiBubble({role:'user',text:t})+'<div class="sb them" id="aiTyping"><div class="nt">…</div></div>'); list.scrollTop=list.scrollHeight;
-    let r=null; try{ r=await aiAnswer(t,viaMic?'voice':'chat'); }catch(e){} busy=false; paint();
-    if(r&&viaMic) aiSpeak(r.text,r.lang);
+    let r=null; try{ r=await aiAnswer(t,'chat'); }catch(e){} busy=false; paint();
     if(r&&r.ai&&r.left!=null) $('#aiNote').insertAdjacentHTML('afterbegin',''); 
     if(r&&r.close) closeModal();
   };
   $('#aiSend').onclick=()=>send($('#aiIn').value);
   $('#aiIn').addEventListener('keydown',e=>{ if(e.key==='Enter') send($('#aiIn').value); });
   $('#aiChips').addEventListener('click',e=>{ const b=e.target.closest('.chipbtn'); if(b) send(b.textContent); });
-  const SRA=window.SpeechRecognition||window.webkitSpeechRecognition, mic=$('#aiMic');
-  if(!SRA) mic.hidden=true;
-  mic.onclick=()=>{
-    if(aiSR){ try{ aiSR.stop(); }catch(e){} return; }
-    try{ speechSynthesis.cancel(); }catch(e){}
-    const r=new SRA(); r.lang=$('#vLang').value; r.interimResults=true; r.continuous=false; let fin='';
-    r.onresult=e=>{ let it=''; fin=''; for(let i=0;i<e.results.length;i++){ const x=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=x; else it+=x; } $('#aiIn').value=(fin+it).trim(); };
-    r.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed') toast(T('Microphone is blocked. Allow it in browser settings.','माइक्रोफ़ोन बंद है। ब्राउज़र सेटिंग में चालू करें।','Mic band hai. Browser settings mein allow karo.')); };
-    r.onend=()=>{ aiSR=null; mic.classList.remove('on'); const v=($('#aiIn').value||'').trim(); if(v) send(v,true); };
-    try{ r.start(); aiSR=r; mic.classList.add('on'); $('#aiIn').placeholder=T('Listening...','सुन रहा हूँ...','Sun raha hoon...'); }catch(e){}
-  };
-  $('#aiClose').onclick=()=>{ try{ aiSR&&aiSR.stop(); speechSynthesis.cancel(); }catch(e){} closeModal(); };
+  $('#aiClose').onclick=()=>closeModal();
 }
-let aiSR=null;
 $('#fabChat').onclick=openAiChat;
+
+/* ---------- health check ---------- */
+async function runHealth(){
+  const rows=[]; const add=(name,ok,note)=>rows.push({name,ok,note:note||''});
+  openModal(`<h3>${T('Health check','हेल्थ चेक','Health check')}</h3><div class="hint">${T('Checking...','जाँच हो रही है...','Check ho raha hai...')}</div>`);
+  add(T('Internet connection','इंटरनेट','Internet connection'),navigator.onLine);
+  add(T('Signed in and account loaded','लॉगिन और अकाउंट लोड','Signed in aur account loaded'),!!(CTX&&CTX.member),CTX&&CTX.member?'':T('Log in again','दोबारा लॉगिन करें','Dobara login karo'));
+  let ls=false; try{ localStorage.setItem('khata_hc','1'); localStorage.removeItem('khata_hc'); ls=true; }catch(e){}
+  add(T('Saving on this device','इस डिवाइस पर सेव','Is device par save'),ls);
+  add(T('Entries waiting to sync','सिंक के लिए रुकी एंट्री','Sync ke liye ruki entries'),!NETST.failed,NETST.failed?NETST.failed+' failed':(NETST.pending?NETST.pending+' waiting':''));
+  add(T('Camera for barcode scan','बारकोड स्कैन के लिए कैमरा','Barcode scan ke liye camera'),!!(window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),'BarcodeDetector: '+('BarcodeDetector' in window?'yes':'built-in reader used'));
+  add(T('PDF tool','PDF टूल','PDF tool'),!!window.jspdf,window.jspdf?'':T('Did not load. Reload with internet.','लोड नहीं हुआ। इंटरनेट के साथ रीलोड करें।','Load nahi hua. Internet ke saath reload karo.'));
+  add(T('Excel tool','Excel टूल','Excel tool'),!!window.XLSX,window.XLSX?'':T('Did not load. Reload with internet.','लोड नहीं हुआ। इंटरनेट के साथ रीलोड करें।','Load nahi hua. Internet ke saath reload karo.'));
+  try{ const r=await withTimeout(fetch('version.json?'+Date.now(),{cache:'no-store'}).then(x=>x.json()),6000); add(T('App is the latest version','ऐप नया वर्शन है','App latest version hai'),!!r&&r.v===APP_V,r&&r.v!==APP_V?T('A newer version exists. Close and open the app.','नया वर्शन है। ऐप बंद करके फिर खोलें।','Naya version hai. App band karke dobara kholo.'):''); }catch(e){ add(T('App is the latest version','ऐप नया वर्शन है','App latest version hai'),false,T('Could not check','जाँच नहीं हो सकी','Check nahi ho saka')); }
+  if(navigator.onLine&&sb){
+    const h=await withTimeout(sb.rpc('sk_health'),8000);
+    if(h.error||!h.data){ add(T('Server functions','सर्वर फ़ंक्शन','Server functions'),false,T('Could not reach. Run update7.sql if this keeps failing.','पहुँच नहीं पाया। बार-बार हो तो update7.sql चलाएँ।','Pahunch nahi paya. Baar-baar ho to update7.sql chalao.')+' '+(h.error?String(h.error.message).slice(0,80):'')); }
+    else {
+      const d=h.data, miss=d.missing_functions||[];
+      add(T('Server functions','सर्वर फ़ंक्शन','Server functions'),miss.length===0,miss.length?T('Missing','कमी','Missing')+': '+miss.join(', '):'');
+      add(T('Payment screenshot storage','पेमेंट स्क्रीनशॉट स्टोरेज','Payment screenshot storage'),d.bucket_paypics!==false);
+      if(BTYPE==='manufacturer'&&ROLE==='owner'){
+        if(d.cron_job!==null&&d.cron_job!==undefined) add(T('Production timer (pg_cron)','प्रोडक्शन टाइमर (pg_cron)','Production timer (pg_cron)'),!!d.cron_job,d.cron_job?'':T('Enable pg_cron in Supabase and run update6.sql again','Supabase में pg_cron चालू करें और update6.sql दोबारा चलाएँ','Supabase mein pg_cron chalu karo aur update6.sql dobara chalao'));
+        add(T('Batches finishing on time','बैच समय पर पूरे हो रहे हैं','Batches time par poore ho rahe hain'),!d.overdue_batches,d.overdue_batches?d.overdue_batches+' overdue':'');
+      }
+    }
+    if(BTYPE==='manufacturer'&&ROLE==='owner'&&typeof MF!=='undefined'){ const p=await MF.ping(); add(T('Manufacturing service','मैन्युफैक्चरिंग सर्विस','Manufacturing service'),p===true,p===true?'':String(p)); }
+  }
+  const okN=rows.filter(r=>r.ok).length, bad=rows.filter(r=>!r.ok);
+  bad.forEach(r=>reportErr('health',r.name+(r.note?': '+r.note:'')));
+  const rep=rows.map(r=>(r.ok?'Pass':'Fail')+'  '+r.name+(r.note?' ('+r.note+')':'')).join('\n');
+  openModal(`<h3>${T('Health check','हेल्थ चेक','Health check')}</h3>
+    <div class="banner" style="${bad.length?'':'background:var(--good-tint);color:var(--good)'}"><span>${okN} ${T('of','में से','mein se')} ${rows.length} ${T('checks passed','जाँच सही','checks sahi')}${bad.length?'. '+T('Fix the items marked Fail.','Fail वाली चीज़ें ठीक करें।','Fail wali cheezein theek karo.'):'.'}</span></div>
+    ${rows.map(r=>`<div class="bill"><div class="mfrow" style="display:flex;justify-content:space-between;gap:10px"><span>${esc(r.name)}${r.note?`<div class="hint">${esc(r.note)}</div>`:''}</span><span class="chip ${r.ok?'ok':'late'}">${r.ok?'Pass':'Fail'}</span></div></div>`).join('')}
+    <div class="hint">${T('This confirms the app parts work and can be reached. It does not check that your sales, stock or cost numbers are correct.','इससे पता चलता है कि ऐप के हिस्से चल रहे हैं और पहुँच में हैं। यह आपकी बिक्री, स्टॉक या लागत के आँकड़ों के सही होने की जाँच नहीं करता।','Isse pata chalta hai ki app ke hisse chal rahe hain aur pahunch mein hain. Ye aapki sales, stock ya cost ke numbers sahi hain ya nahi, ye check nahi karta.')}</div>
+    <div class="row"><button class="btn line" id="hcCopy" type="button">${T('Copy report','रिपोर्ट कॉपी करें','Report copy karo')}</button><button class="btn" id="hcClose" type="button">${T('Close','बंद करें','Band karo')}</button></div>`);
+  $('#hcClose').onclick=closeModal; $('#hcCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText('Stock Khata '+APP_V+'\n'+rep); toast(T('Copied','कॉपी हुआ','Copy ho gaya')); }catch(e){ toast(T('Could not copy','कॉपी नहीं हुआ','Copy nahi hua')); } };
+}
+$('#healthRun').onclick=runHealth;
 
 /* ---------- update check ---------- */
 let NEWV='';
@@ -4486,7 +4697,7 @@ const repSug=new Map();
 async function loadCatReports(){
   const r=await sb.rpc('admin_list_reports'); if(r.error){ $('#admReports').innerHTML='<div class="empty">Report list nahi khuli. update2.sql chalayi?</div>'; return; }
   const rows=r.data||[]; repSug.clear(); rows.forEach(x=>repSug.set(x.barcode,x.suggested_name));
-  $('#admReports').innerHTML=rows.length?rows.map(x=>`<div class="bill"><div><div class="hint code">${esc(x.barcode)} · ${esc(x.vendor||'')}</div><div>${esc(x.current_name||x.shown_name)} → <b>${esc(x.suggested_name||'?')}</b></div></div>
+  $('#admReports').innerHTML=rows.length?rows.map(x=>`<div class="bill"><div><div class="hint code">${esc(x.barcode)} · ${esc(x.vendor||'')}</div><div>${esc(x.current_name||x.shown_name)} to <b>${esc(x.suggested_name||'?')}</b></div></div>
     <div style="display:flex;gap:6px"><button type="button" class="btn sm" data-rep-fix="${esc(x.barcode)}">Fix</button><button type="button" class="btn sm line" data-rep-del="${esc(x.id)}">Hatao</button></div></div>`).join(''):'<div class="empty">Koi report nahi.</div>';
 }
 async function catSearch(q){
