@@ -892,7 +892,7 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-12-02.1';
+const APP_V='2026-12-03.1';
 let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
@@ -2551,6 +2551,12 @@ const HELP={
   ['Choose Paid now (Cash or UPI) or Credit. For Credit type the customer name.','Paid now (Cash या UPI) या Udhaar चुनें। उधार में ग्राहक का नाम लिखें।','Paid now (Cash ya UPI) ya Udhaar chuno. Udhaar mein customer ka naam likho.'],
   ['Tap Save and make bill. You can send the PDF bill on WhatsApp. The invoice number is yours: the fixed part is repeated, change only the last number. The first time, type the whole number.','Save and make bill दबाएँ। PDF बिल WhatsApp पर भेज सकते हैं। इनवॉइस नंबर आपका है: आगे का तय हिस्सा दोहराया जाता है, सिर्फ़ आख़िरी नंबर बदलें। पहली बार पूरा नंबर लिखें।','Save and make bill dabao. PDF bill WhatsApp par bhej sakte ho. Invoice number aapka hai: aage ka fixed hissa repeat hota hai, sirf aakhri number badlo. Pehli baar poora number likho.'],
   ['Customer brought goods back? Use the Sales return button at the bottom.','ग्राहक ने माल लौटाया? नीचे Sales return बटन दबाएँ।','Customer ne maal lautaya? Neeche Sales return button dabao.']]},
+ aichat:{t:['AI Assistant','AI असिस्टेंट','AI Assistant'],p:[
+  ['Ask about your own shop: sales, stock, dues, profit, GST. These answers come straight from your data and are exact.','अपनी दुकान के बारे में पूछें: बिक्री, स्टॉक, उधार, मुनाफ़ा, GST। ये जवाब सीधे आपके डेटा से आते हैं और सही होते हैं।','Apni dukaan ke baare mein pucho: bikri, stock, udhaar, profit, GST. Ye jawab seedhe aapke data se aate hain aur sahi hote hain.'],
+  ['Tap the microphone and speak. Your words become text and the AI answers in writing. Hindi and English both work.','माइक्रोफ़ोन दबाकर बोलें। आपकी बात टेक्स्ट बन जाती है और AI लिखकर जवाब देता है। हिंदी और English दोनों चलते हैं।','Microphone dabake bolo. Aapki baat text ban jaati hai aur AI likh kar jawab deta hai. Hindi aur English dono chalte hain.'],
+  ['Manufacturers: say for example "I want to make 5000 Soap". It tells how much raw material is needed, what is in stock, what to buy and which supplier gave the lowest rate.','मैन्युफ़ैक्चरर: जैसे बोलें "5000 साबुन बनाना है"। यह बताता है कितना कच्चा माल चाहिए, स्टॉक में कितना है, क्या ख़रीदना है और किस सप्लायर ने सबसे कम भाव दिया।','Manufacturer: jaise bolo "5000 Soap banana hai". Ye batata hai kitna raw material chahiye, stock mein kitna hai, kya kharidna hai aur kis supplier ne sabse kam bhaav diya.'],
+  ['The AI only tells and opens screens. It does not buy, sell, delete or change anything by itself. You do the action.','AI सिर्फ़ बताता है और स्क्रीन खोलता है। वह ख़ुद कुछ ख़रीदता, बेचता, हटाता या बदलता नहीं। काम आप करते हैं।','AI sirf batata hai aur screen kholta hai. Wo khud kuch kharidta, bechta, hatata ya badalta nahi. Kaam aap karte ho.'],
+  ['Need a person? Use the Support tab. The AI answers first. If it cannot solve the problem, you get a note that it will be solved within 5-6 hours.','इंसान से बात करनी है? Support टैब इस्तेमाल करें। पहले AI जवाब देता है। हल न हो तो मैसेज मिलता है कि 5-6 घंटे में समस्या हल होगी।','Insaan se baat karni hai? Support tab use karo. Pehle AI jawab deta hai. Hal na ho to message milta hai ki 5-6 ghante mein problem solve hogi.']]},
  newitem:{t:['New item','नया आइटम','Naya item'],p:[
   ['Type the item name. Scan or type the barcode: a known barcode fills the name by itself. Leave the barcode empty for loose items.','आइटम का नाम लिखें। बारकोड स्कैन करें या लिखें: जाना-पहचाना बारकोड नाम अपने-आप भर देता है। खुले सामान के लिए बारकोड ख़ाली छोड़ें।','Item ka naam likho. Barcode scan karo ya likho: jaana-pehchana barcode naam apne aap bhar deta hai. Khule saaman ke liye barcode khaali chhodo.'],
   ['MRP is the selling price. It comes in Sale by itself. Choose the unit (pcs, kg and so on).','MRP बिक्री की कीमत है। Sale में यह अपने-आप आती है। यूनिट (pcs, kg आदि) चुनें।','MRP selling price hai. Sale mein ye apne aap aati hai. Unit (pcs, kg aadi) chuno.'],
@@ -4300,7 +4306,7 @@ async function supHydrate(root){
 function supBubbles(list,adminView){
   return list.map(m=>{
     const mine=adminView?m.from_admin:!m.from_admin;
-    const who=adminView?(m.from_admin?'Support':m.sender):(m.from_admin?'Support':'');
+    const who=adminView?(m.from_admin?(m.ai?'Stock Khata AI':'Support'):m.sender):(m.from_admin?(m.ai?'Stock Khata AI':'Support'):'');
     const tm=new Date(m.created_at).toLocaleTimeString(LOC(),{hour:'numeric',minute:'2-digit'});
     const left=T('deletes in '+supHrsLeft(m.created_at)+' h',''+supHrsLeft(m.created_at)+' घंटे में हट जाएगा',''+supHrsLeft(m.created_at)+' ghante mein hat jayega');
     return `<div class="sb ${mine?'me':'them'}">${who?`<div class="sn nt">${esc(who)}</div>`:''}`
@@ -4375,6 +4381,16 @@ $('#supRec').onclick=async()=>{
   const tick=()=>{ const s=Math.floor((Date.now()-t0)/1000); supBtnLabel('#supRec','',T('Stop','रोकें','Roko')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),T('Stop','रोकें','Roko')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),T('Stop','रोकें','Roko')+' '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')); if(s>=180) supRecStop(); };
   tick(); supRecT=setInterval(tick,500);
 };
+/* the AI answers first; if it cannot solve it, the user gets a short 'solved within 5-6 hours' note and the admin still sees the thread as waiting */
+async function supAiReply(txt){
+  try{
+    if(!navigator.onLine||(CTX&&CTX.is_admin)) return;
+    const body={kind:'support',lang:LANG,messages:[{role:'user',text:txt}]};
+    let r=await sb.functions.invoke('ai-chat',{body});
+    if(r.error&&AIFN==='AI-Chat'){ const r2=await sb.functions.invoke('AI-Chat',{body}); if(!r2.error) r=r2; }
+    $('#supList').dataset.sig=''; if(curTab==='support') await renderSupport();
+  }catch(e){}
+}
 $('#supSend').onclick=async()=>{
   if(supBusy) return;
   if(supSR){ try{ supSR.stop(); }catch(e){} }
@@ -4395,6 +4411,7 @@ $('#supSend').onclick=async()=>{
     if(r.error){ if(path) try{ await sb.storage.from('support').remove([path]); }catch(e){} toast(niceErr(r.error.message)); return; }
     $('#supTxt').value=''; supSetPend(null); toast(T('Sent to support','सपोर्ट को भेज दिया','Support ko bhej diya'));
     $('#supList').dataset.sig=''; await renderSupport();
+    if(txt) supAiReply(txt);
   } finally { supBusy=false; btn.disabled=false; }
 };
 /* unread badges + polling */
@@ -4649,7 +4666,63 @@ async function aiRemote(kind,text){
     AIH.push({role:'user',text},{role:'assistant',text:d.text}); return {text:d.text,lang:aiLang(d.text)==='en'?l:aiLang(d.text),left:d.left,limit:d.limit,ai:true};
   }catch(e){ return {text:aiR(l,'No internet or the AI could not be reached.','इंटरनेट नहीं है या AI तक नहीं पहुँच पाया।','Internet nahi hai ya AI tak nahi pahunch paya.'),lang:l}; }
 }
+/* ----- production planning: "I want to make 5000" -> raw material needed, stock, cheapest supplier (read-only, worked out on this phone) ----- */
+function aiRawRates(codeId,unit){
+  const by=new Map();
+  for(const b of [...S.purchases].sort((a,c)=>(a.ts||0)-(c.ts||0))) for(const it of (b.items||[])){
+    if(!it.raw||it.pid!=='raw:'+codeId) continue; const sup=String(b.supplier||'').trim(); if(!sup) continue;
+    const ru=it.unit||unit; if(!RAWUNITS[unit]||!RAWUNITS[unit].includes(ru)) continue;
+    const rate=(+it.rate||0)*(RAWSIZE[unit]/RAWSIZE[ru]); if(!(rate>0)) continue;
+    by.set(sup,{sup,rate,date:b.date});   // later purchases overwrite earlier ones: the latest rate of each supplier
+  }
+  return [...by.values()].sort((a,b)=>a.rate-b.rate);
+}
+async function aiPlan(q){
+  if(!mfrOwner()) return null;
+  const raw=String(q||'').replace(/(\d),(?=\d{3}\b)/g,'$1'), n=aiNorm(raw), l=aiLang(q);
+  if(/\b(bill|sale|bikri|invoice|report|excel|download|udhaar|baaki)\b/.test(n)) return null;
+  if(!(/\b(banana|banane|banani|bana|banao|make|making|produce|production|output|tayyar|manufacture|batch)\b/.test(n)||/(बना|उत्पादन|प्रोडक्शन)/.test(raw))) return null;
+  const nums=(n.match(/\b\d+(\.\d+)?\b/g)||[]).map(Number).filter(x=>x>0); if(!nums.length) return null;
+  const N=Math.max(...nums);
+  const ov=await MF.data(); if(!ov) return null;
+  const fs=ov.formulas.filter(f=>f.active);
+  if(!fs.length) return null;
+  const toks=n.split(' ').filter(w=>w.length>=3&&!AI_STOP.has(w)&&!/^\d/.test(w)).map(aiSkel).filter(Boolean);
+  const score=f=>{ const tw=aiNorm(f.title).split(' ').map(aiSkel).filter(x=>x.length>=2); return tw.reduce((a,w)=>a+(toks.some(t=>t===w||(t.length>=3&&w.length>=3&&(t.includes(w)||w.includes(t))))?1:0),0); };
+  const ranked=fs.map(f=>({f,s:score(f)})).sort((a,b)=>b.s-a.s);
+  let f=null;
+  if(ranked[0].s>0&&(ranked.length===1||ranked[0].s>ranked[1].s)) f=ranked[0].f; else if(fs.length===1) f=fs[0];
+  if(!f){
+    if(ranked[0].s>0) return null;
+    return {text:aiR(l,'Which product do you want to make? Say its name too. Your formulas: ','आप कौन सा प्रोडक्ट बनाना चाहते हैं? उसका नाम भी बोलें। आपके फ़ॉर्मूला: ','Aap kaunsa product banana chahte ho? Uska naam bhi bolo. Aapke formula: ')+fs.map(x=>x.title).join(', '),lang:l};
+  }
+  const out=+f.out_qty||0; if(!(out>0)) return null;
+  const batches=Math.max(1,Math.ceil(N/out-1e-9)), made=batches*out;
+  const codes=new Map(ov.codes.map(c=>[c.id,c]));
+  let total=0, unknown=false; const lines=[];
+  for(const i of f.inputs){
+    const c=codes.get(i.c); if(!c) continue;
+    const need=i.q*batches, have=+c.on_hand||0, short=Math.max(0,Math.round((need-have)*1e6)/1e6);
+    let ln='- '+c.code+': '+aiR(l,'need ','चाहिए ','chahiye ')+qtyFmt(need)+' '+c.unit+', '+aiR(l,'in stock ','स्टॉक में ','stock mein ')+qtyFmt(have);
+    if(short<=0) ln+=' ✓ '+aiR(l,'enough','काफ़ी है','kaafi hai');
+    else {
+      ln+=', '+aiR(l,'buy ','ख़रीदें ','kharidna hai ')+qtyFmt(short)+' '+c.unit;
+      const rates=aiRawRates(c.id,c.unit);
+      if(rates.length){ const b=rates[0]; total+=short*b.rate; ln+='\n  '+aiR(l,'Cheapest: ','सबसे सस्ता: ','Sabse sasta: ')+b.sup+' '+money(b.rate)+'/'+c.unit+' = '+money(short*b.rate);
+        if(rates.length>1) ln+='\n  '+aiR(l,'Others: ','बाकी: ','Baaki: ')+rates.slice(1,4).map(r=>r.sup+' '+money(r.rate)).join(', '); }
+      else { unknown=true; ln+='\n  '+aiR(l,'No purchase history for this yet, so no supplier to compare.','इसकी ख़रीद का इतिहास नहीं है, इसलिए सप्लायर की तुलना नहीं हो सकती।','Iski kharid ka history nahi hai, isliye supplier ki tulna nahi ho sakti.'); }
+    }
+    lines.push(ln);
+  }
+  const head=aiR(l,'To make '+qtyFmt(N)+' of '+f.title+': '+qtyFmt(batches)+' full batch(es) of '+qtyFmt(out)+' = '+qtyFmt(made)+' units.',
+    qtyFmt(N)+' '+f.title+' बनाने के लिए: '+qtyFmt(out)+' के '+qtyFmt(batches)+' पूरे बैच = '+qtyFmt(made)+' यूनिट।',
+    qtyFmt(N)+' '+f.title+' banane ke liye: '+qtyFmt(out)+' ke '+qtyFmt(batches)+' poore batch = '+qtyFmt(made)+' unit.');
+  const foot=(total>0?'\n'+aiR(l,'Estimated cost of the raw material you still need (cheapest supplier): ','जो कच्चा माल लेना बाकी है उसकी अनुमानित लागत (सबसे सस्ते सप्लायर से): ','Jo raw material lena baaki hai uski anumaani cost (sabse sasta supplier): ')+money(total)+(unknown?aiR(l,' (without the items that have no history)',' (बिना इतिहास वाले आइटम छोड़कर)',' (bina history wale item chhodkar)'):''):'')
+    +'\n'+aiR(l,'Based on your formula, current stock and the last rate of each supplier. Rates may have changed. I only tell you; I did not order or start anything.','आपके फ़ॉर्मूला, मौजूदा स्टॉक और हर सप्लायर के आख़िरी भाव पर आधारित। भाव बदल सकते हैं। मैंने सिर्फ़ बताया है; कुछ ऑर्डर या शुरू नहीं किया।','Aapke formula, maujooda stock aur har supplier ke aakhri bhaav par based. Bhaav badal sakte hain. Maine sirf bataya hai; kuch order ya shuru nahi kiya.');
+  return {text:head+'\n'+lines.join('\n')+foot,lang:l};
+}
 async function aiAnswer(text,kind){
+  if(mfrOwner()){ try{ const pl=await aiPlan(text); if(pl){ AIH.push({role:'user',text},{role:'assistant',text:pl.text}); return pl; } }catch(e){} }
   let loc=null;
   try{ loc=aiLocal(text); }catch(e){ const l=aiLang(text); loc={text:aiR(l,'Sorry, I could not do that. Please try again.','माफ़ कीजिए, यह नहीं हो पाया। फिर कोशिश करें।','Sorry, ye nahi ho paya. Phir try karo.'),lang:l}; }
   if(loc){ AIH.push({role:'user',text}); AIH.push({role:'assistant',text:loc.text}); return loc; }
@@ -4664,10 +4737,10 @@ function aiChips(){ return aiOwner()
 function aiBubble(m){ return `<div class="sb ${m.role==='user'?'me':'them'}"><div class="nt" style="white-space:pre-wrap">${aiFmt(m.text)}</div></div>`; }
 function aiFmt(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^[ \t]*[-*] /gm,'• ').replace(/\*/g,''); }
 function openAiChat(){
-  openModal(`<h3>${T('AI Assistant','AI असिस्टेंट','AI Assistant')}</h3>
+  openModal(`<h3 class="hh">${T('AI Assistant','AI असिस्टेंट','AI Assistant')}${helpChip('aichat')}</h3>
     <div class="suplist" id="aiList"></div>
     <div class="aichips" id="aiChips"></div>
-    <div class="scanbar"><input id="aiIn" type="text" autocomplete="off" maxlength="500" placeholder="${esc(T('Ask about sales, stock, GST, profit...','बिक्री, स्टॉक, GST, मुनाफ़ा पूछें...','Bikri, stock, GST, profit pucho...'))}"><button type="button" class="btn" id="aiSend">${T('Send','भेजें','Bhejo')}</button></div>
+    <div class="scanbar"><input id="aiIn" type="text" autocomplete="off" maxlength="500" placeholder="${esc(T('Ask about sales, stock, GST, profit...','बिक्री, स्टॉक, GST, मुनाफ़ा पूछें...','Bikri, stock, GST, profit pucho...'))}"><button type="button" class="btn line" id="aiMic" aria-label="${esc(T('Speak','बोलें','Bolo'))}">🎤</button><button type="button" class="btn" id="aiSend">${T('Send','भेजें','Bhejo')}</button></div>
     <div class="hint" id="aiNote">${T('Questions about your own sales, stock and dues are answered on your phone. For general business advice, only a short summary of your shop (no customer names or numbers) is sent to Google Gemini. Free limit: 10 AI answers per shop per day.','आपकी अपनी बिक्री, स्टॉक और बाकी के सवालों के जवाब आपके फ़ोन पर ही बनते हैं। सामान्य बिज़नेस सलाह के लिए आपकी दुकान का सिर्फ़ छोटा सारांश (बिना ग्राहक के नाम या नंबर के) Google Gemini को जाता है। मुफ़्त सीमा: हर दुकान को रोज़ 10 AI जवाब।','Aapke apne bikri, stock aur baaki ke sawal ka jawab aapke phone par hi banta hai. General business salah ke liye aapki dukaan ka sirf chhota summary (bina customer ke naam ya number ke) Google Gemini ko jaata hai. Free limit: har dukaan ko roz 10 AI jawab.')}</div>
     <button type="button" class="btn line" id="aiClose">${T('Close','बंद करें','Band karo')}</button>`);
   const list=$('#aiList');
@@ -4683,6 +4756,18 @@ function openAiChat(){
     if(r&&r.close) closeModal();
   };
   $('#aiSend').onclick=()=>send($('#aiIn').value);
+  // speak -> text. You talk, the AI answers in writing.
+  let aiSR=null;
+  if(!SR_API) $('#aiMic').hidden=true;
+  $('#aiMic').onclick=()=>{
+    if(aiSR){ try{ aiSR.stop(); }catch(e){} return; }
+    const r=new SR_API(); r.lang=LANG==='en'?'en-IN':'hi-IN'; r.interimResults=true; r.continuous=false; let txt='';
+    r.onresult=e=>{ txt=''; for(let i=0;i<e.results.length;i++) txt+=e.results[i][0].transcript; $('#aiIn').value=txt.slice(0,500); };
+    r.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed') toast(T('Microphone is blocked. Allow it in browser settings.','माइक्रोफ़ोन बंद है। ब्राउज़र सेटिंग में अनुमति दें।','Microphone band hai. Browser settings mein allow karo.')); else if(e.error==='no-speech') toast(T('Could not hear you. Try again.','आवाज़ सुनाई नहीं दी। फिर कोशिश करें।','Awaaz sunai nahi di. Phir try karo.')); };
+    r.onend=()=>{ aiSR=null; $('#aiMic').classList.remove('rec'); $('#aiMic').textContent='🎤'; if(txt.trim()&&!r._x) send(txt); };
+    try{ r.start(); aiSR=r; $('#aiMic').classList.add('rec'); $('#aiMic').textContent='⏹'; }catch(e){}
+  };
+  $('#aiClose').addEventListener('click',()=>{ if(aiSR){ aiSR._x=1; try{ aiSR.abort(); }catch(e){} } });
   $('#aiIn').addEventListener('keydown',e=>{ if(e.key==='Enter') send($('#aiIn').value); });
   $('#aiChips').addEventListener('click',e=>{ const b=e.target.closest('.chipbtn'); if(b) send(b.textContent); });
   $('#aiClose').onclick=()=>closeModal();
