@@ -587,5 +587,5 @@ const MF=(()=>{
   const preload=()=>{ (ov?Promise.resolve():load(true)).then(alertDot).catch(()=>{}); };
   async function ping(){ try{ await call('overview'); return true; }catch(e){ return e.message||'error'; } }
   function registerRaw(code,pre,onDone){ registerForm(code,onDone,false,pre,true); }
-  return {data:async()=>{ if(!ov) await load(true); return ov; },show,hide,ping,paintStock,lowCount:()=>lowCodes().length,onScan,registerRaw,afterScanClosed,probe,buyRaw,showStarted,errText:e=>msg(e),costReport,matchCodes,preload,_set:o=>{ ov=o; }};
+  return {data:async()=>{ if(!ov) await load(true); return ov; },startSets:async(fid,n)=>{ await call('start',{formula_id:fid,n:Math.floor(n),idem:uid()}); await refresh(); },addExpense:async e=>{ await call('expense_add',{kind:e.kind,title:'',base:e.amount,discount:0,gst_rate:0,gst_credit:false,scope:e.scope,date:new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})}); await refresh(); },show,hide,ping,paintStock,lowCount:()=>lowCodes().length,onScan,registerRaw,afterScanClosed,probe,buyRaw,showStarted,errText:e=>msg(e),costReport,matchCodes,preload,_set:o=>{ ov=o; }};
 })();

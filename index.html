@@ -138,6 +138,10 @@ a.btn{text-decoration:none;display:inline-block}
 .banner{background:var(--warn-tint);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 
 .subseg{display:flex;gap:6px}
+.apc .aph{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;padding:2px 0;min-height:32px}
+.apc .aph b{font-size:16px}.apc .chev{color:var(--muted);transition:transform .15s}.apc.open .chev{transform:rotate(180deg)}
+.apc .apb{margin-top:8px}
+.aiact{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}.aispk{background:none;border:0;color:var(--muted);font-size:13px;padding:4px 0;cursor:pointer}.aispk.on{color:var(--accent)}
 .subseg.wrap{flex-wrap:wrap}.subseg.wrap button{flex:1 1 30%}
 h3.sub,.sheet h3.sub{margin:14px 0 4px;font:600 12px var(--f-body,inherit);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .subseg button{flex:1 1 0;padding:9px 6px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-weight:500;color:var(--muted)}
@@ -897,7 +901,7 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-12-03.2';
+const APP_V='2026-12-03.3';
 let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
@@ -2571,7 +2575,8 @@ const HELP={
   ['Ask about your own shop: sales, stock, dues, profit, GST. These answers come straight from your data and are exact.','अपनी दुकान के बारे में पूछें: बिक्री, स्टॉक, उधार, मुनाफ़ा, GST। ये जवाब सीधे आपके डेटा से आते हैं और सही होते हैं।','Apni dukaan ke baare mein pucho: bikri, stock, udhaar, profit, GST. Ye jawab seedhe aapke data se aate hain aur sahi hote hain.'],
   ['Tap the microphone and speak. Your words become text and the AI answers in writing. Hindi and English both work.','माइक्रोफ़ोन दबाकर बोलें। आपकी बात टेक्स्ट बन जाती है और AI लिखकर जवाब देता है। हिंदी और English दोनों चलते हैं।','Microphone dabake bolo. Aapki baat text ban jaati hai aur AI likh kar jawab deta hai. Hindi aur English dono chalte hain.'],
   ['Manufacturers: say for example "I want to make 5000 Soap". It tells how much raw material is needed, what is in stock, what to buy and which supplier gave the lowest rate.','मैन्युफ़ैक्चरर: जैसे बोलें "5000 साबुन बनाना है"। यह बताता है कितना कच्चा माल चाहिए, स्टॉक में कितना है, क्या ख़रीदना है और किस सप्लायर ने सबसे कम भाव दिया।','Manufacturer: jaise bolo "5000 Soap banana hai". Ye batata hai kitna raw material chahiye, stock mein kitna hai, kya kharidna hai aur kis supplier ne sabse kam bhaav diya.'],
-  ['The AI only tells and opens screens. It does not buy, sell, delete or change anything by itself. You do the action.','AI सिर्फ़ बताता है और स्क्रीन खोलता है। वह ख़ुद कुछ ख़रीदता, बेचता, हटाता या बदलता नहीं। काम आप करते हैं।','AI sirf batata hai aur screen kholta hai. Wo khud kuch kharidta, bechta, hatata ya badalta nahi. Kaam aap karte ho.'],
+  ['The AI can also do work, but only after you tap its button: start production when raw material is enough, or save an expense, for example "rent 20000 add karo". Nothing is saved or started before you tap.','AI काम भी कर सकता है, पर आपके बटन दबाने के बाद ही: कच्चा माल काफ़ी हो तो प्रोडक्शन शुरू करना, या ख़र्चा सेव करना, जैसे "rent 20000 add karo"। बटन दबाए बिना कुछ सेव या शुरू नहीं होता।','AI kaam bhi kar sakta hai, par aapke button dabane ke baad hi: raw material kaafi ho to production shuru karna, ya kharcha save karna, jaise "rent 20000 add karo". Button dabaye bina kuch save ya shuru nahi hota.'],
+  ['Tap Listen under an answer to hear it spoken. There is a daily limit on voice answers. Reading the text is always free.','जवाब के नीचे सुनें दबाएँ, AI उसे बोलकर सुनाएगा। आवाज़ के जवाबों की रोज़ की सीमा है। लिखा हुआ पढ़ना हमेशा मुफ़्त है।','Jawab ke neeche Suno dabao, AI use bolkar sunayega. Awaaz ke jawabon ki roz ki limit hai. Likha hua padhna hamesha free hai.'],
   ['Need a person? Use the Support tab. The AI answers first. If it cannot solve the problem, you get a note that it will be solved within 5-6 hours.','इंसान से बात करनी है? Support टैब इस्तेमाल करें। पहले AI जवाब देता है। हल न हो तो मैसेज मिलता है कि 5-6 घंटे में समस्या हल होगी।','Insaan se baat karni hai? Support tab use karo. Pehle AI jawab deta hai. Hal na ho to message milta hai ki 5-6 ghante mein problem solve hogi.']]},
  newitem:{t:['New item','नया आइटम','Naya item'],p:[
   ['Type the item name. Scan or type the barcode: a known barcode fills the name by itself. Leave the barcode empty for loose items.','आइटम का नाम लिखें। बारकोड स्कैन करें या लिखें: जाना-पहचाना बारकोड नाम अपने-आप भर देता है। खुले सामान के लिए बारकोड ख़ाली छोड़ें।','Item ka naam likho. Barcode scan karo ya likho: jaana-pehchana barcode naam apne aap bhar deta hai. Khule saaman ke liye barcode khaali chhodo.'],
@@ -3967,7 +3972,7 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) subRefre
 /* ----- admin: payment verification ----- */
 const ADM_STATUS=p=>p.status==='approved'?['Approved','ok']:p.status==='rejected'?['Rejected','late']:p.ocr_status==='passed'?['OCR Checks Passed','ok']:p.ocr_status==='failed'?['OCR Checks Failed','late']:['Pending Review',''];
 const FLAGTXT={time_outside_window:'Screenshot time is outside the 10-minute window',time_not_read:'Time not read from screenshot',amount_not_matched:'Amount not matched',date_not_read:'Date not read',date_in_future:'Date in future',date_too_old:'Date too old',utr_mismatch:'Typed UTR differs from screenshot',utr_not_read:'UTR not read from screenshot',receiver_not_matched:'Receiver not matched',success_not_seen:'Success status not seen'};
-let admPayAll=false, admPayData=[];
+let admPayAll=false, admPayData=[]; const admOpen=new Set();
 async function loadAdminPay(){
   const box=$('#admPay'); if(!box) return;
   const [p,l,st]=await Promise.all([sb.rpc('admin_sub_payments'),sb.rpc('admin_sub_list'),sb.rpc('admin_get_settings')]);
@@ -3981,8 +3986,11 @@ async function loadAdminPay(){
   box.innerHTML=rows.length?rows.map(x=>{
     const [lab,cls]=ADM_STATUS(x), o=x.ocr||{};
     const fl=(x.flags||[]).map(f=>`<span class="chip late">${esc(FLAGTXT[f]||f)}</span>`).join(' ');
-    return `<div class="apc" data-pid="${esc(x.id)}" data-biz="${esc(x.business_id)}">
-      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(x.store)}</b><div class="hint">${esc(x.email)}</div></div><div><span class="chip ${cls}">${lab}</span>${x.paused?' <span class="chip late">Account Paused</span>':''}</div></div>
+    const open=admOpen.has(x.id);
+    return `<div class="apc${open?' open':''}" data-pid="${esc(x.id)}" data-biz="${esc(x.business_id)}">
+      <div class="aph" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(x.store)}</b><span class="chev" aria-hidden="true">▾</span></div>
+      <div class="apb"${open?'':' hidden'}>
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div class="hint">${esc(x.email)}</div><div><span class="chip ${cls}">${lab}</span>${x.paused?' <span class="chip late">Account Paused</span>':''}</div></div>
       <div class="tiles"><div class="tile"><small>Amount</small><b class="num">${inr(x.amount)}</b></div>${x.utr?`<div class="tile"><small>UTR</small><b class="num nt" style="font-size:15px">${esc(x.utr)}</b></div>`:''}</div>
       <div class="hint">Period ${esc(subDate(x.period_start))} to ${esc(subDate(x.period_end))} · Paid on ${esc(x.txn_at?istStamp(x.txn_at):'not read')} · Submitted ${esc(istStamp(x.submitted_at))}</div>
       ${urls[x.file_path]?`<a href="${esc(urls[x.file_path])}" target="_blank" rel="noopener"><img src="${esc(urls[x.file_path])}" alt="Payment screenshot" loading="lazy"></a>`:'<div class="hint">Screenshot preview not available</div>'}
@@ -3990,7 +3998,7 @@ async function loadAdminPay(){
       <details><summary class="hint">OCR details</summary><div class="hint">Amount read: ${esc(o.amount||'-')} · Receiver ${o.receiver_ok?'matched':'not matched'} · Status ${o.success?'success seen':'not seen'} </div><pre class="ocrtxt nt">${esc(x.ocr_text||'')}</pre></details>
       <div class="hint">${x.reviewed_at?'Reviewed by '+esc(x.reviewed_by||'admin')+' on '+esc(istStamp(x.reviewed_at)):x.checked_at?'Checked by '+esc(x.checked_by||'admin')+' on '+esc(istStamp(x.checked_at)):'Not reviewed yet'}${x.note?' · '+esc(x.note):''}</div>
       <div class="row" style="flex-wrap:wrap"><button class="btn sm" data-ap="approve">Approve Payment</button><button class="btn sm danger" data-ap="reject">Reject Payment</button><button class="btn sm line" data-ap="check">Mark checked</button>
-      <button class="btn sm line" data-ap="${x.paused?'restore':'pause'}">${x.paused?'Restore Account':'Pause Account'}</button></div></div>`; }).join(''):'<div class="empty">Koi payment submission nahi.</div>';
+      <button class="btn sm line" data-ap="${x.paused?'restore':'pause'}">${x.paused?'Restore Account':'Pause Account'}</button></div></div></div>`; }).join(''):'<div class="empty">Koi payment submission nahi.</div>';
   const subs=l.data||[];
   $('#admSubs').innerHTML=subs.length?subs.map(x=>`<div class="bill" data-biz="${esc(x.business_id)}"><div><b>${esc(x.store)}</b> ${x.paused?'<span class="chip late">Paused</span>':x.blocked?'<span class="chip late">Expired</span>':'<span class="chip ok">Active</span>'}${x.pending?' <span class="chip">Review pending</span>':''}<div class="hint">${esc(x.email)} · ${esc(x.btype||'')} · trial ${x.trial_days||7} days, ends ${esc(subDate(x.trial_end))} · access till ${esc(subDate(x.covered))}</div>
     <div class="row" style="margin-top:6px"><label class="f" style="flex:0 0 110px">Trial days<input type="number" min="1" max="365" class="trialin" value="${x.trial_days||7}"></label><button class="btn sm line" data-ap="trial" style="align-self:flex-end">Set</button></div></div>
@@ -4003,6 +4011,8 @@ document.addEventListener('click',async e=>{
     kv.admin_mfa_required=$('#admMfaReq').value;
     for(const [k,v] of Object.entries(kv)){ if(k.indexOf('sub_price')===0&&!v) continue; const r=await sb.rpc('admin_set_setting',{p_key:k,p_val:v}); if(r.error){ toast(niceErr(r.error.message)); return; } }
     toast('Settings saved'); return; }
+  const ph=e.target.closest('#admPay .aph'); if(ph){ const c=ph.closest('.apc'), id=c.dataset.pid, o=!admOpen.has(id); if(o) admOpen.add(id); else admOpen.delete(id);
+    c.classList.toggle('open',o); ph.setAttribute('aria-expanded',String(o)); c.querySelector('.apb').hidden=!o; return; }
   const pa=e.target.closest('#admPayAll button'); if(pa){ admPayAll=pa.dataset.v==='all'; loadAdminPay(); return; }
   const b=e.target.closest('#admPay [data-ap],#admSubs [data-ap]'); if(!b) return;
   const card=b.closest('[data-pid],[data-biz]'), pid=card.dataset.pid, biz=card.dataset.biz, a=b.dataset.ap;
@@ -4736,10 +4746,34 @@ async function aiPlan(q){
     qtyFmt(N)+' '+f.title+' banane ke liye: '+qtyFmt(out)+' ke '+qtyFmt(batches)+' poore batch = '+qtyFmt(made)+' unit.');
   const foot=(total>0?'\n'+aiR(l,'Estimated cost of the raw material you still need (cheapest supplier): ','जो कच्चा माल लेना बाकी है उसकी अनुमानित लागत (सबसे सस्ते सप्लायर से): ','Jo raw material lena baaki hai uski anumaani cost (sabse sasta supplier): ')+money(total)+(unknown?aiR(l,' (without the items that have no history)',' (बिना इतिहास वाले आइटम छोड़कर)',' (bina history wale item chhodkar)'):''):'')
     +'\n'+aiR(l,'Based on your formula, current stock and the last rate of each supplier. Rates may have changed. I only tell you; I did not order or start anything.','आपके फ़ॉर्मूला, मौजूदा स्टॉक और हर सप्लायर के आख़िरी भाव पर आधारित। भाव बदल सकते हैं। मैंने सिर्फ़ बताया है; कुछ ऑर्डर या शुरू नहीं किया।','Aapke formula, maujooda stock aur har supplier ke aakhri bhaav par based. Bhaav badal sakte hain. Maine sirf bataya hai; kuch order ya shuru nahi kiya.');
-  return {text:head+'\n'+lines.join('\n')+foot,lang:l};
+  const acts=[];
+  const nShort=f.inputs.filter(i=>{ const c=codes.get(i.c); return c&&(i.q*batches-(+c.on_hand||0))>1e-9; }).length;
+  if(nShort===0){
+    const nm=qtyFmt(batches);
+    acts.push({label:aiR(l,'Yes, start '+nm+' set(s) now','हाँ, अभी '+nm+' सेट शुरू करें','Haan, abhi '+nm+' set shuru karo'),
+      run:async()=>{ await MF.startSets(f.id,batches); return {text:aiR(l,'Done. Production started for '+qtyFmt(made)+' units of '+f.title+'. Raw material has been used from stock. Track it in Make > Production.','हो गया। '+f.title+' की '+qtyFmt(made)+' यूनिट का प्रोडक्शन शुरू हो गया। कच्चा माल स्टॉक से कट गया है। Make > Production में देखें।','Ho gaya. '+f.title+' ki '+qtyFmt(made)+' unit ka production shuru ho gaya. Raw material stock se kat gaya hai. Make > Production mein dekho.')}; }});
+  }
+  const ask=nShort===0?'\n'+aiR(l,'Raw material is enough. Tap the button below if you want me to start it. Nothing starts until you tap.','कच्चा माल काफ़ी है। शुरू करवाना हो तो नीचे का बटन दबाएँ। आपके दबाए बिना कुछ शुरू नहीं होगा।','Raw material kaafi hai. Shuru karwana ho to neeche ka button dabao. Aapke dabaye bina kuch shuru nahi hoga.'):'';
+  return {text:head+'\n'+lines.join('\n')+foot+ask,lang:l,acts};
+}
+/* ----- expense by voice or text: "rent 20000 add karo" -> a confirm button; nothing is saved until you tap it ----- */
+function aiExpense(q){
+  if(!mfrOwner()) return null;
+  const raw=String(q||'').replace(/(\d),(?=\d{3}\b)/g,'$1'), n=aiNorm(raw), l=aiLang(q);
+  if(!(/\b(expense|expenses|kharcha|kharch|kharcha|add|joddo|jodo|daalo|likho|record)\b/.test(n)||/(खर्च|खर्चा|जोड़|जोड)/.test(raw))) return null;
+  const KW=[['rent',/\b(rent|kiraya|kiraaya)\b|किराया/],['electricity',/\b(electricity|bijli|light bill|current bill)\b|बिजली/],['labour',/\b(labour|labor|mazdoor|majdoor|salary|wages|tankhwah|pagar)\b|मज़?दूर|तनख़?्वाह|वेतन/],
+    ['transport',/\b(transport|bhada|freight|delivery|gaadi)\b|ट्रांसपोर्ट|भाड़ा/],['packaging',/\b(packaging|packing|carton|label)\b|पैकिंग|पैकेजिंग/],['maintenance',/\b(maintenance|repair|repairing|marammat|service)\b|मरम्मत/]];
+  const hit=KW.find(k=>k[1].test(n)||k[1].test(raw)); if(!hit) return null;
+  const nums=(n.match(/\b\d+(\.\d+)?\b/g)||[]).map(Number).filter(x=>x>0); if(!nums.length) return null;
+  const amt=Math.max(...nums), kind=hit[0], recOnly=/(record only|sirf record|only record|not in cost|cost mein mat|cost me mat|per unit cost mein nahi|सिर्फ़ रिकॉर्ड|सिर्फ रिकॉर्ड)/i.test(raw);
+  const NM={rent:['Rent','किराया','Kiraya'],electricity:['Electricity','बिजली','Bijli'],labour:['Labour','मज़दूरी','Mazdoori'],transport:['Transport','ट्रांसपोर्ट','Transport'],packaging:['Packaging','पैकिंग','Packing'],maintenance:['Maintenance','मरम्मत','Marammat']}[kind];
+  const nm=aiR(l,...NM), scope=recOnly?'record':'monthly';
+  const how=recOnly?aiR(l,'kept as a record only, not added to the cost per unit','सिर्फ़ रिकॉर्ड, प्रति यूनिट लागत में नहीं जुड़ेगा','sirf record, per unit cost mein nahi judega'):aiR(l,'counted as a monthly cost, shared by all units made this month','मासिक ख़र्चा, इस महीने बने सभी यूनिट में बँटेगा','monthly kharcha, is mahine bane saare unit mein bantega');
+  return {text:aiR(l,'Add expense: '+nm+' '+money(amt)+', dated today, '+how+'. Tap the button to save. You can add invoice number, GST and discount later in Make > Expenses.','ख़र्चा जोड़ें: '+nm+' '+money(amt)+', आज की तारीख़, '+how+'। सेव करने के लिए बटन दबाएँ। इनवॉइस नंबर, GST और डिस्काउंट बाद में Make > Expenses में भर सकते हैं।','Kharcha jodein: '+nm+' '+money(amt)+', aaj ki date, '+how+'. Save karne ke liye button dabao. Invoice number, GST aur discount baad mein Make > Expenses mein bhar sakte ho.'),lang:l,
+    acts:[{label:aiR(l,'Yes, save this expense','हाँ, यह ख़र्चा सेव करें','Haan, ye kharcha save karo'),run:async()=>{ await MF.addExpense({kind,amount:amt,scope}); return {text:aiR(l,'Saved: '+nm+' '+money(amt)+'. See it in Make > Expenses.','सेव हो गया: '+nm+' '+money(amt)+'। Make > Expenses में देखें।','Save ho gaya: '+nm+' '+money(amt)+'. Make > Expenses mein dekho.')}; }}]};
 }
 async function aiAnswer(text,kind){
-  if(mfrOwner()){ try{ const pl=await aiPlan(text); if(pl){ AIH.push({role:'user',text},{role:'assistant',text:pl.text}); return pl; } }catch(e){} }
+  if(mfrOwner()){ try{ const pl=(await aiPlan(text))||aiExpense(text); if(pl){ AIH.push({role:'user',text},{role:'assistant',text:pl.text,acts:pl.acts}); return pl; } }catch(e){} }
   let loc=null;
   try{ loc=aiLocal(text); }catch(e){ const l=aiLang(text); loc={text:aiR(l,'Sorry, I could not do that. Please try again.','माफ़ कीजिए, यह नहीं हो पाया। फिर कोशिश करें।','Sorry, ye nahi ho paya. Phir try karo.'),lang:l}; }
   if(loc){ AIH.push({role:'user',text}); AIH.push({role:'assistant',text:loc.text}); return loc; }
@@ -4751,7 +4785,44 @@ async function aiAnswer(text,kind){
 function aiChips(){ return aiOwner()
   ? [T("Today's sales","आज की बिक्री","Aaj ki bikri"),T('Low stock list','कम स्टॉक की लिस्ट','Kam stock ki list'),T('Who owes me money?','किसका बाकी है?','Kisko udhaar dena hai?'),T('How can I increase profit?','मुनाफ़ा कैसे बढ़ाऊँ?','Profit kaise badhaun?'),T('What is GST?','GST क्या है?','GST kya hai?')]
   : [T('Low stock list','कम स्टॉक की लिस्ट','Kam stock ki list'),T('How do I use this app?','इस ऐप को कैसे चलाऊँ?','Is app ko kaise chalaun?')]; }
-function aiBubble(m){ return `<div class="sb ${m.role==='user'?'me':'them'}"><div class="nt" style="white-space:pre-wrap">${aiFmt(m.text)}</div></div>`; }
+/* ----- the AI speaks its answer (Gemini voice, made on the server; only the answer text is sent, nothing about customers) ----- */
+let aiAudio=null, aiAudioBtn=null; const aiAudioCache=new Map();
+function aiWav(b64){
+  const bin=atob(b64), n=bin.length, u=new Uint8Array(n); for(let i=0;i<n;i++) u[i]=bin.charCodeAt(i);
+  if(n>4&&bin.slice(0,4)==='RIFF') return new Blob([u],{type:'audio/wav'});
+  const h=new DataView(new ArrayBuffer(44)), w=(o,t)=>{ for(let i=0;i<t.length;i++) h.setUint8(o+i,t.charCodeAt(i)); };
+  w(0,'RIFF'); h.setUint32(4,36+n,true); w(8,'WAVE'); w(12,'fmt '); h.setUint32(16,16,true); h.setUint16(20,1,true); h.setUint16(22,1,true); h.setUint32(24,24000,true); h.setUint32(28,48000,true); h.setUint16(32,2,true); h.setUint16(34,16,true); w(36,'data'); h.setUint32(40,n,true);
+  return new Blob([h.buffer,u],{type:'audio/wav'});
+}
+function aiSpeakText(t){
+  let x=String(t||'').replace(/\*\*/g,'').replace(/[*_#`]/g,'').replace(/^[ \t]*[-•] /gm,'').replace(/\n+/g,'. ');
+  const rs=LANG==='hi'?' रुपये':LANG==='hl'?' rupaye':' rupees';
+  x=x.replace(/₹\s?([\d,]+(?:\.\d+)?)/g,(m,a)=>a.replace(/,/g,'')+rs).replace(/\bkg\b/g,LANG==='en'?'kilograms':'kilo');
+  return x.slice(0,700);
+}
+async function aiSpeak(btn,m){
+  if(!m) return;
+  if(aiAudio){ try{ aiAudio.pause(); }catch(e){} aiAudio=null; if(aiAudioBtn){ aiAudioBtn.classList.remove('on'); aiAudioBtn.textContent='🔊 '+T('Listen','सुनें','Suno'); } const same=aiAudioBtn===btn; aiAudioBtn=null; if(same) return; }
+  const text=aiSpeakText(m.text); if(!text) return;
+  btn.textContent='… '+T('Preparing voice','आवाज़ बन रही है','Awaaz ban rahi hai');
+  try{
+    let url=aiAudioCache.get(LANG+'|'+text);
+    if(!url){
+      let r=await sb.functions.invoke('ai-chat',{body:{kind:'speak',lang:LANG,text}});
+      if(r.error&&AIFN==='AI-Chat'){ const r2=await sb.functions.invoke('AI-Chat',{body:{kind:'speak',lang:LANG,text}}); if(!r2.error) r=r2; }
+      const d=r.data; if(r.error||!d||!d.audio){ let em=''; try{ em=r.error&&r.error.context&&(await r.error.context.json()).error; }catch(e){}
+        throw new Error(em==='limit'?T('Voice limit for today is over. Reading the text is still free.','आज की आवाज़ की सीमा पूरी हो गई। लिखा हुआ पढ़ना जारी रहेगा।','Aaj ki awaaz ki limit poori ho gayi. Likha hua padhna chalu hai.'):T('Voice is not available right now.','अभी आवाज़ उपलब्ध नहीं है।','Abhi awaaz available nahi hai.')); }
+      url=URL.createObjectURL(aiWav(d.audio)); aiAudioCache.set(LANG+'|'+text,url);
+    }
+    aiAudio=new Audio(url); aiAudioBtn=btn; btn.classList.add('on'); btn.textContent='⏹ '+T('Stop','रोकें','Roko');
+    aiAudio.onended=()=>{ btn.classList.remove('on'); btn.textContent='🔊 '+T('Listen','सुनें','Suno'); aiAudio=null; aiAudioBtn=null; };
+    await aiAudio.play();
+  }catch(x){ btn.classList.remove('on'); btn.textContent='🔊 '+T('Listen','सुनें','Suno'); aiAudio=null; aiAudioBtn=null; toast(String(x.message||x)); }
+}
+function aiBubble(m,i){ const last=i===AIH.length-1;
+  return `<div class="sb ${m.role==='user'?'me':'them'}"><div class="nt" style="white-space:pre-wrap">${aiFmt(m.text)}</div>`
+   +(m.role!=='user'&&!m.err&&m.text&&i!=null?`<button type="button" class="aispk" data-spk="${i}" aria-label="${esc(T('Listen','सुनें','Suno'))}">🔊 ${T('Listen','सुनें','Suno')}</button>`:'')
+   +(last&&m.acts&&m.acts.length?`<div class="aiact">${m.acts.map((a,k)=>`<button type="button" class="btn sm" data-act="${k}">${esc(a.label)}</button>`).join('')}</div>`:'')+`</div>`; }
 function aiFmt(t){ return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^[ \t]*[-*] /gm,'• ').replace(/\*/g,''); }
 function openAiChat(){
   openModal(`<h3 class="hh">${T('AI Assistant','AI असिस्टेंट','AI Assistant')}${helpChip('aichat')}</h3>
@@ -4761,7 +4832,7 @@ function openAiChat(){
     <div class="hint" id="aiNote">${T('Questions about your own sales, stock and dues are answered on your phone. For general business advice, only a short summary of your shop (no customer names or numbers) is sent to Google Gemini. Free limit: 10 AI answers per shop per day.','आपकी अपनी बिक्री, स्टॉक और बाकी के सवालों के जवाब आपके फ़ोन पर ही बनते हैं। सामान्य बिज़नेस सलाह के लिए आपकी दुकान का सिर्फ़ छोटा सारांश (बिना ग्राहक के नाम या नंबर के) Google Gemini को जाता है। मुफ़्त सीमा: हर दुकान को रोज़ 10 AI जवाब।','Aapke apne bikri, stock aur baaki ke sawal ka jawab aapke phone par hi banta hai. General business salah ke liye aapki dukaan ka sirf chhota summary (bina customer ke naam ya number ke) Google Gemini ko jaata hai. Free limit: har dukaan ko roz 10 AI jawab.')}</div>
     <button type="button" class="btn line" id="aiClose">${T('Close','बंद करें','Band karo')}</button>`);
   const list=$('#aiList');
-  const paint=()=>{ list.innerHTML=(AIH.length?AIH:[{role:'assistant',text:T('Hello! Ask me about your shop: sales, stock, dues, profit, GST or how to grow. Tap the mic to speak. Manufacturers can say: I want to make 5000 units.','नमस्ते! अपनी दुकान के बारे में पूछिए: बिक्री, स्टॉक, बाकी, मुनाफ़ा, GST या दुकान कैसे बढ़ाएँ।','Namaste! Apni dukaan ke baare mein pucho: bikri, stock, baaki, profit, GST ya dukaan kaise badhaye.')}]).map(aiBubble).join(''); list.scrollTop=list.scrollHeight; };
+  const paint=()=>{ list.innerHTML=(AIH.length?AIH:[{role:'assistant',text:T('Hello! Ask me about your shop: sales, stock, dues, profit, GST or how to grow. Tap the mic to speak. Manufacturers can say: I want to make 5000 units.','नमस्ते! अपनी दुकान के बारे में पूछिए: बिक्री, स्टॉक, बाकी, मुनाफ़ा, GST या दुकान कैसे बढ़ाएँ। माइक दबाकर बोल सकते हैं। मैन्युफ़ैक्चरर बोल सकते हैं: 5000 यूनिट बनाना है।','Namaste! Apni dukaan ke baare mein pucho: bikri, stock, baaki, profit, GST ya dukaan kaise badhaye. Mic dabake bol sakte ho. Manufacturer bol sakte hain: 5000 unit banana hai.')}]).map((m,i)=>aiBubble(m,AIH.length?i:null)).join(''); list.scrollTop=list.scrollHeight; };
   paint();
   $('#aiChips').innerHTML=aiChips().map(c=>`<button type="button" class="chipbtn nt">${esc(c)}</button>`).join('');
   let busy=false;
@@ -4773,6 +4844,13 @@ function openAiChat(){
     if(r&&r.close) closeModal();
   };
   $('#aiSend').onclick=()=>send($('#aiIn').value);
+  list.addEventListener('click',async e=>{
+    const sp=e.target.closest('[data-spk]'); if(sp){ aiSpeak(sp,AIH[+sp.dataset.spk]); return; }
+    const ab=e.target.closest('[data-act]'); if(!ab) return; const m=AIH[AIH.length-1]; const a=m&&m.acts&&m.acts[+ab.dataset.act]; if(!a||busy) return;
+    busy=true; ab.disabled=true; const acts=m.acts; delete m.acts; let out;
+    try{ out=await a.run(); }catch(x){ out={text:aiR(aiLang(''),'That did not work: ','यह नहीं हो पाया: ','Ye nahi ho paya: ')+niceErr(String((x&&x.message)||x))}; }
+    busy=false; AIH.push({role:'assistant',text:out&&out.text?out.text:String(out||'')}); paint();
+  });
   // speak -> text. You talk, the AI answers in writing.
   let aiSR=null;
   if(!SR_API) $('#aiMic').hidden=true;
@@ -4784,7 +4862,7 @@ function openAiChat(){
     r.onend=()=>{ aiSR=null; $('#aiMic').classList.remove('rec'); $('#aiMic').textContent='🎤'; if(txt.trim()&&!r._x) send(txt); };
     try{ r.start(); aiSR=r; $('#aiMic').classList.add('rec'); $('#aiMic').textContent='⏹'; }catch(e){}
   };
-  $('#aiClose').addEventListener('click',()=>{ if(aiSR){ aiSR._x=1; try{ aiSR.abort(); }catch(e){} } });
+  $('#aiClose').addEventListener('click',()=>{ if(aiAudio){ try{ aiAudio.pause(); }catch(e){} aiAudio=null; } if(aiSR){ aiSR._x=1; try{ aiSR.abort(); }catch(e){} } });
   $('#aiIn').addEventListener('keydown',e=>{ if(e.key==='Enter') send($('#aiIn').value); });
   $('#aiChips').addEventListener('click',e=>{ const b=e.target.closest('.chipbtn'); if(b) send(b.textContent); });
   $('#aiClose').onclick=()=>closeModal();
