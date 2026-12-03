@@ -50,6 +50,7 @@ button{cursor:pointer}
   padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
 .nav button{background:none;border:0;border-radius:8px;padding:8px 2px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:11px;font-weight:500}
 .nav button b{font-family:var(--f-head);font-size:12px;font-weight:700;color:inherit}
+.nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav button[aria-selected="true"]{background:var(--tint);color:var(--accent)}
 main{padding:10px 0 96px;display:flex;flex-direction:column;gap:14px;min-width:0}
 @media (min-width:820px){
@@ -311,7 +312,7 @@ body{background-color:var(--bg);background-image:radial-gradient(640px 300px at 
 .tile::before{background:linear-gradient(180deg,var(--btn-a),var(--btn-b));opacity:1}
 input:not([type=radio]):not([type=checkbox]),select,textarea{background:color-mix(in srgb,var(--bg) 78%,#000);border:1px solid var(--line)}
 input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);outline:0}
-textarea{border-radius:10px;padding:10px 12px;color:var(--ink);width:100%;font:inherit}
+textarea{border-radius:10px;padding:10px 12px;color:var(--ink);width:100%;font:inherit;resize:none}
 .btn{background:linear-gradient(135deg,var(--btn-a),var(--btn-b));color:#fff;border:1px solid color-mix(in srgb,var(--btn-a) 55%,#fff 25%);border-radius:12px;letter-spacing:.01em;
   box-shadow:0 8px 18px -8px color-mix(in srgb,var(--btn-b) 90%,transparent),inset 0 1px 0 rgba(255,255,255,.25);text-shadow:0 1px 0 rgba(0,0,0,.18)}
 .btn:hover{filter:brightness(1.08)}
@@ -658,7 +659,11 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
           <button type="button" data-v="low" aria-pressed="false">Low stock</button>
           <button type="button" data-v="out" aria-pressed="false">Out of stock</button>
         </div>
-        <div class="row" style="align-items:center"><h2 id="stockHead" style="margin:0;flex:1 1 auto"></h2><button type="button" class="btn sm ghost" id="stockXls" style="flex:0 0 auto">Download list</button></div>
+        <div class="subseg" id="stockSeg2" role="group" aria-label="Factory stock" hidden style="margin-top:8px">
+          <button type="button" data-p="raw" aria-pressed="false">Raw material</button>
+          <button type="button" data-p="wip" aria-pressed="false">Work in progress</button>
+        </div>
+        <div class="row" id="stockHeadRow" style="align-items:center"><h2 id="stockHead" style="margin:0;flex:1 1 auto"></h2><button type="button" class="btn sm ghost" id="stockXls" style="flex:0 0 auto">Download list</button></div>
         <div id="stockList"></div>
         <button type="button" class="btn line" id="stockMore" hidden>Show more</button>
       </div>
@@ -892,7 +897,7 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-12-03.1';
+const APP_V='2026-12-03.2';
 let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
@@ -1892,10 +1897,21 @@ function renderStock(){
       <div><div class="pqty num ${cls}">${qtyFmt(r.qty)} <small>${esc(p.unit||'pcs')}</small></div><div class="pval num owner-only">${money(r2(r.value))}</div></div>
       <div class="pbtns"><button class="btn sm ghost" data-pc="${esc(p.id)}">Count stock</button><button class="btn sm line owner-only" data-pe="${esc(p.id)}">Edit</button><button class="btn sm line owner-only" data-pp="${esc(p.id)}">Prices</button></div></div>`;
   }).join('') : `<div class="empty">${rows.length?'No item matches.':'No items yet. Tap Add item or scan a barcode.'}</div>`;
-  if(curTab==='stock'&&mfrOwner()) MF.paintStock($('#mfStockBox'));
+  stockPaneShow();
 }
-$('#stockSeg').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(!b) return; stockFilter=b.dataset.v; stockLimit=60;
-  $$('#stockSeg [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); renderStock(); });
+let stockPane='items';
+function stockPaneShow(){
+  const f=stockPane==='items', mf=mfrOwner();
+  $('#stockSeg2').hidden=!mf; if(!mf) stockPane='items';
+  const items=stockPane==='items'||!mf;
+  $('#stockHeadRow').hidden=!items; $('#stockList').hidden=!items; if(!items) $('#stockMore').hidden=true;
+  $('#mfStockBox').hidden=items;
+  $$('#stockSeg [data-v]').forEach(x=>x.setAttribute('aria-pressed',String(items&&x.dataset.v===stockFilter)));
+  $$('#stockSeg2 [data-p]').forEach(x=>x.setAttribute('aria-pressed',String(!items&&x.dataset.p===stockPane)));
+  if(mf&&!items) MF.paintStock($('#mfStockBox'),false,stockPane);
+}
+$('#stockSeg').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(!b) return; stockFilter=b.dataset.v; stockLimit=60; stockPane='items'; stockPaneShow(); renderStock(); });
+$('#stockSeg2').addEventListener('click',e=>{ const b=e.target.closest('[data-p]'); if(!b) return; stockPane=b.dataset.p; stockPaneShow(); });
 $('#stockMore').onclick=()=>{ stockLimit+=60; renderStock(); };
 $('#stockXls').onclick=()=>{
   if(!window.XLSX){ toast('Excel tool did not load. Check the internet and reload.'); return; }
@@ -2932,7 +2948,7 @@ function showTab(name){
   curTab=name;
   $$('.nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===name)));
   $$('.tab').forEach(t=>t.hidden = t.id!=='tab-'+name);
-  scrollTo(0,0); if(name==='purchase'&&mfrOwner()) MF.preload(); if(name==='stock'&&mfrOwner()) MF.paintStock($('#mfStockBox'),true); if(name==='today') setRep(repView); if(name==='setup' && typeof renderSetup==='function') renderSetup(); if(name==='saathi') renderSaathi();
+  scrollTo(0,0); if(name==='purchase'&&mfrOwner()) MF.preload(); if(name==='stock'&&mfrOwner()){ stockPaneShow(); if(stockPane!=='items') MF.paintStock($('#mfStockBox'),true,stockPane); } if(name==='today') setRep(repView); if(name==='setup' && typeof renderSetup==='function') renderSetup(); if(name==='saathi') renderSaathi();
   if(name==='make' && typeof MF!=='undefined') MF.show();
   if(name==='support' && typeof renderSupport==='function') renderSupport(); if(name==='inbox' && typeof renderInbox==='function') renderInbox();
   if(matchMedia('(pointer:fine)').matches){ const f={sale:'#saleScan',purchase:'#purScan',stock:'#stockScan'}[name]; if(f) $(f).focus(); }
@@ -3052,7 +3068,7 @@ function makeStore(client,bid,role,hooks){
 }
 
 /* [English, Hindi, Hinglish] */
-const D={'Banao':['Production','उत्पादन','Banao'],
+const D={'Banao':['Factory','फ़ैक्टरी','Banao'],
 /* navigation */
 "Sale":["Sale","बिक्री","Sale"],"Bikri":["Billing","बिल","Bikri"],
 "Buy":["Buy","खरीद","Buy"],"Kharidi":["Purchase","माल आया","Kharidi"],
@@ -4383,9 +4399,10 @@ $('#supRec').onclick=async()=>{
 };
 /* the AI answers first; if it cannot solve it, the user gets a short 'solved within 5-6 hours' note and the admin still sees the thread as waiting */
 async function supAiReply(txt){
+  txt=String(txt||'');
   try{
     if(!navigator.onLine||(CTX&&CTX.is_admin)) return;
-    const body={kind:'support',lang:LANG,messages:[{role:'user',text:txt}]};
+    const body={kind:'support',lang:LANG,media:!txt.trim(),messages:[{role:'user',text:txt}]};
     let r=await sb.functions.invoke('ai-chat',{body});
     if(r.error&&AIFN==='AI-Chat'){ const r2=await sb.functions.invoke('AI-Chat',{body}); if(!r2.error) r=r2; }
     $('#supList').dataset.sig=''; if(curTab==='support') await renderSupport();
@@ -4411,7 +4428,7 @@ $('#supSend').onclick=async()=>{
     if(r.error){ if(path) try{ await sb.storage.from('support').remove([path]); }catch(e){} toast(niceErr(r.error.message)); return; }
     $('#supTxt').value=''; supSetPend(null); toast(T('Sent to support','सपोर्ट को भेज दिया','Support ko bhej diya'));
     $('#supList').dataset.sig=''; await renderSupport();
-    if(txt) supAiReply(txt);
+    supAiReply(txt);
   } finally { supBusy=false; btn.disabled=false; }
 };
 /* unread badges + polling */
@@ -4744,7 +4761,7 @@ function openAiChat(){
     <div class="hint" id="aiNote">${T('Questions about your own sales, stock and dues are answered on your phone. For general business advice, only a short summary of your shop (no customer names or numbers) is sent to Google Gemini. Free limit: 10 AI answers per shop per day.','आपकी अपनी बिक्री, स्टॉक और बाकी के सवालों के जवाब आपके फ़ोन पर ही बनते हैं। सामान्य बिज़नेस सलाह के लिए आपकी दुकान का सिर्फ़ छोटा सारांश (बिना ग्राहक के नाम या नंबर के) Google Gemini को जाता है। मुफ़्त सीमा: हर दुकान को रोज़ 10 AI जवाब।','Aapke apne bikri, stock aur baaki ke sawal ka jawab aapke phone par hi banta hai. General business salah ke liye aapki dukaan ka sirf chhota summary (bina customer ke naam ya number ke) Google Gemini ko jaata hai. Free limit: har dukaan ko roz 10 AI jawab.')}</div>
     <button type="button" class="btn line" id="aiClose">${T('Close','बंद करें','Band karo')}</button>`);
   const list=$('#aiList');
-  const paint=()=>{ list.innerHTML=(AIH.length?AIH:[{role:'assistant',text:T('Hello! Ask me about your shop: sales, stock, dues, profit, GST or how to grow.','नमस्ते! अपनी दुकान के बारे में पूछिए: बिक्री, स्टॉक, बाकी, मुनाफ़ा, GST या दुकान कैसे बढ़ाएँ।','Namaste! Apni dukaan ke baare mein pucho: bikri, stock, baaki, profit, GST ya dukaan kaise badhaye.')}]).map(aiBubble).join(''); list.scrollTop=list.scrollHeight; };
+  const paint=()=>{ list.innerHTML=(AIH.length?AIH:[{role:'assistant',text:T('Hello! Ask me about your shop: sales, stock, dues, profit, GST or how to grow. Tap the mic to speak. Manufacturers can say: I want to make 5000 units.','नमस्ते! अपनी दुकान के बारे में पूछिए: बिक्री, स्टॉक, बाकी, मुनाफ़ा, GST या दुकान कैसे बढ़ाएँ।','Namaste! Apni dukaan ke baare mein pucho: bikri, stock, baaki, profit, GST ya dukaan kaise badhaye.')}]).map(aiBubble).join(''); list.scrollTop=list.scrollHeight; };
   paint();
   $('#aiChips').innerHTML=aiChips().map(c=>`<button type="button" class="chipbtn nt">${esc(c)}</button>`).join('');
   let busy=false;
