@@ -141,6 +141,7 @@ a.btn{text-decoration:none;display:inline-block}
 .apc .aph{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;padding:2px 0;min-height:32px}
 .apc .aph b{font-size:16px}.apc .chev{color:var(--muted);transition:transform .15s}.apc.open .chev{transform:rotate(180deg)}
 .apc .apb{margin-top:8px}
+.alertpanel .aph{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;min-height:32px}.alertpanel .chev{color:var(--muted)}
 .aiact{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 2px}.aispk{background:none;border:0;color:var(--muted);font-size:13px;padding:4px 0;cursor:pointer}.aispk.on{color:var(--accent)}
 .subseg.wrap{flex-wrap:wrap}.subseg.wrap button{flex:1 1 30%}
 h3.sub,.sheet h3.sub{margin:14px 0 4px;font:600 12px var(--f-body,inherit);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
@@ -693,6 +694,7 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
 
     <!-- TODAY -->
     <section class="tab" id="tab-today" hidden>
+      <div id="alertBox" class="owner-only"></div>
       <div class="subseg wrap" id="repSeg" role="group" aria-label="Report type">
         <button type="button" data-v="daily" aria-pressed="true">Daily</button>
         <button type="button" data-v="profit" aria-pressed="false">Item profit</button>
@@ -901,11 +903,11 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-12-03.3';
+const APP_V='2026-12-04.1';
 let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
-const S = {products:[],sales:[],purchases:[],adjustments:[],expenses:[],payments:[],opening:[],returns:[],fin:{}};
+const S = {products:[],sales:[],purchases:[],adjustments:[],expenses:[],payments:[],opening:[],returns:[],alerts:[],fin:{}};
 let db = null, STOCK = new Map();
 let BIZ={name:'',address:'',phone:'',gstin:''}, ROLE='', CTX=null;
 let LANG='en'; try{ const l=localStorage.getItem('khata_lang2'); if(l==='en'||l==='hi'||l==='hl') LANG=l; }catch(e){}
@@ -1555,7 +1557,8 @@ function openCount(p){
   $('#ct_save').onclick=async()=>{
     const q=parseFloat($('#ct_qty').value); if(isNaN(q)){ toast('Enter the counted quantity'); return; }
     const diff=r3(q-sys); if(diff===0){ closeModal(); toast('Stock already matches'); return; }
-    try{ await db.collection('adjustments').doc().set({pid:p.id,diff,date:todayStr(),ts:Date.now(),note:'Physical count',...(p.demo?{demo:true}:{})}); closeModal(); toast('Stock updated ('+(diff>0?'+':'')+qtyFmt(diff)+')'); }
+    try{ await db.collection('adjustments').doc().set({pid:p.id,diff,date:todayStr(),ts:Date.now(),note:'Physical count',...(p.demo?{demo:true}:{})}); closeModal(); toast('Stock updated ('+(diff>0?'+':'')+qtyFmt(diff)+')');
+      if(diff<0){ const r=STOCK.get(p.id), avg=r&&r.qty>0?r.value/r.qty:0, val=Math.abs(diff)*avg; if(val>=500||(sys>0&&Math.abs(diff)/sys>=0.5)) raiseAlert({type:'stockcut',name:p.name,qty:Math.abs(diff),value:r2(val)}); } }
     catch(e){ toast('Could not save'); }
   };
 }
@@ -1815,6 +1818,12 @@ $('#saveSale').onclick=async function(){
       subtotal:c.sub,discount:c.disc,gstMode:c.mode,gstRate:c.mode==='none'?0:c.rate,gstAmt:c.gst,taxable:c.taxable,total:c.total,
       paid:!credit,credit,payMode,party,phone:phone10(rawPhone),billPath:path,billUrl,by:CTX.member.login_id||''};
     const ref=db.collection('sales').doc(); await ref.set(doc);
+    try{
+      if(c.sub>0&&c.disc>0&&(c.disc/c.sub*100)>=ALERT_DISC_PCT) raiseAlert({type:'discount',bill:billNo,pct:Math.round(c.disc/c.sub*100),amt:r2(c.disc)});
+      const f=c.sub>0?1-c.disc/c.sub:1, cheap=[];
+      for(const it of items){ const r=STOCK.get(it.pid); if(r&&r.qty>0&&r.value>0){ const avg=r.value/r.qty; if(it.rate*f<avg*0.98) cheap.push(it.name); } }
+      if(cheap.length) raiseAlert({type:'belowcost',bill:billNo,names:cheap.slice(0,3).join(', ')});
+    }catch(e){}
     saleCart.clear(); $('#salParty').value=''; $('#salPhone').value=''; delete $('#salInv').dataset.touched; setTimeout(()=>invPaint(true),400); $('#saleDisc').value=''; $('#saleGst').value='none';
     renderSaleTotals();
     showBill({id:ref.id,...doc});
@@ -1876,7 +1885,7 @@ document.addEventListener('click',e=>{
   const col=b.dataset.del==='sale'?'sales':'purchases';
   if(col==='purchases'){ const pb=S.purchases.find(x=>x.id===b.dataset.id);
     if(pb&&(String(pb.id).indexOf('mf_')===0||(pb.items||[]).some(i=>i.raw))){ toast(String(pb.id).indexOf('mf_')===0?'This entry is made by Production. Cancel the batch in Make instead.':'A bill with raw material cannot be deleted here. Record a purchase return or wastage instead.'); return; } }
-  confirmTap(b,'Sure?',async()=>{ try{ await db.doc(col+'/'+b.dataset.id).delete(); toast('Deleted'); }catch(err){ toast('Could not delete'); } });
+  confirmTap(b,'Sure?',async()=>{ const old=(col==='sales'?S.sales:S.purchases).find(x=>x.id===b.dataset.id); try{ await db.doc(col+'/'+b.dataset.id).delete(); toast('Deleted'); if(old) raiseAlert({type:'billdel',kind:col==='sales'?'sale':'purchase',bill:col==='sales'?old.billNo:(old.bill||''),amount:r2(+old.total||0)}); }catch(err){ toast('Could not delete'); } });
 });
 
 let stockFilter='all', stockLimit=60;
@@ -2158,7 +2167,44 @@ function summaryText(s){
     `${T('Customers owe in total','ग्राहकों पर कुल बाकी','Customers par kul baaki')}: ${M(s.owedSum)} (${s.lateCount} ${T('late','लेट','late')})`,
     `${T('Low stock items','कम स्टॉक आइटम','Low stock items')}: ${s.lowCount}`].join('\n');
 }
+/* ----- mistake / theft alerts: staff actions that look wrong are written to the owner's alert list ----- */
+const ALERT_DISC_PCT=20;
+async function raiseAlert(a){
+  try{
+    if(!db||!CTX||!CTX.member) return;
+    const mine=ROLE==='owner';   // the owner's own actions are kept in the list as already seen
+    await db.collection('alerts').doc().set({ts:Date.now(),date:todayStr(),by:CTX.member.login_id||(mine?'owner':'staff'),role:ROLE,seen:mine,...a});
+  }catch(e){}
+}
+function alertText(a){
+  const bill=a.bill!=null&&a.bill!==''?billLabel(a.bill):'';
+  if(a.type==='discount') return T(`Big discount: ${a.pct}% (${money(a.amt)}) on bill ${bill}`,`बड़ा डिस्काउंट: ${a.pct}% (${money(a.amt)}) बिल ${bill} पर`,`Bada discount: ${a.pct}% (${money(a.amt)}) bill ${bill} par`);
+  if(a.type==='belowcost') return T(`Sold below cost price: ${a.names} (bill ${bill})`,`लागत से कम भाव पर बिका: ${a.names} (बिल ${bill})`,`Cost se kam bhaav par bika: ${a.names} (bill ${bill})`);
+  if(a.type==='billdel') return a.kind==='sale'?T(`Sale bill deleted: ${bill}, ${money(a.amount)}`,`बिक्री का बिल हटाया: ${bill}, ${money(a.amount)}`,`Bikri ka bill hataya: ${bill}, ${money(a.amount)}`):T(`Purchase bill deleted: ${bill}, ${money(a.amount)}`,`ख़रीद का बिल हटाया: ${bill}, ${money(a.amount)}`,`Kharid ka bill hataya: ${bill}, ${money(a.amount)}`);
+  if(a.type==='stockcut') { const v=+a.value>0; return T(`Stock reduced by count: ${a.name} by ${qtyFmt(a.qty)}${v?` (about ${money(a.value)})`:''}`,`गिनती से स्टॉक घटाया: ${a.name} ${qtyFmt(a.qty)}${v?` (लगभग ${money(a.value)})`:''}`,`Ginti se stock ghataya: ${a.name} ${qtyFmt(a.qty)}${v?` (lagbhag ${money(a.value)})`:''}`); }
+  return '';
+}
+function renderAlerts(){
+  const box=$('#alertBox'); if(!box) return;
+  const list=[...(S.alerts||[])].sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const unseen=list.filter(a=>!a.seen).length;
+  const nb=$('#navBar [data-tab=today]'); if(nb) nb.classList.toggle('mfdot',unseen>0);
+  if(ROLE!=='owner'||!list.length){ box.innerHTML=''; return; }
+  const open=box.dataset.open==='1'||(unseen>0&&box.dataset.open!=='0');
+  box.innerHTML=`<div class="panel alertpanel"><div class="aph" id="alertHead" role="button" tabindex="0" aria-expanded="${open}"><b>${T('Alerts','अलर्ट','Alerts')}${unseen?` <span class="chip late">${unseen} ${T('new','नए','naye')}</span>`:''}</b><span class="chev" aria-hidden="true">▾</span></div>`
+    +(open?`<div class="hint">${T('Staff actions that may be a mistake or a loss. Tap Mark all seen when you have checked them.','स्टाफ़ के वो काम जो ग़लती या नुकसान हो सकते हैं। देख लेने के बाद Mark all seen दबाएँ।','Staff ke wo kaam jo galti ya nuksan ho sakte hain. Dekh lene ke baad Mark all seen dabao.')}</div>`
+      +list.slice(0,25).map(a=>`<div class="bill"><div class="nt">${a.seen?'':'<span class="chip late">•</span> '}${esc(alertText(a))}<div class="hint">${esc(a.by||'')} · ${esc(a.date||'')} ${esc(new Date(a.ts||0).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}</div></div></div>`).join('')
+      +(unseen?`<button class="btn sm line" id="alertSeen" type="button">${T('Mark all seen','सब देख लिए','Sab dekh liye')}</button>`:''):'')
+    +`</div>`;
+}
+document.addEventListener('click',async e=>{
+  const h=e.target.closest('#alertHead'); if(h){ const box=$('#alertBox'); box.dataset.open=box.dataset.open==='1'||(box.querySelector('.hint'))?'0':'1'; renderAlerts(); return; }
+  if(!e.target.closest('#alertSeen')) return;
+  const un=(S.alerts||[]).filter(a=>!a.seen);
+  try{ await Promise.all(un.map(a=>db.doc('alerts/'+a.id).update({seen:true}))); }catch(x){ toast(T('Could not update','अपडेट नहीं हो पाया','Update nahi ho paya')); }
+});
 function renderToday(){
+  renderAlerts();
   const s=summaryData();
   $('#sumTiles').innerHTML=`<div class="tile"><small>Sales (${s.sales.length} bills)</small><b class="num">${money(r2(s.total))}</b></div>
     <div class="tile"><small>Paid now</small><b class="num">${money(r2(s.paid))}</b></div>
@@ -2592,7 +2638,7 @@ const HELP={
   ['Tap Save purchase. Stock goes up. Raw material stock and average cost are updated, and a formula may start by itself.','Save purchase दबाएँ। स्टॉक बढ़ता है। कच्चे माल का स्टॉक और औसत लागत अपडेट होती है और फ़ॉर्मूला अपने-आप शुरू हो सकता है।','Save purchase dabao. Stock badhta hai. Raw material ka stock aur average cost update hoti hai aur formula apne aap shuru ho sakta hai.']]},
  stock:{t:['Stock (items)','स्टॉक (आइटम)','Stock (items)'],p:[
   ['This page lists every item with the quantity you have. The boxes on top show the totals.','इस पेज पर हर आइटम और उसकी मौजूदा मात्रा दिखती है। ऊपर के बॉक्स में कुल जोड़ है।','Is page par har item aur uski maujooda quantity dikhti hai. Upar ke boxes mein total hai.'],
-  ['Find an item by name or barcode. Scan to open an item, or to add a new one. Manufacturers: Raw material stock and Work in progress are listed below the items.','नाम या बारकोड से आइटम ढूँढें। स्कैन करके आइटम खोलें या नया जोड़ें। निर्माता: कच्चे माल का स्टॉक और चालू काम आइटम के नीचे दिखते हैं।','Naam ya barcode se item dhundo. Scan karke item kholo ya naya jodo. Manufacturer: Raw material stock aur Work in progress items ke neeche dikhte hain.'],
+  ['Find an item by name or barcode. Scan to open an item, or to add a new one. Manufacturers: the Raw material and Work in progress tabs sit below All items. On a raw material, Rate history shows its cost at every purchase as a graph, one line per supplier.','नाम या बारकोड से आइटम ढूँढें। स्कैन करके आइटम खोलें या नया जोड़ें। निर्माता: All items के नीचे Raw material और Work in progress टैब हैं। कच्चे माल पर Rate history दबाएँ तो हर ख़रीद का भाव ग्राफ़ में दिखता है, हर सप्लायर की अलग लाइन।','Naam ya barcode se item dhundo. Scan karke item kholo ya naya jodo. Manufacturer: All items ke neeche Raw material aur Work in progress tab hain. Raw material par Rate history dabao to har kharid ka bhaav graph mein dikhta hai, har supplier ki alag line.'],
   ['All items, Low stock and Out of stock filter the list.','All items, Low stock और Out of stock से सूची छाँटें।','All items, Low stock aur Out of stock se list chhanto.'],
   ['Tap an item to change its price or low-stock level, or to count the stock on the shelf.','आइटम दबाकर उसका दाम या कम-स्टॉक स्तर बदलें, या शेल्फ़ का स्टॉक गिनें।','Item dabakar uska daam ya low-stock level badlo, ya shelf ka stock gino.'],
   ['The low stock list suggests how much to order. Download list gives an Excel file.','Low stock सूची बताती है कितना मँगाना है। Download list से Excel फ़ाइल मिलती है।','Low stock list batati hai kitna mangana hai. Download list se Excel file milti hai.']]},
@@ -2679,7 +2725,7 @@ const HELP={
   ['Staff cannot see buying rates, stock value, profit or reports.','स्टाफ ख़रीद रेट, स्टॉक की क़ीमत, मुनाफ़ा या रिपोर्ट नहीं देख सकता।','Staff kharid rate, stock ki keemat, profit ya reports nahi dekh sakta.'],
   ['Tap Staff ka code banao and send the code on WhatsApp.','Staff ka code banao दबाएँ और कोड WhatsApp पर भेजें।','Staff ka code banao dabao aur code WhatsApp par bhejo.'],
   ['The staff member opens the link, taps Create account and enters the code and an email.','स्टाफ लिंक खोलकर नया अकाउंट बनाता है और कोड व ईमेल डालता है।','Staff link kholkar naya account banata hai aur code aur email daalta hai.'],
-  ['You can stop a staff member any time from the list below.','आप नीचे की सूची से कभी भी किसी स्टाफ को रोक सकते हैं।','Aap neeche ki list se kabhi bhi kisi staff ko rok sakte ho.']]}
+  ['You can stop a staff member any time from the list below. If staff give a big discount, sell below cost, delete a bill or cut stock, you get an alert in Reports.','आप नीचे की सूची से किसी भी समय स्टाफ़ को रोक सकते हैं। स्टाफ़ बड़ा डिस्काउंट दे, लागत से कम पर बेचे, बिल हटाए या स्टॉक घटाए तो Reports में अलर्ट मिलता है।','Aap neeche ki list se kisi bhi samay staff ko rok sakte ho. Staff bada discount de, cost se kam par beche, bill hataye ya stock ghataye to Reports mein alert milta hai.']]}
 };
 function helpChip(k){ return `<button type="button" class="helpchip" data-help="${k}">${T('Help','मदद','Help')}</button>`; }
 function showHelp(h){
@@ -4065,7 +4111,7 @@ async function enter(check){
 let mfLoading=null;
 function loadMfModule(){
   if(typeof MF!=='undefined'||mfLoading) return;
-  window.SK={biz:()=>BIZ,ascii:asciiPdf,download:downloadBlob,mfAlert:n=>mfDot(n),esc,money,toast,openModal,closeModal,openScanner,units:()=>UNITS,sb:()=>sb,stock:()=>STOCK,tab:()=>curTab,lang:()=>LANG,help:h=>showHelp(h),find:findByCode,
+  window.SK={rates:(id,unit)=>rawRateHistory(id,unit),biz:()=>BIZ,ascii:asciiPdf,download:downloadBlob,mfAlert:n=>mfDot(n),esc,money,toast,openModal,closeModal,openScanner,units:()=>UNITS,sb:()=>sb,stock:()=>STOCK,tab:()=>curTab,lang:()=>LANG,help:h=>showHelp(h),find:findByCode,
     // name of a barcode from the shared catalogue or the product list (no price is known there)
     nameOf:async code=>{ try{ const r=await sb.from('catalogue').select('name,unit').eq('barcode',code).maybeSingle(); if(r.data) return r.data; }catch(e){} const n=await bcName(code); return n?{name:n,unit:'pcs'}:null; }};
   mfLoading=new Promise(res=>{ const sc=document.createElement('script'); sc.src='manufacturing.js?v='+encodeURIComponent(APP_V); sc.onload=res; sc.onerror=()=>{ mfLoading=null; toast('Could not load the Manufacturing section'); res(); }; document.head.appendChild(sc); });
@@ -4101,7 +4147,7 @@ function startApp(){
   setTimeout(fixOffline,7000);
   DKEY='khata_draft_'+m.business_id+'_'+ROLE; draftLoad();
   const fail=()=>{ clearTimeout(syncTimer); setSync('bad','Sync problem'); };
-  const names=ROLE==='owner'?['products','sales','purchases','adjustments','returns','expenses','payments','opening']:['products','sales','purchases','adjustments','returns'];
+  const names=ROLE==='owner'?['products','sales','purchases','adjustments','returns','expenses','payments','opening','alerts']:['products','sales','purchases','adjustments','returns'];
   names.forEach(name=>db.collection(name).onSnapshot(snap=>{ S[name]=snap.docs.map(d=>({id:d.id,...d.data()})); markLive(snap); renderAll(); if(name==='products') scheduleCatCheck(); },fail));
   if(ROLE==='owner') db.collection('fin').onSnapshot(snap=>{ S.fin={}; snap.docs.forEach(d=>{ S.fin[d.id]=d.data(); }); renderFin(); },()=>{});
   renderSetup(); renderSaleTotals();
@@ -4694,6 +4740,15 @@ async function aiRemote(kind,text){
   }catch(e){ return {text:aiR(l,'No internet or the AI could not be reached.','इंटरनेट नहीं है या AI तक नहीं पहुँच पाया।','Internet nahi hai ya AI tak nahi pahunch paya.'),lang:l}; }
 }
 /* ----- production planning: "I want to make 5000" -> raw material needed, stock, cheapest supplier (read-only, worked out on this phone) ----- */
+function rawRateHistory(codeId,unit){
+  const out=[];
+  for(const b of S.purchases) for(const it of (b.items||[])){
+    if(!it.raw||it.pid!=='raw:'+codeId) continue; const ru=it.unit||unit; if(!RAWUNITS[unit]||!RAWUNITS[unit].includes(ru)) continue;
+    const rate=(+it.rate||0)*(RAWSIZE[unit]/RAWSIZE[ru]); if(!(rate>0)) continue;
+    out.push({date:b.date||'',ts:b.ts||0,sup:String(b.supplier||'').trim()||'-',rate:Math.round(rate*100)/100});
+  }
+  return out.sort((a,b)=>(a.ts||0)-(b.ts||0));
+}
 function aiRawRates(codeId,unit){
   const by=new Map();
   for(const b of [...S.purchases].sort((a,c)=>(a.ts||0)-(c.ts||0))) for(const it of (b.items||[])){

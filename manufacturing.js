@@ -352,13 +352,37 @@ const MF=(()=>{
     document.getElementById('mnNo').onclick=closeModal;
     document.getElementById('mnOk').onclick=async function(){ this.disabled=true; try{ await call('set_min',{code_id:c.id,min:num(document.getElementById('mnQ').value)}); closeModal(); toast('Saved'); await refresh(); }catch(x){ toast(msg(x)); this.disabled=false; } };
   }
+  /* ---------- raw material rate history: cost per unit at every purchase, one line per supplier ---------- */
+  function rateHistory(code){
+    const rows=(SK.rates?SK.rates(code.id,code.unit):[]);
+    if(!rows.length){ openModal('<h3>'+esc(code.code)+'</h3><div class="hint">No purchase of this raw material yet. The graph appears after you buy it in the Buy tab.</div><button class="btn line" id="rhNo" type="button">Close</button>'); document.getElementById('rhNo').onclick=closeModal; return; }
+    const sups=[...new Set(rows.map(r=>r.sup))].slice(0,5), COL=['#8b7bff','#34d399','#fbbf24','#f87171','#38bdf8'];
+    const rates=rows.map(r=>r.rate), lo=Math.min(...rates), hi=Math.max(...rates), first=rows[0].rate, last=rows[rows.length-1].rate, ch=first>0?Math.round((last-first)/first*1000)/10:0;
+    const W=320,H=170,L=44,R=12,Tp=12,B=26, span=Math.max(1,rows.length-1), yMin=lo===hi?lo*0.9:lo-(hi-lo)*0.1, yMax=lo===hi?hi*1.1:hi+(hi-lo)*0.1;
+    const X=i=>rows.length===1?L+(W-L-R)/2:L+(W-L-R)*i/span, Y=v=>Tp+(H-Tp-B)*(1-(v-yMin)/((yMax-yMin)||1));
+    let svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Rate history of '+esc(code.code)+'" style="display:block">';
+    for(const v of [yMax,(yMax+yMin)/2,yMin]) svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="currentColor" stroke-opacity=".12"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".7">'+Math.round(v*100)/100+'</text>';
+    sups.forEach((sp,k)=>{ const pts=rows.map((r,i)=>[X(i),Y(r.rate),r.sup]).filter(p=>p[2]===sp);
+      if(pts.length>1) svg+='<polyline fill="none" stroke="'+COL[k]+'" stroke-width="2" points="'+pts.map(p=>p[0]+','+p[1]).join(' ')+'"/>';
+      pts.forEach(p=>{ svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="'+COL[k]+'"/>'; }); });
+    const d0=rows[0].date, d1=rows[rows.length-1].date;
+    svg+='<text x="'+L+'" y="'+(H-8)+'" font-size="10" fill="currentColor" fill-opacity=".7">'+esc(d0)+'</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" font-size="10" fill="currentColor" fill-opacity=".7">'+(rows.length>1?esc(d1):'')+'</text></svg>';
+    const legend=sups.map((sp,k)=>'<span class="chip" style="border-color:'+COL[k]+'"><span style="color:'+COL[k]+'">●</span> '+esc(sp)+'</span>').join(' ');
+    openModal('<h3>'+esc(code.code)+' · Rate per '+esc(code.unit)+'</h3>'
+      +'<div class="tiles"><div class="tile"><small>Latest</small><b class="num">'+money(last)+'</b></div><div class="tile"><small>Lowest</small><b class="num">'+money(lo)+'</b></div><div class="tile"><small>Highest</small><b class="num">'+money(hi)+'</b></div></div>'
+      +(rows.length>1?'<div class="hint">'+(ch>0?'Up ':ch<0?'Down ':'No change ')+(ch!==0?Math.abs(ch)+'% ':'')+'since the first purchase ('+esc(d0)+')</div>':'<div class="hint">Only one purchase so far. The line appears after the next purchase.</div>')
+      +svg+'<div class="chips">'+legend+'</div>'
+      +'<div>'+rows.slice(-8).reverse().map(r=>'<div class="bill"><div class="mfrow"><div>'+esc(r.date)+' · '+esc(r.sup)+'</div><b class="num">'+money(r.rate)+'</b></div></div>').join('')+'</div>'
+      +'<button class="btn line" id="rhNo" type="button">Close</button>');
+    document.getElementById('rhNo').onclick=closeModal;
+  }
   function rawCards(){
     if(!ov.codes.length) return empty('No raw material yet. Buy it in the Buy tab, or create it in a formula.');
     return ov.codes.map(c=>{ const res=ov.reserved[c.id]||0, low=+c.min_qty>0&&+c.on_hand<=+c.min_qty, out=+c.on_hand<=0;
       return '<div class="prow" data-c="'+esc(c.id)+'"><div><div class="pname">'+esc(c.code)+(low?' <span class="chip low">Low</span>':(out?' <span class="chip late">Out of stock</span>':''))+'</div>'
         +'<div class="pmeta">In production '+fq(res)+' '+esc(c.unit)+(+c.min_qty>0?' · Minimum '+fq(c.min_qty)+' '+esc(c.unit):'')+' · Avg cost '+money(c.avg_cost)+' per '+esc(c.unit)+'</div></div>'
         +'<div><div class="pqty num '+(out?'out':(low?'low':''))+'">'+fq(c.on_hand)+' <small>'+esc(c.unit)+'</small></div><div class="pval num">'+money((+c.on_hand||0)*(+c.avg_cost||0))+'</div></div>'
-        +'<div class="pbtns"><button class="btn sm ghost" data-min type="button">Minimum</button><button class="btn sm line" data-waste type="button">Wastage</button></div></div>'; }).join('');
+        +'<div class="pbtns"><button class="btn sm ghost" data-min type="button">Minimum</button><button class="btn sm line" data-waste type="button">Wastage</button><button class="btn sm line" data-hist type="button">Rate history</button></div></div>'; }).join('');
   }
   // shown at the bottom of the normal Stock tab for manufacturers
   async function paintStock(box,force,pane){ pane=pane||box._pane||'raw'; box._pane=pane;
@@ -369,7 +393,7 @@ const MF=(()=>{
     box.innerHTML=(pane==='wip'?'<div class="panel"><h2>Work in progress ('+open.length+')</h2>'+(open.length?open.map(batchCard).join(''):empty('Nothing is being made right now.'))+'</div>'
       :'<div class="panel"><h2>Raw material ('+ov.codes.length+')</h2>'+lowBanner()+rawCards()+'</div>');
     if(!box._mf){ box._mf=1; box.addEventListener('click',e=>{ batchActions(e); if(e.target.closest('[data-copylow]')) copyLow();
-      const c=e.target.closest('[data-c]'); if(!c) return; const code=codeOf(c.dataset.c); if(!code) return; if(e.target.closest('[data-waste]')) wasteForm(code); if(e.target.closest('[data-min]')) minForm(code); }); }
+      const c=e.target.closest('[data-c]'); if(!c) return; const code=codeOf(c.dataset.c); if(!code) return; if(e.target.closest('[data-waste]')) wasteForm(code); if(e.target.closest('[data-min]')) minForm(code); if(e.target.closest('[data-hist]')) rateHistory(code); }); }
     startTick();
   }
   function wasteForm(c){
