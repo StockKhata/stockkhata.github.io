@@ -904,7 +904,7 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-12-06.1';
+const APP_V='2026-12-07.1';
 let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
@@ -1098,7 +1098,7 @@ async function decodePhoto(file){
   try{
     if('BarcodeDetector' in window){
       try{
-        const det = new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39']});
+        const det = new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code']});
         const bmp = await createImageBitmap(file);
         let res = await det.detect(bmp);
         if(res.length) return res[0].rawValue;
@@ -1113,7 +1113,7 @@ async function decodePhoto(file){
     if(window.ZXing){
       try{
         const H=ZXing.BarcodeFormat,hints=new Map();
-        hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[H.EAN_13,H.EAN_8,H.UPC_A,H.UPC_E,H.CODE_128,H.CODE_39]);
+        hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[H.EAN_13,H.EAN_8,H.UPC_A,H.UPC_E,H.CODE_128,H.CODE_39,H.QR_CODE]);
         hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
         const rd = new ZXing.BrowserMultiFormatReader(hints); const r = await rd.decodeFromImageUrl(url); return r.getText();
       }catch(e){}
@@ -1260,7 +1260,7 @@ async function openScanner(ctx){
   if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ msg(T('Live camera does not work in this browser. Use Scan from photo.','इस ब्राउज़र में लाइव कैमरा नहीं चल रहा। फोटो से स्कैन करें।','Is browser mein live camera nahi chal raha. Photo se scan karo.')); return; }
   try{
     let det=null;
-    if('BarcodeDetector' in window){ try{ det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39']}); }catch(e){ det=null; } }
+    if('BarcodeDetector' in window){ try{ det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code']}); }catch(e){ det=null; } }
     let pref=''; try{ pref=localStorage.getItem('khata_cam')||''; }catch(e){}
     const vc={width:{ideal:1920},height:{ideal:1080}}; if(pref) vc.deviceId={ideal:pref}; else vc.facingMode={ideal:'environment'};
     let stream; try{ stream=await navigator.mediaDevices.getUserMedia({video:vc,audio:false}); }

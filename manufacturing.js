@@ -19,7 +19,62 @@ const MF=(()=>{
   const ist=t=>t?new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}):'';
   const istMonth=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'}).slice(0,7);
   const left=t=>{ const ms=new Date(t)-Date.now(); if(ms<=0) return 'finishing now'; const m=Math.ceil(ms/60000), h=Math.floor(m/60); return (h?h+' h ':'')+(m%60)+' min left'; };
+  const dmy=d=>{ if(!d) return ''; const x=new Date(String(d).slice(0,10)+'T00:00:00'); return Number.isNaN(+x)?'':x.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); };
   const FAM={kg:['kg','g'],g:['kg','g'],l:['l','ml'],ml:['l','ml'],pcs:['pcs']};
+
+  /* ---------- small QR code maker (byte mode, error level M, up to 100 characters; no outside library) ---------- */
+  const QR=(()=>{
+    const TOT=[0,26,44,70,100,134,172], ECW=[0,10,16,26,18,24,16], BLK=[0,1,1,1,2,2,4], ALP=[0,0,18,22,26,30,34];
+    const EXP=[],LOG=[]; (()=>{ let x=1; for(let i=0;i<255;i++){ EXP[i]=x; LOG[x]=i; x<<=1; if(x&256) x^=0x11d; } for(let i=255;i<512;i++) EXP[i]=EXP[i-255]; })();
+    const mul=(a,b)=>a&&b?EXP[LOG[a]+LOG[b]]:0;
+    function rs(data,n){
+      let g=[1]; for(let i=0;i<n;i++){ const ng=new Array(g.length+1).fill(0); for(let j=0;j<g.length;j++){ ng[j]^=g[j]; ng[j+1]^=mul(g[j],EXP[i]); } g=ng; }
+      const r=new Array(n).fill(0);
+      for(const d of data){ const f=d^r.shift(); r.push(0); if(f) for(let j=0;j<n;j++) r[j]^=mul(g[j+1],f); }
+      return r;
+    }
+    function make(text){
+      const bytes=Array.from(new TextEncoder().encode(String(text)));
+      let v=1; while(v<=6&&(TOT[v]-ECW[v]*BLK[v])<bytes.length+2) v++;
+      if(v>6) throw new Error('qr_too_long');
+      const dcw=TOT[v]-ECW[v]*BLK[v], bits=[]; const put=(val,len)=>{ for(let i=len-1;i>=0;i--) bits.push((val>>i)&1); };
+      put(4,4); put(bytes.length,8); bytes.forEach(b=>put(b,8));
+      for(let i=0;i<4&&bits.length<dcw*8;i++) bits.push(0); while(bits.length%8) bits.push(0);
+      const cw=[]; for(let i=0;i<bits.length;i+=8){ let b=0; for(let j=0;j<8;j++) b=(b<<1)|bits[i+j]; cw.push(b); }
+      for(let p=0xec;cw.length<dcw;p^=0xec^0x11) cw.push(p);
+      const per=dcw/BLK[v], dat=[], ecs=[];
+      for(let b=0;b<BLK[v];b++){ const d=cw.slice(b*per,(b+1)*per); dat.push(d); ecs.push(rs(d,ECW[v])); }
+      const all=[]; for(let i=0;i<per;i++) for(const d of dat) all.push(d[i]); for(let i=0;i<ECW[v];i++) for(const e of ecs) all.push(e[i]);
+      const size=17+4*v, M=[], F=[]; for(let i=0;i<size;i++){ M.push(new Array(size).fill(false)); F.push(new Array(size).fill(false)); }
+      const fn=(x,y,d)=>{ M[y][x]=!!d; F[y][x]=true; };
+      for(const [cx,cy] of [[3,3],[size-4,3],[3,size-4]]) for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const x=cx+dx,y=cy+dy; if(x<0||y<0||x>=size||y>=size) continue; const d=Math.max(Math.abs(dx),Math.abs(dy)); fn(x,y,d!==4&&d!==2); }
+      for(let i=8;i<size-8;i++){ fn(i,6,i%2===0); fn(6,i,i%2===0); }
+      if(v>=2){ const c=ALP[v]; for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) fn(c+dx,c+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1); }
+      for(let i=0;i<9;i++){ if(!F[8][i]) fn(i,8,0); if(!F[i][8]) fn(8,i,0); }
+      for(let i=0;i<8;i++){ fn(size-1-i,8,0); fn(8,size-1-i,0); }
+      fn(8,size-8,1);
+      const dbits=[]; for(const b of all) for(let i=7;i>=0;i--) dbits.push((b>>i)&1);
+      let k=0; for(let x=size-1;x>=1;x-=2){ if(x===6) x=5; for(let j=0;j<size;j++){ for(let c=0;c<2;c++){ const xx=x-c, y=((x+1)&2)===0?size-1-j:j; if(!F[y][xx]){ M[y][xx]=k<dbits.length?dbits[k]===1:false; k++; } } } }
+      const MK=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+      const apply=m=>{ for(let y=0;y<size;y++) for(let x=0;x<size;x++) if(!F[y][x]&&MK[m](x,y)) M[y][x]=!M[y][x]; };
+      const fmt=m=>{ const d=m; let r=d; for(let i=0;i<10;i++) r=(r<<1)^((r>>>9)*0x537); const b=((d<<10)|r)^0x5412, g=i=>((b>>>i)&1)===1;
+        for(let i=0;i<=5;i++) fn(8,i,g(i)); fn(8,7,g(6)); fn(8,8,g(7)); fn(7,8,g(8)); for(let i=9;i<15;i++) fn(14-i,8,g(i));
+        for(let i=0;i<8;i++) fn(size-1-i,8,g(i)); for(let i=8;i<15;i++) fn(8,size-15+i,g(i)); fn(8,size-8,1); };
+      const pen=()=>{ let p=0;
+        for(let pass=0;pass<2;pass++) for(let a=0;a<size;a++){ let run=1; for(let b=1;b<size;b++){ const c=pass?M[b][a]:M[a][b], q=pass?M[b-1][a]:M[a][b-1]; if(c===q){ run++; if(run===5) p+=3; else if(run>5) p++; } else run=1; } }
+        for(let y=0;y<size-1;y++) for(let x=0;x<size-1;x++){ const c=M[y][x]; if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1]) p+=3; }
+        const pat=[1,0,1,1,1,0,1,0,0,0,0], rp=pat.slice().reverse();
+        for(let pass=0;pass<2;pass++) for(let a=0;a<size;a++) for(let b=0;b<=size-11;b++){ let m1=true,m2=true; for(let i=0;i<11;i++){ const c=(pass?M[b+i][a]:M[a][b+i])?1:0; if(c!==pat[i]) m1=false; if(c!==rp[i]) m2=false; } if(m1) p+=40; if(m2) p+=40; }
+        let dark=0; for(const r of M) for(const c of r) if(c) dark++; p+=Math.floor(Math.abs(dark*20-size*size*10)/(size*size))*10; return p; };
+      let best=0,bp=1e9; for(let m=0;m<8;m++){ apply(m); fmt(m); const p=pen(); if(p<bp){ bp=p; best=m; } apply(m); }
+      apply(best); fmt(best);
+      return {size,get:(x,y)=>M[y][x]};
+    }
+    /* one square of SVG path text, with a 4-module quiet zone, fixed colour */
+    function svg(text,color){ const q=make(text), n=q.size, z=4; let d=''; for(let y=0;y<n;y++){ let x=0; while(x<n){ if(q.get(x,y)){ let w=1; while(x+w<n&&q.get(x+w,y)) w++; d+='M'+(x+z)+' '+(y+z)+'h'+w+'v1h-'+w+'z'; x+=w; } else x++; } }
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(n+2*z)+' '+(n+2*z)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="'+(color||'#000')+'"/></svg>'; }
+    return {make,svg};
+  })();
 
   async function call(action,body){
     if(!navigator.onLine) throw new Error('net');
@@ -100,6 +155,12 @@ const MF=(()=>{
       ['Formulas set to automatic start by themselves when all raw material has been bought.','ऑटोमैटिक वाले फ़ॉर्मूला सारा कच्चा माल खरीदते ही अपने आप शुरू हो जाते हैं।','Automatic wale formula saara raw material kharidte hi apne aap shuru ho jaate hain.'],
       ['Production history lists finished and cancelled batches with the cost per unit and any rejected units.','Production history में पूरे और रद्द बैच, प्रति यूनिट लागत और रिजेक्ट यूनिट दिखते हैं।','Production history mein poore aur cancel batch, per unit cost aur reject unit dikhte hain.'],
       ['Reject units: on a finished batch tap Reject units to take damaged or failed units out of stock, with a reason.','Reject units: पूरे बैच पर Reject units दबाकर ख़राब यूनिट वजह के साथ स्टॉक से हटाएँ।','Reject units: poore batch par Reject units dabakar kharab unit wajah ke saath stock se hatao.']]},
+    labels:{t:['QR labels for cartons','कार्टन के QR लेबल','Carton ke QR labels'],p:[
+      ['Set the shelf life once: Formulas > Shelf life on the product (for example 24 months). When a batch is completed it gets a batch number like B2612-001, the manufacturing date and the expiry date by itself.','शेल्फ लाइफ एक बार तय करें: Formulas > प्रोडक्ट पर Shelf life (जैसे 24 महीने)। बैच पूरा होते ही उसे B2612-001 जैसा बैच नंबर, बनने की तारीख़ और एक्सपायरी की तारीख़ अपने-आप मिल जाती है।','Shelf life ek baar tay karo: Formulas > product par Shelf life (jaise 24 mahine). Batch poora hote hi use B2612-001 jaisa batch number, banne ki tareekh aur expiry ki tareekh apne aap mil jaati hai.'],
+      ['On a completed batch tap QR labels. Type how many units go in one carton. The app works out the cartons: 200 units with 25 in a carton = 8 cartons = 8 stickers. You can change the number.','पूरे हुए बैच पर QR labels दबाएँ। एक कार्टन में कितने यूनिट जाते हैं यह लिखें। ऐप कार्टन गिन लेता है: 200 यूनिट, कार्टन में 25 = 8 कार्टन = 8 स्टिकर। संख्या बदल भी सकते हैं।','Poore hue batch par QR labels dabao. Ek carton mein kitne unit jaate hain ye likho. App carton gin leta hai: 200 unit, carton mein 25 = 8 carton = 8 sticker. Number badal bhi sakte ho.'],
+      ['Each sticker has a QR code and, beside it, the product, batch number, manufacturing date, expiry date and the carton number with its units.','हर स्टिकर पर QR कोड है और उसके पास प्रोडक्ट, बैच नंबर, बनने की तारीख़, एक्सपायरी और कार्टन नंबर यूनिट के साथ लिखा है।','Har sticker par QR code hai aur uske paas product, batch number, banne ki tareekh, expiry aur carton number unit ke saath likha hai.'],
+      ['Tap Print labels. The phone print screen opens: choose a printer, or Save as PDF and send the PDF to a print shop. 24 labels fit on one A4 page. Cut them and stick one on each carton.','Print labels दबाएँ। फ़ोन की प्रिंट स्क्रीन खुलेगी: प्रिंटर चुनें, या Save as PDF करके PDF प्रिंट की दुकान को भेजें। एक A4 पेज पर 24 लेबल आते हैं। काटकर हर कार्टन पर एक चिपकाएँ।','Print labels dabao. Phone ki print screen khulegi: printer chuno, ya Save as PDF karke PDF print ki dukaan ko bhejo. Ek A4 page par 24 label aate hain. Kaat kar har carton par ek chipkao.'],
+      ['Scan batch (Production tab) reads a carton QR with the camera and shows the product, batch, dates and how many days are left to expiry. A QR scan works on Android Chrome. If the QR does not scan, check the print is dark and clear.','Scan batch (Production टैब) कैमरे से कार्टन का QR पढ़ता है और प्रोडक्ट, बैच, तारीख़ें और एक्सपायरी में कितने दिन बचे हैं दिखाता है। QR स्कैन Android Chrome पर चलता है। न पढ़े तो देखें कि प्रिंट गहरा और साफ़ है।','Scan batch (Production tab) camera se carton ka QR padhta hai aur product, batch, tareekhen aur expiry mein kitne din bache hain dikhata hai. QR scan Android Chrome par chalta hai. Na padhe to dekho ki print gehra aur saaf hai.']]},
     expenses:{t:['Expenses','ख़र्चे','Expenses'],p:[
       ['Tap Add expense. Choose the type, date and invoice number, then the amount before GST, the discount and the GST %.','Add expense दबाएँ। प्रकार, तारीख़ और इनवॉइस नंबर चुनें, फिर GST से पहले की रक़म, डिस्काउंट और GST % भरें।','Add expense dabao. Type, date aur invoice number chuno, phir GST se pehle ki rakam, discount aur GST % bharo.'],
       ['The amount counted = price after discount + GST. If you claim the GST back, tick the box and the GST is left out of the cost.','गिनी जाने वाली रक़म = डिस्काउंट के बाद का भाव + GST। GST वापस क्लेम करते हैं तो बॉक्स टिक करें, GST लागत में नहीं जुड़ेगा।','Ginti wali rakam = discount ke baad ka bhaav + GST. GST wapas claim karte ho to box tick karo, GST cost mein nahi judega.'],
@@ -165,17 +226,19 @@ const MF=(()=>{
     const rj=(+b.qc_reject||0)+(+b.late_reject||0), made=(+b.actual_out||0)+(+b.qc_reject||0);
     const showRing=b.status==='processing'||b.status==='awaiting_confirm';
     return '<div class="bill" data-b="'+esc(b.id)+'"><div class="mfwip">'+(showRing?ring(b):'')+'<div><div class="mfrow"><div><b>'+esc(b.product_name)+'</b> <span class="'+st[1]+'">'+st[0]+'</span></div></div>'
-      +'<div class="hint">Batch '+esc(b.id.slice(0,8))+' · '+fq(b.actual_out!=null&&b.status==='completed'?b.actual_out-(+b.late_reject||0):b.out_qty)+' units · started '+esc(ist(b.started_at))+'</div>'
+      +'<div class="hint">Batch '+esc(b.batch_no||b.id.slice(0,8))+' · '+fq(b.actual_out!=null&&b.status==='completed'?b.actual_out-(+b.late_reject||0):b.out_qty)+' units · started '+esc(ist(b.started_at))+'</div>'
       +(b.status==='processing'?'<div class="hint" data-left="'+esc(b.ready_at)+'">'+esc(left(b.ready_at))+' (ready '+esc(ist(b.ready_at))+')</div>':'')
+      +(b.status==='completed'&&b.exp_date?'<div class="hint">Mfg '+esc(dmy(b.mfg_date))+' · <b>Expiry '+esc(dmy(b.exp_date))+'</b></div>':'')
       +(b.status==='completed'?'<div class="hint">Completed '+esc(ist(b.completed_at))+' · raw material '+money(b.material_cost)+' · '+money(b.actual_out>0?b.material_cost/b.actual_out:0)+' per unit</div>':'')
       +(rj>0?'<div class="hint"><span class="chip low">Rejected '+fq(rj)+' ('+(made>0?Math.round(rj/made*1000)/10:0)+'%)</span>'+(b.reject_note?' '+esc(b.reject_note):'')+'</div>':'')+'</div></div>'
       +'<div class="mfbtns">'+(b.status==='awaiting_confirm'?'<button class="btn sm" data-bact="confirm" type="button">Confirm output</button>':'')
-      +(b.status==='completed'&&(+b.actual_out||0)-(+b.late_reject||0)>0?'<button class="btn sm line" data-bact="reject" type="button">Reject units</button>':'')
+      +(b.status==='completed'&&(+b.actual_out||0)-(+b.late_reject||0)>0?'<button class="btn sm" data-bact="label" type="button">QR labels</button><button class="btn sm line" data-bact="reject" type="button">Reject units</button>':'')
       +((b.status==='processing'||b.status==='awaiting_confirm')?'<button class="btn sm line" data-bact="cancel" type="button">Cancel</button>':'')+'</div></div>';
   }
   function batchActions(e){
     const a=e.target.closest('[data-bact]'); if(!a) return;
     const b=ov.batches.find(x=>x.id===a.closest('[data-b]').dataset.b); if(!b) return;
+    if(a.dataset.bact==='label'){ labelForm(b); return; }
     if(a.dataset.bact==='confirm'){
       openModal('<h3>Confirm output</h3><div class="hint">'+esc(b.product_name)+' · expected '+fq(b.out_qty)+' units.</div><label class="f">Units made<input id="mfAct" type="number" inputmode="decimal" min="0" step="any" value="'+b.out_qty+'"></label>'
         +'<label class="f">Failed the quality check<input id="mfRej" type="number" inputmode="decimal" min="0" step="any" value="0"></label><label class="f">Reason (optional)<input id="mfRn" type="text" maxlength="100" placeholder="e.g. cracked, wrong weight"></label>'
@@ -209,10 +272,10 @@ const MF=(()=>{
       +(ov.formulas.length?ov.formulas.map(f=>'<div class="bill" data-f="'+esc(f.id)+'"><div class="mfrow"><div><b>'+esc(f.title)+'</b> '+(f.active?'':'<span class="chip late">Inactive</span>')
         +'<div class="hint">Makes '+esc(prodName(f.product_id))+' · '+money(prodMrp(f.product_id))+' MRP · '+fq(f.out_qty)+' per set · '+Math.floor(f.minutes/60)+' h '+(f.minutes%60)+' min · version '+f.version+'</div>'
         +'<div class="hint">'+f.inputs.map(i=>{ const c=codeOf(i.c); return '<span class="code">'+esc(c?c.code:'?')+'</span> '+fq(i.q)+' '+esc(c?c.unit:''); }).join(' · ')+'</div>'
-        +'<div class="hint">Start: '+(f.start_mode==='auto'?'automatic':'by me')+' · Output: '+(f.complete_mode==='auto'?'added automatically':'I confirm')+'</div></div>'
-        +'<button class="btn sm line" data-edit type="button">Edit</button></div></div>').join(''):empty('No formulas yet.'))+'</div>';
+        +'<div class="hint">Start: '+(f.start_mode==='auto'?'automatic':'by me')+' · Output: '+(f.complete_mode==='auto'?'added automatically':'I confirm')+' · Shelf life: '+(f.shelf_months?f.shelf_months+' months':'not set')+'</div></div>'
+        +'<div class="mfbtns"><button class="btn sm line" data-edit type="button">Edit</button><button class="btn sm line" data-shelf type="button">Shelf life</button></div></div></div>').join(''):empty('No formulas yet.'))+'</div>';
     document.getElementById('mfNew').onclick=()=>{ if(!fd||fd.id){ fd=loadDraft(); if(fd) toast('Your unfinished formula was restored'); } editor(null); };
-    v.onclick=e=>{ const b=e.target.closest('[data-edit]'); if(b){ fd=null; editor(ov.formulas.find(f=>f.id===b.closest('[data-f]').dataset.f)); } };
+    v.onclick=e=>{ const sh=e.target.closest('[data-shelf]'); if(sh){ shelfForm(ov.formulas.find(f=>f.id===sh.closest('[data-f]').dataset.f)); return; } const b=e.target.closest('[data-edit]'); if(b){ fd=null; editor(ov.formulas.find(f=>f.id===b.closest('[data-f]').dataset.f)); } };
   }
   const DRAFT='mf_draft';
   const saveDraft=()=>{ try{ if(fd&&!fd.id){ const {src,...d}=fd; localStorage.setItem(DRAFT,JSON.stringify(d)); } }catch(e){} };
@@ -341,6 +404,7 @@ const MF=(()=>{
   // barcode came from the camera
   function onScan(ctx,code){
     code=String(code||'').trim(); if(!code) return;
+    if(ctx==='mfbatch'){ batchInfo(code); return; }
     if(ctx==='mfout'){ if(fd){ fd.barcode=code; editor(); checkBarcode(code); } else editor(); return; }
     if(ctx==='mfform') resolveBarcode(code,r=>{ if(fd&&!fd.inputs.some(i=>i.code_id===r.code_id)) fd.inputs.push({code_id:r.code_id,qty:'',unit:r.unit}); editor(); });
   }
@@ -418,12 +482,89 @@ const MF=(()=>{
   }
 
   /* ---------- production ---------- */
+  /* ---------- shelf life, carton QR labels, batch scan ---------- */
+  function shelfForm(f){
+    openModal('<h3>Shelf life</h3><div class="hint">'+esc(f.title)+'. Expiry date = manufacturing date + shelf life. It is printed on the carton label. Leave it empty if the product does not expire.</div>'
+      +'<label class="f">Shelf life in months<input id="shM" type="number" inputmode="numeric" min="1" max="240" step="1" value="'+(f.shelf_months||'')+'" placeholder="e.g. 24"></label>'
+      +'<div class="row"><button class="btn" id="mfOk" type="button">Save</button><button class="btn line" id="mfNo" type="button">Back</button></div>');
+    document.getElementById('mfNo').onclick=closeModal;
+    document.getElementById('mfOk').onclick=async function(){ const raw=document.getElementById('shM').value.trim(), m=raw===''?null:Math.round(num(raw));
+      if(m!==null&&(m<1||m>240)){ toast('Enter months from 1 to 240'); return; } this.disabled=true;
+      try{ await call('set_shelf',{formula_id:f.id,months:m}); closeModal(); toast('Shelf life saved'); await refresh(); }catch(x){ toast(msg(x)); this.disabled=false; } };
+  }
+  const qrText=b=>'SKB:'+b.batch_no;
+  const cartonKey=b=>'mf_carton_'+b.product_id;
+  function labelForm(b){
+    const good=Math.max(0,(+b.actual_out||0)-(+b.late_reject||0));
+    let per=''; try{ per=localStorage.getItem(cartonKey(b))||''; }catch(e){}
+    openModal('<h3>QR labels for cartons</h3><div class="hint">Getting the batch number and dates...</div>');
+    call('label',{batch_id:b.id}).then(r=>{
+      b.batch_no=r.batch_no; b.mfg_date=r.mfg_date; b.exp_date=r.exp_date;
+      const f=ov.formulas.find(x=>x.id===b.formula_id);
+      openModal('<h3>QR labels for cartons</h3><div class="hint"><b>'+esc(b.product_name)+'</b> · Batch '+esc(b.batch_no)+' · '+fq(good)+' units</div>'
+        +'<div class="hint">Mfg '+esc(dmy(b.mfg_date))+' · '+(b.exp_date?'<b>Expiry '+esc(dmy(b.exp_date))+'</b>':'<span class="chip late">No expiry: shelf life is not set</span>')+'</div>'
+        +(b.exp_date||!f?'':'<div class="row"><button class="btn sm line" id="lbShelf" type="button">Set shelf life</button></div>')
+        +'<label class="f">Units in one carton<input id="lbPer" type="number" inputmode="numeric" min="1" step="1" value="'+esc(per)+'" placeholder="e.g. 25"></label>'
+        +'<div class="hint" id="lbCalc"></div>'
+        +'<label class="f">Stickers to print<input id="lbN" type="number" inputmode="numeric" min="1" max="500" step="1"></label>'
+        +'<div class="hint">One sticker for each carton. Print on a sticker sheet or plain paper (24 labels on one A4 page), cut and stick one on each carton.</div>'
+        +'<div class="row"><button class="btn" id="lbGo" type="button">Print labels</button><button class="btn line" id="lbNo" type="button">Back</button></div>');
+      const calc=()=>{ const p=Math.floor(num(document.getElementById('lbPer').value)); const el=document.getElementById('lbCalc'), nI=document.getElementById('lbN');
+        if(p>=1&&good>0){ const c=Math.ceil(good/p), last=good-(c-1)*p; el.textContent=fq(good)+' units ÷ '+p+' per carton = '+c+' carton(s)'+(last!==p?' (the last one has '+fq(last)+' units)':''); nI.value=Math.min(500,c); } else { el.textContent='Type how many units go in one carton and the number of stickers is worked out for you.'; } };
+      document.getElementById('lbPer').oninput=calc; calc();
+      document.getElementById('lbNo').onclick=closeModal;
+      const lbs=document.getElementById('lbShelf'); if(lbs) lbs.onclick=()=>shelfForm(f);
+      document.getElementById('lbGo').onclick=()=>{
+        const p=Math.floor(num(document.getElementById('lbPer').value)), n=Math.floor(num(document.getElementById('lbN').value));
+        if(!(n>=1&&n<=500)){ toast('Enter stickers from 1 to 500'); return; }
+        try{ localStorage.setItem(cartonKey(b),p>=1?String(p):''); }catch(e){}
+        printLabels(b,n,p>=1?p:0,good);
+      };
+    }).catch(x=>{ openModal('<h3>QR labels for cartons</h3><div class="hint">'+esc(msg(x))+'</div><div class="row"><button class="btn line" id="lbNo" type="button">Back</button></div>'); document.getElementById('lbNo').onclick=closeModal; });
+  }
+  function printLabels(b,n,per,good){
+    let svg; try{ svg=QR.svg(qrText(b),'#000'); }catch(e){ toast('Could not make the QR code'); return; }
+    const cartons=per?Math.ceil(good/per):0;
+    let h='';
+    for(let i=1;i<=n;i++){
+      const q=per?(i<cartons?per:(i===cartons?good-(cartons-1)*per:per)):0;
+      h+='<div class="mfl"><div class="mflq">'+svg+'</div><div class="mflt"><b class="mfln">'+esc(b.product_name)+'</b>'
+        +'<div>Batch: <b>'+esc(b.batch_no)+'</b></div><div>Mfg: '+esc(dmy(b.mfg_date))+'</div>'+(b.exp_date?'<div>Exp: <b>'+esc(dmy(b.exp_date))+'</b></div>':'')
+        +(per?'<div>Carton '+i+(i<=cartons?' of '+cartons:'')+' · '+fq(i<=cartons?q:per)+' units</div>':'')+'</div></div>';
+    }
+    const old=document.getElementById('mfPrint'); if(old) old.remove();
+    const box=document.createElement('div'); box.id='mfPrint';
+    box.innerHTML='<style>#mfPrint{display:none}@media print{@page{size:A4;margin:8mm}body>*:not(#mfPrint){display:none!important}#mfPrint{display:grid!important;grid-template-columns:repeat(3,63mm);grid-auto-rows:34mm;gap:0 2mm;justify-content:center;color:#000;background:#fff;font-family:Arial,sans-serif}'
+      +'.mfl{box-sizing:border-box;display:flex;align-items:center;gap:2mm;padding:1.5mm;border:.2mm dashed #999;overflow:hidden;break-inside:avoid}.mflq{width:27mm;height:27mm;flex:none}.mflq svg{width:100%;height:100%}'
+      +'.mflt{font-size:8pt;line-height:1.25;min-width:0}.mfln{display:block;font-size:9.5pt;margin-bottom:.8mm;overflow-wrap:anywhere}}</style>'+h;
+    document.body.appendChild(box);
+    const done=()=>{ window.removeEventListener('afterprint',done); setTimeout(()=>{ const x=document.getElementById('mfPrint'); if(x) x.remove(); },300); };
+    window.addEventListener('afterprint',done);
+    setTimeout(()=>{ try{ window.print(); }catch(e){ toast('Printing is not available in this browser'); } },150);
+  }
+  function batchInfo(code){
+    const m=/^SKB:(B\d{4}-\d{3,})$/.exec(String(code).trim());
+    if(!m){ toast('This is not a Stock Khata batch QR'); return; }
+    const go=()=>{ const b=ov&&ov.batches.find(x=>x.batch_no===m[1]);
+      if(!b){ toast('This batch is not in your account'); return; }
+      const good=Math.max(0,(+b.actual_out||0)-(+b.late_reject||0)), rj=(+b.qc_reject||0)+(+b.late_reject||0);
+      const dl=b.exp_date?Math.ceil((new Date(b.exp_date+'T00:00:00')-new Date(new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'})+'T00:00:00'))/86400000):null;
+      openModal('<h3>Batch '+esc(b.batch_no)+'</h3><div class="hint"><b>'+esc(b.product_name)+'</b></div>'
+        +'<div class="hint">Made '+esc(dmy(b.mfg_date))+(b.exp_date?' · <b>Expiry '+esc(dmy(b.exp_date))+'</b>':'')+'</div>'
+        +(dl!==null?'<div class="hint">'+(dl<0?'<span class="chip late">Expired '+(-dl)+' day(s) ago</span>':dl<=30?'<span class="chip low">Expires in '+dl+' day(s)</span>':'<span class="chip ok">'+dl+' days left</span>')+'</div>':'')
+        +'<div class="hint">Good units made: '+fq(good)+(rj>0?' · rejected '+fq(rj):'')+'</div>'
+        +'<div class="row"><button class="btn" id="biLbl" type="button">Print labels again</button><button class="btn line" id="biNo" type="button">Close</button></div>');
+      document.getElementById('biNo').onclick=closeModal; document.getElementById('biLbl').onclick=()=>labelForm(b); };
+    if(ov) go(); else load(true).then(go);
+  }
+
   function pBatches(v){
     const manual=ov.formulas.filter(f=>f.active&&f.start_mode==='manual');
     const past=ov.batches.filter(b=>b.status==='completed'||b.status==='cancelled');
     v.innerHTML=(manual.length?'<div class="panel"><h2>Start production</h2>'+manual.map(f=>'<div class="bill" data-fid="'+esc(f.id)+'"><div class="mfrow"><div><b>'+esc(f.title)+'</b><div class="hint">'+(f.potential.n>=1?'Raw material for '+f.potential.n+' set(s) = '+fq(f.potential.n*f.out_qty)+' units':'Raw material is not complete')+'</div></div>'
       +'<button class="btn sm" data-start type="button"'+(f.potential.n>=1?'':' disabled')+'>Start</button></div></div>').join('')+'</div>':'')
-      +'<div class="panel"><h2>Production history</h2>'+(past.length?past.slice(0,60).map(batchCard).join(''):empty('Nothing yet.'))+'</div>';
+      +'<div class="panel"><div class="mfrow"><h2>Production history</h2><div class="mfbtns"><button class="btn sm line" id="mfScanB" type="button">Scan batch</button><button type="button" class="helpchip" data-mfhelp="labels">QR labels help</button></div></div>'+(past.length?past.slice(0,60).map(batchCard).join(''):empty('Nothing yet.'))+'</div>';
+    const sb=document.getElementById('mfScanB'); if(sb) sb.onclick=()=>openScanner('mfbatch');
     v.onclick=e=>{ batchActions(e); const s=e.target.closest('[data-start]'); if(s) startForm(ov.formulas.find(f=>f.id===s.closest('[data-fid]').dataset.fid)); };
   }
   function startForm(f){
