@@ -183,6 +183,34 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0}
 .gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding-block:24px}
 .gatebox{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.pinhead{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.pinlock{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(127,127,127,.16)}
+.pindots{display:flex;gap:16px;justify-content:center;margin:6px 0 14px}
+.pindots i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;opacity:.55;transition:background .1s}
+.pindots i.on{background:currentColor;opacity:1}
+.pindots.bad{animation:pinshake .35s}
+@keyframes pinshake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.pinkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px;border-radius:14px;background:rgba(127,127,127,.14)}
+.pinkeys button{height:60px;border:0;border-radius:8px;background:rgba(127,127,127,.22);color:inherit;font:600 26px/1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pinkeys button:active{background:rgba(127,127,127,.4)}
+.pinkeys button small{font-size:10px;letter-spacing:.2em;font-weight:700;margin-top:4px;opacity:.85}
+.pinkeys .blank{visibility:hidden}
+.pinkeys:has(+x),.pinkeys.off{opacity:.45;pointer-events:none}
+#secPage{position:fixed;inset:0;z-index:400;background:#fff;color:#111;overflow:auto;-webkit-overflow-scrolling:touch;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.6}
+#secPage .sin{max-width:780px;margin:0 auto;padding:18px 20px 70px}
+#secPage .sbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+#secPage .sbar button{background:#fff;color:#111;border:1px solid #111;border-radius:6px;padding:8px 14px;font:600 14px system-ui,sans-serif}
+#secPage .stabs{display:flex;gap:6px}
+#secPage .stabs button[aria-pressed=true]{background:#111;color:#fff}
+#secPage h1{font-size:26px;line-height:1.25;margin:10px 0 4px;color:#000}
+#secPage .ssub{color:#333;margin:0 0 18px;font-size:15px}
+#secPage h2{font-size:18px;margin:26px 0 6px;padding-top:14px;border-top:1px solid #ccc;color:#000}
+#secPage p,#secPage li{font-size:15px;color:#111;margin:6px 0}
+#secPage ul{padding-left:20px;margin:6px 0}
+#secPage .sproof{font-size:13px;color:#333;margin:6px 0 0}
+#secPage a{color:#0b3d91;text-decoration:underline;word-break:break-word}
+#secPage .snote{border:1px solid #111;padding:10px 12px;margin:16px 0;font-size:14px;background:#f6f6f6}
+#secPage .sfoot{margin-top:30px;padding-top:14px;border-top:2px solid #111;font-size:13px;color:#333}
 .gatebox form{display:flex;flex-direction:column;gap:12px}
 .gatebox h2{margin:0;font-family:var(--f-head);font-size:20px}
 .gmsg{font-size:13px;color:var(--bad);min-height:1.2em;white-space:pre-line}
@@ -452,6 +480,25 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
       <button type="button" class="linkbtn" id="toLogin1">Wapas login</button>
     </form>
 
+    <div id="gPin" hidden>
+      <div class="pinhead"><div class="pinlock"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><h2 id="pinTitle"></h2><div class="hint" id="pinSub"></div></div>
+      <div id="pinSend" hidden>
+        <button class="btn" type="button" id="pinSendBtn"></button>
+      </div>
+      <form id="pinCodeF" hidden>
+        <label class="f"><span id="pinCodeLbl"></span><input id="pinCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="------"></label>
+        <button class="btn" type="submit" id="pinCodeBtn"></button>
+        <button type="button" class="linkbtn" id="pinResend"></button>
+      </form>
+      <div id="pinPad" hidden>
+        <div class="pindots" id="pinDots" role="img"><i></i><i></i><i></i><i></i></div>
+        <div class="pinkeys" id="pinKeys"><button type="button" data-k="1">1<small>&nbsp;</small></button><button type="button" data-k="2">2<small>ABC</small></button><button type="button" data-k="3">3<small>DEF</small></button><button type="button" data-k="4">4<small>GHI</small></button><button type="button" data-k="5">5<small>JKL</small></button><button type="button" data-k="6">6<small>MNO</small></button><button type="button" data-k="7">7<small>PQRS</small></button><button type="button" data-k="8">8<small>TUV</small></button><button type="button" data-k="9">9<small>WXYZ</small></button><button type="button" class="blank" tabindex="-1" aria-hidden="true">0</button><button type="button" data-k="0">0<small>&nbsp;</small></button><button type="button" data-k="back" aria-label="Delete"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg></button></div>
+      </div>
+      <button type="button" class="linkbtn" id="pinForgot"></button>
+      <button type="button" class="linkbtn" id="pinBack" hidden></button>
+      <button type="button" class="linkbtn" id="pinOut"></button>
+    </div>
+
     <form id="gOtp" hidden>
       <h2>Email verify karo</h2>
       <div class="hint" id="otpHint"></div>
@@ -491,7 +538,9 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
     </div>
 
     <div class="gmsg" id="gMsg" role="status"></div>
+    <button type="button" class="linkbtn" id="secOpen" hidden></button>
   </div>
+  <div id="secPage" hidden></div>
   <div class="gfeat" id="gFeat" hidden>
     <h3>What you get</h3>
     <ul class="flist">
@@ -904,7 +953,7 @@ html,body{overscroll-behavior-y:none;touch-action:pan-x pan-y}
 <script>
 (function(){
 'use strict';
-const APP_V='2026-12-07.1';
+const APP_V='2026-12-11.1';
 let BTYPE='retailer';
 const LATE_AFTER = 3;
 const UNITS = ['pcs','pkt','kg','box','ltr','dozen'];
@@ -1253,7 +1302,8 @@ async function openScanner(ctx){
   $('#camPhoto').addEventListener('change',async e=>{
     const f=e.target.files&&e.target.files[0]; e.target.value=''; if(!f) return;
     msg(T('Reading the photo...','फोटो पढ़ रहे हैं...','Photo padh rahe hain...'));
-    const code=await decodePhoto(f);
+    let code=null;
+    try{ code=await decodePhoto(f); }catch(x){ msg(T('The photo could not be opened. Take it again, or use the live camera.','फोटो खुल नहीं पाई। दोबारा खींचें या लाइव कैमरा इस्तेमाल करें।','Photo khul nahi payi. Dobara kheencho ya live camera use karo.')); return; }
     if(code&&!eanOk(code)) msg(T('The barcode was read wrongly. Take the photo again with the barcode clear and large.','बारकोड गलत पढ़ा गया। फोटो दोबारा लें, बारकोड साफ़ और बड़ा रखें।','Barcode galat padha gaya. Dobara photo lo, barcode ko saaf aur bada rakho.'));
     else if(code) onCamCode(ctx,code,true); else msg(T('Could not read a barcode from the photo. Fill the picture with only the barcode and take it straight.','फोटो से बारकोड नहीं पढ़ा गया। सिर्फ बारकोड से तस्वीर भरें और सीधी फोटो लें।','Photo se barcode nahi padha. Sirf barcode ko poora bhar ke, seedhi photo lo.'));
   });
@@ -3673,12 +3723,13 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-pickbt]'); if(b){ setBT(b.dataset.pickbt); try{ sessionStorage.setItem('khata_bt_ok','1'); }catch(x){} showGate('login'); return; }
   if(e.target.closest('#btChange')) showGate('choose'); });
 const btPicked=()=>{ try{ return sessionStorage.getItem('khata_bt_ok')==='1'; }catch(e){ return false; } };
-const gateViews={loading:'gLoading',choose:'gChoose',login:'gLogin',mfa:'gMfa',signup:'gSignup',forgot:'gForgot',recover:'gRecover',claim:'gClaim',blocked:'gBlocked',otp:'gOtp'};
+const gateViews={loading:'gLoading',choose:'gChoose',login:'gLogin',mfa:'gMfa',signup:'gSignup',forgot:'gForgot',recover:'gRecover',claim:'gClaim',blocked:'gBlocked',otp:'gOtp',pin:'gPin'};
 function gateMsg(t,ok){ const m=$('#gMsg'); m.textContent=t||''; m.className='gmsg'+(ok?' ok':''); }
 function showGate(view,msg,ok){
   $('#appRoot').hidden=true; $('#gate').hidden=false;
   for(const k in gateViews) $('#'+gateViews[k]).hidden=(k!==view);
   $('#gFeat').hidden=!(view==='login'||view==='choose');
+  { const so=$('#secOpen'); so.hidden=!(view==='login'||view==='choose'||view==='signup'); so.textContent=T('How we protect your data','हम आपका डेटा कैसे सुरक्षित रखते हैं','Hum aapka data kaise surakshit rakhte hain'); }
   $('#btBadge').hidden=!(view==='login'||view==='signup'); if(view==='login'||view==='signup') setBT(BT);
   gateMsg(msg||'',ok);
 }
@@ -4087,6 +4138,177 @@ document.addEventListener('click',async e=>{
   const c=e.target.closest('#admErrClr'); if(c) confirmTap(c,'Tap again to clear all',async()=>{ const r=await sb.rpc('admin_errors_clear'); if(r.error){ toast(niceErr(r.error.message)); return; } toast('Cleared'); loadAdminErr(); });
 });
 
+/* ---------- app PIN: 4 digits, asked after every login, created with an emailed code ---------- */
+let pinOk=false, pinMode='', pinBuf='', pinFirst='', pinFrom='login', pinBusy=false, pinLockT=null, pinHiddenAt=0;
+const pinDotsPaint=()=>$$('#pinDots i').forEach((d,i)=>d.classList.toggle('on',i<pinBuf.length));
+const pinPart=p=>{ $('#pinPad').hidden=p!=='pad'; $('#pinSend').hidden=p!=='send'; $('#pinCodeF').hidden=p!=='code'; };
+const pinTxt=(t,s)=>{ $('#pinTitle').textContent=t; $('#pinSub').textContent=s||''; };
+function pinChrome(){
+  $('#pinOut').textContent=T('Log out','लॉग आउट','Logout');
+  $('#pinForgot').textContent=T('Forgot PIN?','पिन भूल गए?','PIN bhool gaye?');
+  $('#pinBack').textContent=T('Back','वापस','Wapas');
+  $('#pinCodeLbl').textContent=T('Code from your email','ईमेल में आया कोड','Email mein aaya code');
+  $('#pinCodeBtn').textContent=T('Verify','वेरिफ़ाई करें','Verify karo');
+  $('#pinResend').textContent=T('Send the code again','कोड दोबारा भेजें','Code dobara bhejo');
+  $('#pinSendBtn').textContent=T('Send code to my email','मेरे ईमेल पर कोड भेजें','Mere email par code bhejo');
+}
+async function pinGate(){
+  let r; try{ r=await sb.rpc('pin_status'); }catch(e){ return false; }
+  if(!r||r.error||!r.data||!r.data.required) return false;  // PIN setup not installed on the server yet, or an admin: nobody is locked out by mistake
+  pinFrom='login';
+  if(!r.data.has_pin){ pinSetup(); return true; }
+  pinEnter(r.data.locked_secs||0); return true;
+}
+function pinEnter(lockSecs){
+  showGate('pin'); pinChrome(); pinMode='enter'; pinBuf=''; pinDotsPaint(); pinPart('pad');
+  pinTxt(T('Enter your PIN','अपना पिन डालें','Apna PIN daalo'),T('Enter the 4-digit PIN you created.','आपने जो 4 अंकों का पिन बनाया था, वह डालें।','Aapne jo 4 ank ka PIN banaya tha wo daalo.'));
+  $('#pinForgot').hidden=false; $('#pinBack').hidden=true; $('#pinKeys').classList.remove('off');
+  if(lockSecs>0) pinLocked(lockSecs);
+}
+function pinLocked(secs){
+  const m=Math.max(1,Math.ceil(secs/60)); $('#pinKeys').classList.add('off');
+  gateMsg(T('Too many wrong tries. Try again after '+m+' minute(s).','बहुत ज़्यादा गलत कोशिशें। '+m+' मिनट बाद फिर कोशिश करें।','Bahut zyada galat koshish. '+m+' minute baad dobara try karo.'));
+  clearTimeout(pinLockT); pinLockT=setTimeout(()=>{ $('#pinKeys').classList.remove('off'); gateMsg(''); },Math.min(secs,86400)*1000);
+}
+function pinSetup(){
+  showGate('pin'); pinChrome(); pinMode='send'; pinPart('send'); $('#pinForgot').hidden=true; $('#pinBack').hidden=(pinFrom!=='settings');
+  pinTxt(T('Create your PIN','अपना पिन बनाएँ','Apna PIN banao'),T('For your safety, a 4-digit PIN is asked every time you log in. We will email you a code to confirm it is you.','आपकी सुरक्षा के लिए हर लॉगिन पर 4 अंकों का पिन माँगा जाएगा। आप ही हैं, यह पक्का करने के लिए ईमेल पर कोड आएगा।','Aapki suraksha ke liye har login par 4 ank ka PIN maanga jayega. Aap hi ho ye pakka karne ke liye email par code aayega.'));
+}
+function pinStart(from){ pinFrom=from||'settings'; pinSetup(); }
+async function pinEmail(){ const u=await sb.auth.getUser(); return (u.data&&u.data.user&&u.data.user.email)||''; }
+async function pinSendCode(){
+  gateMsg(''); const email=await pinEmail(); if(!email){ gateMsg(T('Could not find your email. Log in again.','आपका ईमेल नहीं मिला। फिर से लॉगिन करें।','Aapka email nahi mila. Dobara login karo.')); return; }
+  const r=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:false}});
+  if(r.error){ gateMsg(niceErr(r.error.message)); return; }
+  pinMode='code'; pinPart('code'); $('#pinCode').value='';
+  pinTxt(T('Check your email','अपना ईमेल देखें','Apna email dekho'),T('We sent a code to ','कोड भेजा गया: ','Code bheja gaya: ')+email);
+  setTimeout(()=>{ try{ $('#pinCode').focus(); }catch(e){} },150);
+}
+function pinNew(){ pinMode='new'; pinBuf=''; pinFirst=''; pinDotsPaint(); pinPart('pad'); $('#pinKeys').classList.remove('off');
+  pinTxt(T('Choose a PIN','पिन चुनें','PIN chuno'),T('Pick 4 digits you can remember. Avoid 1234 or a birth year.','4 अंक चुनें जो आपको याद रहें। 1234 या जन्म का साल न रखें।','4 ank chuno jo yaad rahein. 1234 ya janm ka saal mat rakho.')); }
+function pinBad(){ const d=$('#pinDots'); d.classList.remove('bad'); void d.offsetWidth; d.classList.add('bad'); try{ navigator.vibrate&&navigator.vibrate(120); }catch(e){} pinBuf=''; setTimeout(pinDotsPaint,250); }
+async function pinSubmit(){
+  const v=pinBuf; pinBusy=true;
+  try{
+    if(pinMode==='enter'){
+      const r=await sb.rpc('pin_check',{p_pin:v});
+      if(r.error){ pinBuf=''; pinDotsPaint(); gateMsg(niceErr(r.error.message)); return; }
+      const d=r.data||{};
+      if(d.ok){ pinOk=true; gateMsg(''); enter(); return; }
+      pinBad();
+      if(d.reason==='locked') pinLocked(d.secs||900);
+      else if(d.reason==='no_pin') pinSetup();
+      else gateMsg(T('Wrong PIN. '+d.left+' more tries before it is locked.','गलत पिन। लॉक होने से पहले '+d.left+' कोशिशें बाकी हैं।','Galat PIN. Lock hone se pehle '+d.left+' koshish baaki hain.'));
+      return;
+    }
+    if(pinMode==='new'){ pinFirst=v; pinBuf=''; pinMode='confirm'; pinDotsPaint(); pinTxt(T('Confirm your PIN','पिन दोबारा डालें','PIN dobara daalo'),T('Type the same 4 digits again.','वही 4 अंक फिर से डालें।','Wahi 4 ank phir se daalo.')); gateMsg(''); return; }
+    if(pinMode==='confirm'){
+      if(v!==pinFirst){ pinBad(); pinNew(); gateMsg(T('The two PINs did not match. Start again.','दोनों पिन मेल नहीं खाए। फिर से शुरू करें।','Dono PIN match nahi hue. Phir se shuru karo.')); return; }
+      const r=await sb.rpc('pin_set',{p_pin:v});
+      if(r.error){ const m=String(r.error.message||'');
+        if(/weak_pin/.test(m)){ pinNew(); gateMsg(T('That PIN is too easy to guess. Choose another.','यह पिन बहुत आसान है। दूसरा चुनें।','Ye PIN bahut aasan hai. Dusra chuno.')); }
+        else if(/otp_needed/.test(m)){ pinSetup(); gateMsg(T('The email code expired. Send a new one.','ईमेल का कोड पुराना हो गया। नया भेजें।','Email ka code purana ho gaya. Naya bhejo.')); }
+        else { pinNew(); gateMsg(niceErr(m)); }
+        return; }
+      pinOk=true; toast(T('PIN saved','पिन सेव हो गया','PIN save ho gaya')); enter();
+    }
+  } finally { pinBusy=false; }
+}
+$('#pinKeys').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]'); if(!b||pinBusy||$('#pinKeys').classList.contains('off')) return;
+  const k=b.dataset.k; if(k==='back'){ pinBuf=pinBuf.slice(0,-1); pinDotsPaint(); return; }
+  if(pinBuf.length>=4) return; pinBuf+=k; pinDotsPaint(); gateMsg('');
+  if(pinBuf.length===4) setTimeout(pinSubmit,120);
+});
+document.addEventListener('keydown',e=>{ if($('#gPin').hidden||$('#pinPad').hidden||$('#gate').hidden||pinBusy||$('#pinKeys').classList.contains('off')) return;
+  if(/^[0-9]$/.test(e.key)){ if(pinBuf.length<4){ pinBuf+=e.key; pinDotsPaint(); if(pinBuf.length===4) setTimeout(pinSubmit,120); } } else if(e.key==='Backspace'){ pinBuf=pinBuf.slice(0,-1); pinDotsPaint(); } });
+$('#pinSendBtn').onclick=pinSendCode; $('#pinResend').onclick=pinSendCode;
+$('#pinCodeF').addEventListener('submit',async e=>{
+  e.preventDefault(); gateMsg(''); const token=($('#pinCode').value||'').trim(); if(!token) return;
+  const email=await pinEmail(); const r=await sb.auth.verifyOtp({email,token,type:'email'});
+  if(r.error){ gateMsg(T('That code is wrong or has expired.','कोड गलत है या पुराना हो गया है।','Code galat hai ya purana ho gaya hai.')); return; }
+  pinNew();
+});
+$('#pinForgot').onclick=()=>{ pinFrom='login'; pinSetup(); };
+$('#pinBack').onclick=()=>{ gateMsg(''); $('#gate').hidden=true; $('#appRoot').hidden=false; };
+$('#pinOut').onclick=()=>logout();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ pinHiddenAt=Date.now(); return; }
+  if(pinOk&&CTX&&CTX.member&&!CTX.is_admin&&pinHiddenAt&&Date.now()-pinHiddenAt>5*60*1000){ pinHiddenAt=0; pinOk=false; pinGate().then(g=>{ if(!g) pinOk=true; }); }
+});
+
+/* ---------- data security page (opens from the login screen and from the account menu) ---------- */
+let secBT='retailer';
+const secLink=(label,url)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
+function secData(bt){
+  const L=SECL;
+  const common=[
+    {h:T('1. Where your data is stored','1. आपका डेटा कहाँ रखा जाता है','1. Aapka data kahan rakha jata hai'),
+     p:[T('Your business data is stored with Supabase, a managed database service that runs on Amazon Web Services. Supabase states that it is SOC 2 Type 2 compliant and ISO 27001 certified, that all stored data is encrypted with AES-256, and that all traffic is encrypted with TLS (the same lock you see on https websites).',
+          'आपका बिज़नेस डेटा Supabase के पास रखा जाता है, जो Amazon Web Services पर चलने वाली एक मैनेज्ड डेटाबेस सेवा है। Supabase के अनुसार वह SOC 2 Type 2 अनुपालक और ISO 27001 प्रमाणित है, रखा गया सारा डेटा AES-256 से एन्क्रिप्ट होता है और सारा ट्रैफ़िक TLS (https वाला ताला) से एन्क्रिप्ट रहता है।',
+          'Aapka business data Supabase ke paas rakha jata hai, jo Amazon Web Services par chalne wali managed database service hai. Supabase ke mutabik wo SOC 2 Type 2 compliant aur ISO 27001 certified hai, rakha gaya sara data AES-256 se encrypt hota hai aur sara traffic TLS (https wala taala) se encrypted rehta hai.')],
+     links:[['Supabase: Security','https://supabase.com/security'],['Amazon Web Services: Cloud security','https://aws.amazon.com/security/']]},
+    {h:T('2. Every business is kept separate','2. हर बिज़नेस का डेटा अलग रहता है','2. Har business ka data alag rehta hai'),
+     p:[T('Every record carries the ID of the business it belongs to, and the database itself (row-level security) refuses to show a record to anyone outside that business. We test this: a login from one shop cannot read another shop\'s records, and a visitor who is not logged in can read none.',
+          'हर रिकॉर्ड पर उस बिज़नेस की ID रहती है जिसका वह है, और डेटाबेस खुद (row-level security) उस बिज़नेस के बाहर किसी को वह रिकॉर्ड नहीं दिखाता। हम इसकी जाँच करते हैं: एक दुकान का लॉगिन दूसरी दुकान के रिकॉर्ड नहीं पढ़ सकता, और बिना लॉगिन वाला कोई भी कुछ नहीं पढ़ सकता।',
+          'Har record par us business ki ID rehti hai jiska wo hai, aur database khud (row-level security) us business ke bahar kisi ko wo record nahi dikhata. Hum iski jaanch karte hain: ek dukaan ka login doosri dukaan ke record nahi padh sakta, aur bina login wala koi bhi kuch nahi padh sakta.')],
+     links:[['Supabase: Row Level Security','https://supabase.com/docs/guides/database/postgres/row-level-security']]},
+    {h:T('3. How you log in','3. आप कैसे लॉगिन करते हैं','3. Aap kaise login karte hain'),
+     ul:[T('Email and password, with an email code to confirm a new account.','ईमेल और पासवर्ड, और नया अकाउंट बनाते समय ईमेल पर आया कोड।','Email aur password, aur naya account banate waqt email par aaya code.'),
+         T('A 4-digit PIN is asked after every login. It is created with a code sent to your email, and it is stored only as a salted one-way hash, never as the PIN itself.','हर लॉगिन के बाद 4 अंकों का पिन माँगा जाता है। यह ईमेल पर आए कोड से बनता है और सिर्फ़ salt वाले one-way hash के रूप में रखा जाता है, पिन के रूप में कभी नहीं।','Har login ke baad 4 ank ka PIN maanga jata hai. Ye email par aaye code se banta hai aur sirf salt wale one-way hash ke roop mein rakha jata hai, PIN ke roop mein kabhi nahi.'),
+         T('After 5 wrong PIN tries the PIN is locked for 15 minutes, and the wait doubles with every further 5 wrong tries.','5 गलत पिन के बाद पिन 15 मिनट के लिए लॉक हो जाता है, और हर अगले 5 गलत प्रयास पर इंतज़ार दोगुना होता है।','5 galat PIN ke baad PIN 15 minute ke liye lock ho jata hai, aur har agle 5 galat try par intezaar double hota hai.'),
+         T('The app asks for the PIN again if it stays in the background for more than 5 minutes.','ऐप 5 मिनट से ज़्यादा बैकग्राउंड में रहे तो पिन फिर माँगती है।','App 5 minute se zyada background mein rahe to PIN phir maangti hai.'),
+         T('Owner and staff have separate logins. The owner can switch a staff login off at any time.','मालिक और स्टाफ़ के लॉगिन अलग होते हैं। मालिक किसी भी समय स्टाफ़ का लॉगिन बंद कर सकता है।','Malik aur staff ke login alag hote hain. Malik kisi bhi waqt staff ka login band kar sakta hai.'),
+         T('The platform administrator account is protected by an authenticator app (two-step login).','प्लेटफ़ॉर्म एडमिन का अकाउंट authenticator ऐप (दो-चरण लॉगिन) से सुरक्षित है।','Platform admin ka account authenticator app (do-step login) se surakshit hai.')],
+     links:[['Supabase: Auth','https://supabase.com/docs/guides/auth']]},
+    {h:T('4. Payments','4. भुगतान','4. Payment'),
+     p:[T('We never ask for your card number, UPI PIN or bank password. The subscription is paid from your own UPI app. You may upload the payment receipt, which is used only to verify that payment.','हम आपका कार्ड नंबर, UPI पिन या बैंक का पासवर्ड कभी नहीं माँगते। सब्सक्रिप्शन आपके अपने UPI ऐप से भरा जाता है। आप भुगतान की रसीद अपलोड कर सकते हैं, जो सिर्फ़ उसी भुगतान की जाँच के लिए इस्तेमाल होती है।','Hum aapka card number, UPI PIN ya bank ka password kabhi nahi maangte. Subscription aapke apne UPI app se bhara jata hai. Aap payment ki receipt upload kar sakte ho, jo sirf usi payment ki jaanch ke liye use hoti hai.')]},
+    {h:T('5. Secret keys stay on the server','5. गुप्त चाबियाँ सर्वर पर रहती हैं','5. Gupt chaabiyan server par rehti hain'),
+     p:[T('The keys for the AI service and for encryption are kept in the server\'s protected settings. They are not inside the app on your phone.','AI सेवा और एन्क्रिप्शन की चाबियाँ सर्वर की सुरक्षित सेटिंग में रखी जाती हैं। वे आपके फ़ोन की ऐप के अंदर नहीं होतीं।','AI service aur encryption ki chaabiyan server ki surakshit setting mein rakhi jati hain. Wo aapke phone ki app ke andar nahi hoti.')]},
+    {h:T('6. The AI assistant','6. AI असिस्टेंट','6. AI assistant'),
+     p:[T('The AI assistant is optional. When you ask it something, the part of your business data needed to answer is sent over an encrypted connection to Google\'s Gemini service. There is a daily limit on its use.','AI असिस्टेंट वैकल्पिक है। जब आप उससे कुछ पूछते हैं, तो जवाब के लिए ज़रूरी आपके बिज़नेस डेटा का हिस्सा एन्क्रिप्टेड कनेक्शन से Google की Gemini सेवा को भेजा जाता है। इसके इस्तेमाल की रोज़ की सीमा है।','AI assistant optional hai. Jab aap usse kuch puchte ho, to jawab ke liye zaruri aapke business data ka hissa encrypted connection se Google ki Gemini service ko bheja jata hai. Iske use ki roz ki limit hai.')],
+     links:[['Google: Gemini API terms','https://ai.google.dev/gemini-api/terms']]},
+    {h:T('7. What we cannot promise','7. जो हम वादा नहीं कर सकते','7. Jo hum vaada nahi kar sakte'),
+     p:[T('No online service can promise 100% security, and we do not. Supabase secures the servers; the application (access rules, keys, logins) is our responsibility. Please keep your phone locked and do not share your password or PIN.','कोई भी ऑनलाइन सेवा 100% सुरक्षा का वादा नहीं कर सकती, और हम भी नहीं करते। Supabase सर्वर को सुरक्षित रखता है; ऐप (एक्सेस नियम, चाबियाँ, लॉगिन) हमारी ज़िम्मेदारी है। कृपया अपना फ़ोन लॉक रखें और पासवर्ड या पिन किसी को न बताएँ।','Koi bhi online service 100% security ka vaada nahi kar sakti, aur hum bhi nahi karte. Supabase server ko surakshit rakhta hai; app (access rules, chaabiyan, login) hamari zimmedari hai. Kripya apna phone lock rakho aur password ya PIN kisi ko mat batao.')],
+     links:[['Supabase: Shared responsibility model','https://supabase.com/docs/guides/deployment/shared-responsibility-model']]}
+  ];
+  const retailer=[
+    {h:T('Your shop: what is protected','आपकी दुकान: क्या सुरक्षित है','Aapki dukaan: kya surakshit hai'),
+     p:[T('Your sales, purchases, stock, customer and supplier balances and expenses are visible only to the owner and the staff logins the owner creates.','आपकी बिक्री, ख़रीद, स्टॉक, ग्राहक और सप्लायर के बकाया और ख़र्चे सिर्फ़ मालिक और मालिक के बनाए स्टाफ़ लॉगिन को दिखते हैं।','Aapki bikri, kharid, stock, customer aur supplier ke baaki aur kharche sirf malik aur malik ke banaye staff login ko dikhte hain.')]},
+    {h:T('Alerts against mistakes and misuse','गलती और दुरुपयोग के अलर्ट','Galti aur galat use ke alert'),
+     p:[T('The owner is alerted when a bill is deleted, when an item is sold below cost, when a large discount is given and when stock is reduced at a stock count.','किसी बिल के हटने, सामान लागत से कम पर बिकने, बड़ी छूट देने और स्टॉक गिनती में स्टॉक घटाने पर मालिक को अलर्ट मिलता है।','Kisi bill ke hatne, saaman lagat se kam par bikne, badi chhoot dene aur stock ginti mein stock ghatane par malik ko alert milta hai.')]}
+  ];
+  const manuf=[
+    {h:T('Your formulas are protected','आपके फ़ॉर्मूले सुरक्षित हैं','Aapke formula surakshit hain'),
+     ul:[T('You never type the real name of a raw material. Each raw material gets a private code that you choose (for example M+$+$!), and formulas use only these codes. Please do not use the real name as your code.','आप कच्चे माल का असली नाम कभी नहीं लिखते। हर कच्चे माल को आपका अपना चुना हुआ प्राइवेट कोड मिलता है (जैसे M+$+$!), और फ़ॉर्मूले सिर्फ़ इन कोड से बनते हैं। कृपया असली नाम को कोड न बनाएँ।','Aap kachche maal ka asli naam kabhi nahi likhte. Har kachche maal ko aapka apna chuna hua private code milta hai (jaise M+$+$!), aur formula sirf in code se bante hain. Kripya asli naam ko code mat banao.'),
+         T('The barcode of a raw material is not saved. Only a one-way keyed fingerprint of it is kept, so it cannot be turned back into the barcode.','कच्चे माल का बारकोड सेव नहीं होता। उसका सिर्फ़ एक चाबी वाला one-way फ़िंगरप्रिंट रखा जाता है, जिसे वापस बारकोड में नहीं बदला जा सकता।','Kachche maal ka barcode save nahi hota. Uska sirf ek chaabi wala one-way fingerprint rakha jata hai, jise wapas barcode mein nahi badla ja sakta.'),
+         T('Formulas and private codes are encrypted with AES-256-GCM before they are saved. The encryption key is kept outside the database, in the server\'s protected settings, and every item is bound to your business ID, so it cannot be opened as another business\'s data.','फ़ॉर्मूले और प्राइवेट कोड सेव होने से पहले AES-256-GCM से एन्क्रिप्ट होते हैं। एन्क्रिप्शन की चाबी डेटाबेस के बाहर, सर्वर की सुरक्षित सेटिंग में रहती है, और हर चीज़ आपकी बिज़नेस ID से बँधी होती है, इसलिए उसे किसी दूसरे बिज़नेस के डेटा की तरह खोला नहीं जा सकता।','Formula aur private code save hone se pehle AES-256-GCM se encrypt hote hain. Encryption ki chaabi database ke bahar, server ki surakshit setting mein rehti hai, aur har cheez aapki business ID se bandhi hoti hai, isliye use kisi doosre business ke data ki tarah khola nahi ja sakta.'),
+         T('Only the owner account can open the Factory screens.','Factory की स्क्रीन सिर्फ़ मालिक का अकाउंट खोल सकता है।','Factory ki screen sirf malik ka account khol sakta hai.')],
+     links:[['NIST: AES-GCM (SP 800-38D)','https://csrc.nist.gov/pubs/sp/800/38/d/final']]},
+    {h:T('Batch labels','बैच लेबल','Batch label'),
+     p:[T('The QR code on a carton label contains only the batch number. Product details are shown only after the code is scanned inside a logged-in account of the same business.','कार्टन लेबल के QR कोड में सिर्फ़ बैच नंबर होता है। प्रोडक्ट की जानकारी तभी दिखती है जब कोड को उसी बिज़नेस के लॉगिन किए हुए अकाउंट में स्कैन किया जाए।','Carton label ke QR code mein sirf batch number hota hai. Product ki jaankari tabhi dikhti hai jab code ko usi business ke login kiye hue account mein scan kiya jaye.')]}
+  ];
+  return common.slice(0,2).concat(common.slice(2,3),bt==='manufacturer'?manuf:retailer,common.slice(3));
+}
+const SECL=0;
+function secRender(){
+  const el=$('#secPage'); const m=secBT==='manufacturer';
+  const sec=secData(secBT).map(x=>'<h2>'+esc(x.h)+'</h2>'+(x.p||[]).map(t=>'<p>'+esc(t)+'</p>').join('')+(x.ul?'<ul>'+x.ul.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')
+    +(x.links?'<p class="sproof"><b>'+esc(T('Proof and reading:','प्रमाण और जानकारी:','Proof aur jaankari:'))+'</b> '+x.links.map(l=>secLink(l[0],l[1])).join(' &middot; ')+'</p>':'')).join('');
+  el.innerHTML='<div class="sin"><div class="sbar"><div class="stabs"><button type="button" data-sbt="retailer" aria-pressed="'+(!m)+'">'+esc(T('Retailer','रिटेलर','Retailer'))+'</button><button type="button" data-sbt="manufacturer" aria-pressed="'+m+'">'+esc(T('Manufacturer','मैन्युफैक्चरर','Manufacturer'))+'</button></div><button type="button" id="secClose">'+esc(T('Close','बंद करें','Band karo'))+'</button></div>'
+    +'<h1>'+esc(T('Data security and privacy','डेटा सुरक्षा और गोपनीयता','Data security aur privacy'))+'</h1>'
+    +'<p class="ssub">'+esc(T('How Stock Khata protects the information of your business.','Stock Khata आपके बिज़नेस की जानकारी को कैसे सुरक्षित रखता है।','Stock Khata aapke business ki jaankari ko kaise surakshit rakhta hai.'))+'</p>'
+    +sec
+    +'<div class="snote">'+esc(T('We do not sell your business data and we do not use it for advertising.','हम आपका बिज़नेस डेटा बेचते नहीं हैं और विज्ञापन के लिए इस्तेमाल नहीं करते।','Hum aapka business data bechte nahi hain aur advertising ke liye use nahi karte.'))+'</div>'
+    +'<div class="sfoot">'+esc(T('Statements about Supabase, Amazon Web Services and Google are theirs; please read the linked pages for the details and for any later changes. Stock Khata describes only what the app itself does.','Supabase, Amazon Web Services और Google के बारे में बातें उनकी अपनी हैं; विवरण और बाद के बदलावों के लिए दिए गए पेज पढ़ें। Stock Khata सिर्फ़ वही बताता है जो ऐप खुद करती है।','Supabase, Amazon Web Services aur Google ke baare mein baatein unki apni hain; vivaran aur baad ke badlavon ke liye diye gaye page padho. Stock Khata sirf wahi batata hai jo app khud karti hai.'))+'</div></div>';
+  el.querySelectorAll('[data-sbt]').forEach(b=>b.onclick=()=>{ secBT=b.dataset.sbt; secRender(); el.scrollTop=0; });
+  $('#secClose').onclick=secClose;
+}
+function secOpen(){ if($('#secPage').parentNode!==document.body) document.body.appendChild($('#secPage')); secBT=(typeof BT!=='undefined'&&BT==='manufacturer')?'manufacturer':'retailer'; secRender(); $('#secPage').hidden=false; $('#secPage').scrollTop=0; document.body.style.overflow='hidden'; }
+function secClose(){ $('#secPage').hidden=true; document.body.style.overflow=''; }
+$('#secOpen').onclick=secOpen;
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!$('#secPage').hidden) secClose(); });
+
 async function enter(check){
   $('#payWall').hidden=true; showGate('loading');
   const r=await sb.rpc('my_context');
@@ -4104,6 +4326,7 @@ async function enter(check){
     showGate('login',real==='manufacturer'?T('This is a Manufacturer account. Tap Change above and choose Manufacturer.','यह निर्माता अकाउंट है। ऊपर Change दबाकर Manufacturer चुनें।','Ye Manufacturer account hai. Upar Change dabakar Manufacturer chuno.'):T('This is a Retailer account. Tap Change above and choose Retailer.','यह दुकानदार अकाउंट है। ऊपर Change दबाकर Retailer चुनें।','Ye Retailer account hai. Upar Change dabakar Retailer chuno.'));
     return;
   }
+  if(CTX.member&&!CTX.is_admin&&!pinOk){ if(await pinGate()) return; }
   if(CTX.member&&CTX.member.btype&&CTX.member.btype!==BT) setBT(CTX.member.btype);
   if(CTX.member&&CTX.sub&&CTX.sub.blocked&&!CTX.is_admin){ showPayWall(); return; }
   startApp();
@@ -4153,7 +4376,7 @@ function startApp(){
   if(ROLE==='owner') db.collection('fin').onSnapshot(snap=>{ S.fin={}; snap.docs.forEach(d=>{ S.fin[d.id]=d.data(); }); renderFin(); },()=>{});
   renderSetup(); renderSaleTotals();
 }
-async function logout(){ try{ await sb.auth.signOut(); }catch(e){} try{ sessionStorage.removeItem('khata_bt_ok'); }catch(e){} location.reload(); }
+async function logout(){ pinOk=false; try{ await sb.auth.signOut(); }catch(e){} try{ sessionStorage.removeItem('khata_bt_ok'); }catch(e){} location.reload(); }
 $$('[data-logout]').forEach(b=>b.addEventListener('click',logout));
 const val=id=>$('#'+id).value.trim();
 const goView=(v)=>()=>showGate(v);
@@ -4257,6 +4480,8 @@ $('#menuBtn').onclick=async()=>{
     <div class="row"><button type="button" class="btn" id="ac_save">Password badlo</button><button type="button" class="btn line" id="ac_out">Logout</button></div>
     <div class="f"><span class="hint">Theme</span><div class="skins" id="skinSw"><button type="button" data-skin="classic"><i style="background:linear-gradient(90deg,#0D0A22,#8B5CF6)"></i>Violet</button><button type="button" data-skin="ember"><i style="background:linear-gradient(90deg,#0E0E10,#FF7A2B)"></i>Ember</button><button type="button" data-skin="forest"><i style="background:linear-gradient(90deg,#07140E,#3FA06A)"></i>Forest</button><button type="button" data-skin="emerald"><i style="background:linear-gradient(90deg,#03110E,#10C48A)"></i>Emerald</button></div></div>
     <div class="f"><span class="hint">Language / भाषा</span><div class="langsw"><button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button><button type="button" data-lang="en" aria-pressed="false">English</button><button type="button" data-lang="hl" aria-pressed="false">Hinglish</button></div></div>
+    ${CTX&&CTX.is_admin?'':'<button type="button" class="btn line" id="ac_pin">'+T('Change PIN','पिन बदलें','PIN badlo')+'</button>'}
+    <button type="button" class="btn line" id="ac_sec">${T('Data security','डेटा सुरक्षा','Data security')}</button>
     ${ROLE==='cashier'?'':'<button type="button" class="btn line" id="ac_setup">Settings (business, staff)</button>'}
     <button type="button" class="btn line" id="ac_close">Band karo</button>`);
   const curSkin=document.documentElement.dataset.skin||'classic';
@@ -4266,6 +4491,8 @@ $('#menuBtn').onclick=async()=>{
     $$('#skinSw [data-skin]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
   }; });
   if($('#ac_setup')) $('#ac_setup').onclick=()=>{ closeModal(); showTab('setup'); };
+  if($('#ac_pin')) $('#ac_pin').onclick=()=>{ closeModal(); pinStart('settings'); };
+  if($('#ac_sec')) $('#ac_sec').onclick=()=>{ closeModal(); secOpen(); };
   $('#ac_close').onclick=closeModal; $('#ac_out').onclick=logout; $$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===LANG)));
   $('#ac_save').onclick=async()=>{
     const pw=$('#ac_pw').value; if(pw.length<6){ toast('Password kam se kam 6 akshar ka rakho'); return; }
